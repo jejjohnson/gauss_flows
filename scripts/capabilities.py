@@ -1,9 +1,9 @@
-"""Generate, or check, the capability index: every public name in the package.
+"""Generate, or check, the capability index: every public name in the workspace.
 
-``docs/api/capabilities.md`` lists each public object of the package once, at
-its public home (the top-level package first, then any public submodule that
-exports something the top level does not), grouped by the module that defines
-it, with the first sentence of its docstring. Agents and people search it
+``docs/api/capabilities.md`` lists each public object of the workspace's
+packages once, at its public home (a package's top level first, then any public
+submodule that exports something the top level does not), grouped by the module
+that defines it, with the first sentence of its docstring. Agents and people search it
 before writing a helper ("Reuse before you write" in ``AGENTS.md``).
 
 Usage::
@@ -14,8 +14,9 @@ Usage::
 ``tests/test_capabilities.py`` runs the check, so a public API change that
 skips ``uv run poe capabilities`` fails the test suite.
 
-The script needs no editing when a module is added: the import package
-is read from ``pyproject.toml`` and the public submodules are discovered. Two
+The script needs no editing when a module or a workspace package is added: the
+import packages are read from each ``packages/*/pyproject.toml`` and the public
+submodules are discovered. Two
 settings are yours to fill in:
 
 - ``UPSTREAM``: libraries this package builds on whose public API belongs in
@@ -49,12 +50,12 @@ ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "docs" / "api" / "capabilities.md"
 
 
-def _package_name() -> str:
-    """The import package, as the wheel build declares it in ``pyproject.toml``.
+def _package_name(pyproject: Path) -> str:
+    """The import package, as the wheel build declares it in ``pyproject``.
 
     Falls back to the distribution name with dashes turned into underscores.
     """
-    data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
     wheel = data.get("tool", {}).get("hatch", {}).get("build", {})
     packages = wheel.get("targets", {}).get("wheel", {}).get("packages", [])
     if packages:
@@ -62,7 +63,10 @@ def _package_name() -> str:
     return data["project"]["name"].replace("-", "_")
 
 
-PACKAGE = _package_name()
+#: the workspace's import packages, one per ``packages/*/pyproject.toml``
+PACKAGES = [
+    _package_name(p) for p in sorted((ROOT / "packages").glob("*/pyproject.toml"))
+]
 
 # Libraries the package builds on, as {distribution: [public modules]}, with a
 # one-paragraph blurb each, e.g. {"numpy": ["numpy"]}.
@@ -176,14 +180,17 @@ def _module_title(name: str) -> str:
 
 
 def public_modules() -> list[str]:
-    """The package, then every submodule with no ``_``-prefixed path component."""
-    package = importlib.import_module(PACKAGE)
-    found = [
-        info.name
-        for info in pkgutil.walk_packages(package.__path__, prefix=f"{PACKAGE}.")
-        if not any(part.startswith("_") for part in info.name.split("."))
-    ]
-    return [PACKAGE, *sorted(found)]
+    """Each package, then its submodules with no ``_``-prefixed path component."""
+    out: list[str] = []
+    for name in PACKAGES:
+        package = importlib.import_module(name)
+        found = [
+            info.name
+            for info in pkgutil.walk_packages(package.__path__, prefix=f"{name}.")
+            if not any(part.startswith("_") for part in info.name.split("."))
+        ]
+        out += [name, *sorted(found)]
+    return out
 
 
 def collect() -> tuple[dict[str, list[tuple]], list[str]]:
@@ -197,14 +204,18 @@ def collect() -> tuple[dict[str, list[tuple]], list[str]]:
     seen: set[int] = set()
     for module_name in public_modules():
         module = importlib.import_module(module_name)
+        package = module_name.split(".")[0]
         for name in _public(module):
             obj = getattr(module, name)
+            # a package's root lists its public modules, which are homes themselves
+            if isinstance(obj, types.ModuleType):
+                continue
             owners[name][f"{module_name}.{name}"] = obj
             if id(obj) in seen and not isinstance(obj, int | float | str):
                 continue
             seen.add(id(obj))
             index[module_name].append(
-                (name, _kind(obj), _summary(obj, home=PACKAGE), _origin(obj))
+                (name, _kind(obj), _summary(obj, home=package), _origin(obj))
             )
     clashes = []
     for name, homes in sorted(owners.items()):
@@ -245,7 +256,7 @@ def _package_part() -> tuple[list[str], int]:
         groups: dict[str, list[tuple]] = defaultdict(list)
         for row in rows:
             origin = row[3]
-            local = origin.split(".")[0] == PACKAGE
+            local = origin.split(".")[0] in PACKAGES
             groups[origin if local else "re-exported"].append(row)
         if len(groups) == 1:
             out += _table(sorted(rows))
@@ -290,7 +301,8 @@ def render() -> str:
         "",
         "<!-- Generated by scripts/capabilities.py — do not edit by hand. -->",
         "",
-        f"Every public name in `{PACKAGE}` ({total} of them), each listed once at",
+        f"Every public name in {' and '.join(f'`{p}`' for p in PACKAGES)}"
+        f" ({total} of them), each listed once at",
         "its public home and grouped by the module that defines it, with the",
         f"first sentence of its docstring{upstream}. Search this page before",
         "writing a helper: if what you need is here, compose it; if it is almost",

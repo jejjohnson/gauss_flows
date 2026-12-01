@@ -82,14 +82,14 @@ artefact, not a build problem.
 In any MyST page, link to an API object with the `xref:` protocol and the name as exported from the top-level package:
 
 ```markdown
-[`SurVAEFlow`](xref:api#gauss_flows.SurVAEFlow)
-[`entropy`](xref:api#gauss_flows.entropy)
+[`SurVAEFlow`](xref:api#gauss_flows_models.flows.SurVAEFlow)
+[`entropy`](xref:api#gauss_flows_models.info_theory.entropy)
 ```
 
 A target that does not exist in the inventory fails `myst build --strict`, so broken API links are caught on the pull request rather than in production.
 
 ## Known upstream issue: the `$` anchor abbreviation
 
-A Sphinx inventory may record an object's anchor as the literal `$`, meaning "the anchor is the object's own name". mystmd 1.11.0 lowercases the name when it expands that abbreviation, which breaks links into mkdocstrings' case-sensitive anchors. It does not bite here, because every API page documents the top-level name (`::: gauss_flows.SurVAEFlow`), which mkdocstrings records with an explicit anchor. Link to the top-level name, never to a `gauss_flows._src` path.
+A Sphinx inventory may record an object's anchor as the literal `$`, meaning "the anchor is the object's own name". mystmd 1.11.0 lowercases the name when it expands that abbreviation, which breaks links into mkdocstrings' case-sensitive anchors. It does not bite here, because every API page documents the top-level name (`::: gauss_flows_models.flows.SurVAEFlow`), which mkdocstrings records with an explicit anchor. Link to the top-level name, never to a `gauss_flows._src` path.
 
 Two safety nets in `scripts/build_docs.py` back that up. `restore_anchor_case` repairs lowercased anchors after the build, using the inventory as the source of truth, and `verify_links` checks that every internal link in the assembled site, in either half or crossing between them, resolves to a file and an anchor that exist. Both operate on the static HTML, so anything the theme re-renders on hydration (the site nav above) needs its own check.

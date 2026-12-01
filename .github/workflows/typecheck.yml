@@ -20,4 +20,4 @@ jobs:
       - name: Install typecheck dependencies
         run: uv sync --group typecheck
       - name: Run ty check
-        run: uv run --group typecheck ty check src/gauss_flows scripts
+        run: uv run --group typecheck ty check packages/gauss-flows-maps/src packages/gauss-flows-models/src scripts

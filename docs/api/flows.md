@@ -19,9 +19,9 @@ plug-in estimator for the information-theoretic measures in
 bijections, surjections, and stochastic transforms, and vmaps `log_prob` / `sample` over any
 leading `sample_shape`. For a bijection-only chain it matches `flowjax.Transformed` exactly.
 
-::: gauss_flows.SurVAEFlow
+::: gauss_flows_models.flows.SurVAEFlow
 
-::: gauss_flows.ClassCondFlow
+::: gauss_flows_models.flows.ClassCondFlow
 
 ## Flow factories
 
@@ -30,22 +30,22 @@ leading `sample_shape`. For a bijection-only chain it matches `flowjax.Transform
 `iterative_rbig` constructs the trainable iterative-RBIG flow. Each returns a FlowJax
 `Transformed` distribution.
 
-::: gauss_flows.gaussianization_flow
+::: gauss_flows_models.flows.gaussianization_flow
 
-::: gauss_flows.coupling_gaussianization_flow
+::: gauss_flows_models.flows.coupling_gaussianization_flow
 
-::: gauss_flows.iterative_rbig
+::: gauss_flows_models.flows.iterative_rbig
 
 ## RBIG warm-start
 
 Rotation-Based Iterative Gaussianization fits each block in closed form from data — per-dimension
 Gaussian-mixture CDFs followed by a random/PCA rotation — giving a strong **warm start** with no
 gradient training. The result is an ordinary flow that can be used as-is or fine-tuned with
-[`fit_gaussianization_flow`](inference.md#gauss_flows.fit_gaussianization_flow).
+[`fit_gaussianization_flow`](inference.md#gauss_flows_models.inference.fit_gaussianization_flow).
 
-::: gauss_flows.fit_rbig
+::: gauss_flows_models.inference.fit_rbig
 
-::: gauss_flows.fit_rbig_coupling
+::: gauss_flows_models.inference.fit_rbig_coupling
 
 ## State-space flows
 
@@ -139,7 +139,7 @@ Two details that follow from this and are easy to get wrong:
   `MixtureGaussianCDF` already includes:
   `Invert(Chain([HistogramCDF(...), InverseGaussCDF(shape=(M,))]))`.
 
-::: gauss_flows.normalizing_kalman_filter
+::: gauss_flows_models.filters.normalizing_kalman_filter
 
 ### Ensemble Conjugate Transform Filter
 
@@ -179,9 +179,9 @@ well: a closed-form Gaussianising map straight from the prior ensemble, no train
 loop — exactly the `Γ` the method needs, and exactly what the reference
 implementation hand-specifies per experiment.
 
-::: gauss_flows.ConjugateTransformFilter
+::: gauss_flows_models.filters.ConjugateTransformFilter
 
-::: gauss_flows.rbig_conjugate_filter
+::: gauss_flows_models.filters.rbig_conjugate_filter
 
 ### Transform Filter
 
@@ -223,4 +223,4 @@ and `predictive_interval()` offers transformed quantiles **only**, because a
 symmetric moment interval in physical space is exactly what reintroduces
 impossible values.
 
-::: gauss_flows.TransformFilter
+::: gauss_flows_models.filters.TransformFilter

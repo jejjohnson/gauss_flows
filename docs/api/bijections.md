@@ -27,19 +27,19 @@ other half with an elementwise bijection whose parameters are predicted by a neu
 from the untouched half. The Jacobian is triangular, so `log_det` is a cheap sum and the
 inverse is closed-form — the workhorse of expressive flows.
 
-::: gauss_flows.AffineCoupling
+::: gauss_flows_maps.bijections.AffineCoupling
 
-::: gauss_flows.GINCoupling
+::: gauss_flows_maps.bijections.GINCoupling
 
-::: gauss_flows.RQSplineCoupling
+::: gauss_flows_maps.bijections.RQSplineCoupling
 
-::: gauss_flows.CircularRQSplineCoupling
+::: gauss_flows_maps.bijections.CircularRQSplineCoupling
 
-::: gauss_flows.DeepSigmoidCoupling
+::: gauss_flows_maps.bijections.DeepSigmoidCoupling
 
-::: gauss_flows.MixtureGaussianCDFCoupling
+::: gauss_flows_maps.bijections.MixtureGaussianCDFCoupling
 
-::: gauss_flows.ContinuousAffineCoupling
+::: gauss_flows_maps.bijections.ContinuousAffineCoupling
 
 ## Marginal (elementwise) transforms
 
@@ -48,17 +48,17 @@ reshapes per-dimension marginals toward a target (usually a standard normal or a
 Because they are diagonal, the Jacobian determinant is the product of per-coordinate
 derivatives.
 
-::: gauss_flows.MixtureGaussianCDF
+::: gauss_flows_maps.bijections.MixtureGaussianCDF
 
-::: gauss_flows.MixtureLogisticCDF
+::: gauss_flows_maps.bijections.MixtureLogisticCDF
 
-::: gauss_flows.RQSplineMarginal
+::: gauss_flows_maps.bijections.RQSplineMarginal
 
-::: gauss_flows.CircularRationalQuadraticSpline
+::: gauss_flows_maps.bijections.CircularRationalQuadraticSpline
 
-::: gauss_flows.HistogramCDF
+::: gauss_flows_maps.bijections.HistogramCDF
 
-::: gauss_flows.InverseGaussCDF
+::: gauss_flows_maps.bijections.InverseGaussCDF
 
 ## Linear & rotation layers
 
@@ -66,51 +66,51 @@ Linear layers mix information across coordinates — the rotation "R" step of RB
 $W$ contributes $\log|\det W|$ (zero for an orthogonal $W$) and, by decorrelating dimensions,
 lets the next marginal step make progress.
 
-::: gauss_flows.HouseholderRotation
+::: gauss_flows_maps.bijections.HouseholderRotation
 
-::: gauss_flows.OrthogonalRotation
+::: gauss_flows_maps.bijections.OrthogonalRotation
 
-::: gauss_flows.FixedRotation
+::: gauss_flows_maps.bijections.FixedRotation
 
-::: gauss_flows.LULinearPermute
+::: gauss_flows_maps.bijections.LULinearPermute
 
-::: gauss_flows.Invertible1x1Conv
+::: gauss_flows_maps.bijections.Invertible1x1Conv
 
-::: gauss_flows.Orthogonal1x1Conv
+::: gauss_flows_maps.bijections.Orthogonal1x1Conv
 
-::: gauss_flows.OrthogonalConvExponential
+::: gauss_flows_maps.bijections.OrthogonalConvExponential
 
-::: gauss_flows.MatrixExponential
+::: gauss_flows_maps.bijections.MatrixExponential
 
-::: gauss_flows.HaarWavelet
+::: gauss_flows_maps.bijections.HaarWavelet
 
 ## Normalisation layers
 
 Normalisation layers rescale and recentre activations between flow blocks, stabilising both
 training and the conditioning of downstream rotations.
 
-::: gauss_flows.ActNorm
+::: gauss_flows_maps.bijections.ActNorm
 
-::: gauss_flows.ActNorm1D
+::: gauss_flows_maps.bijections.ActNorm1D
 
-::: gauss_flows.BatchNorm
+::: gauss_flows_maps.bijections.BatchNorm
 
-::: gauss_flows.GeneralizedDivisiveNormalization
+::: gauss_flows_maps.bijections.GeneralizedDivisiveNormalization
 
-::: gauss_flows.GeneralizedDivisiveNormalization1D
+::: gauss_flows_maps.bijections.GeneralizedDivisiveNormalization1D
 
 ## Periodic layers
 
 Periodic layers operate on angular (circular) coordinates living on $[-\pi, \pi)$, for flows
 on the torus or sphere.
 
-::: gauss_flows.PeriodicShift
+::: gauss_flows_maps.bijections.PeriodicShift
 
-::: gauss_flows.PeriodicWrap
+::: gauss_flows_maps.bijections.PeriodicWrap
 
 ## Reshape layers
 
-::: gauss_flows.Squeeze
+::: gauss_flows_maps.bijections.Squeeze
 
 ## Classic residual flows
 
@@ -118,9 +118,9 @@ Residual flows apply a low-rank perturbation $x + u\,h(w^\top x + b)$. The deter
 from the matrix-determinant lemma, so `log_det` stays cheap despite the full-rank coupling
 across coordinates.
 
-::: gauss_flows.PlanarFlow
+::: gauss_flows_maps.bijections.PlanarFlow
 
-::: gauss_flows.SylvesterFlow
+::: gauss_flows_maps.bijections.SylvesterFlow
 
 ## Continuous (FFJORD) flows
 
@@ -136,24 +136,24 @@ estimated exactly (small $D$) or with the Hutchinson trace estimator. The `Diffe
 parameterise $v_\theta$, the `Time*` nets embed $t$, and `pack_time_control` bundles the time
 and optional control signal into the `condition` FlowJax threads through the solver.
 
-::: gauss_flows.FFJORD
+::: gauss_flows_models.flows.FFJORD
 
-::: gauss_flows.DiffeqMLP
+::: gauss_flows_models.flows.DiffeqMLP
 
-::: gauss_flows.DiffeqConcat
+::: gauss_flows_models.flows.DiffeqConcat
 
-::: gauss_flows.TimeIdentity
+::: gauss_flows_maps.bijections.TimeIdentity
 
-::: gauss_flows.TimeTanh
+::: gauss_flows_maps.bijections.TimeTanh
 
-::: gauss_flows.TimeFourier
+::: gauss_flows_maps.bijections.TimeFourier
 
-::: gauss_flows.pack_time_control
+::: gauss_flows_maps.conditioning.pack_time_control
 
-::: gauss_flows.unpack_time_control
+::: gauss_flows_maps.conditioning.unpack_time_control
 
-::: gauss_flows.time_control_cond_shape
+::: gauss_flows_maps.conditioning.time_control_cond_shape
 
 ## Conditional wrappers
 
-::: gauss_flows.Conditioner
+::: gauss_flows_maps.conditioning.Conditioner

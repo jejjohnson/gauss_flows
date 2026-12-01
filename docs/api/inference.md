@@ -4,4 +4,4 @@
 
 The NumPyro bridges, a flow as a NumPyro distribution (`flow_to_numpyro`), a flow-based SVI guide (`FlowGuide`) and a NumPyro distribution as a flow base (`NumpyroBase`), live in [pyrox-flows](https://github.com/jejjohnson/pyrox/tree/main/packages/pyrox-flows) since gauss_flows dropped its numpyro dependency.
 
-::: gauss_flows.fit_gaussianization_flow
+::: gauss_flows_models.inference.fit_gaussianization_flow

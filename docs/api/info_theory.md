@@ -17,15 +17,15 @@ density is obtained.
 Estimate a measure from a trained flow by sampling and scoring. Each takes the flow, a sample
 count `n_samples`, and a `key`; the estimate's variance shrinks as $O(1/\sqrt{N})$.
 
-::: gauss_flows.entropy
+::: gauss_flows_models.info_theory.entropy
 
-::: gauss_flows.total_correlation
+::: gauss_flows_models.info_theory.total_correlation
 
-::: gauss_flows.mutual_information
+::: gauss_flows_models.info_theory.mutual_information
 
-::: gauss_flows.kl_divergence
+::: gauss_flows_models.info_theory.kl_divergence
 
-::: gauss_flows.negentropy
+::: gauss_flows_models.info_theory.negentropy
 
 ## Analytical Gaussian closed forms
 
@@ -34,13 +34,13 @@ For a covariance $\Sigma$ the differential entropy is
 $H = \tfrac12\log\!\big((2\pi e)^D\,|\Sigma|\big)$, and total correlation / mutual information
 follow from the log-determinant gap between the joint and its marginals.
 
-::: gauss_flows.gaussian_entropy
+::: gauss_flows_models.info_theory.gaussian_entropy
 
-::: gauss_flows.gaussian_total_correlation
+::: gauss_flows_models.info_theory.gaussian_total_correlation
 
-::: gauss_flows.gaussian_mutual_information
+::: gauss_flows_models.info_theory.gaussian_mutual_information
 
-::: gauss_flows.gaussian_kl_divergence
+::: gauss_flows_models.info_theory.gaussian_kl_divergence
 
 ## RBIG-way reductions
 
@@ -49,10 +49,10 @@ each Gaussianization layer, accumulated across the stack rather than scored from
 density. `information_reduction` is the per-pair building block; the others sum it along a
 fitted flow.
 
-::: gauss_flows.information_reduction
+::: gauss_flows_models.info_theory.information_reduction
 
-::: gauss_flows.total_correlation_reduction
+::: gauss_flows_models.info_theory.total_correlation_reduction
 
-::: gauss_flows.entropy_reduction
+::: gauss_flows_models.info_theory.entropy_reduction
 
-::: gauss_flows.kl_divergence_reduction
+::: gauss_flows_models.info_theory.kl_divergence_reduction
