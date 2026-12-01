@@ -505,6 +505,7 @@ dependencies = [
     { name = "jax" },
     { name = "jaxlib" },
     { name = "jaxtyping" },
+    { name = "lineax" },
     { name = "optimistix" },
     { name = "paramax" },
 ]
@@ -518,6 +519,7 @@ requires-dist = [
     { name = "jax", specifier = ">=0.4.30" },
     { name = "jaxlib", specifier = ">=0.4.30" },
     { name = "jaxtyping" },
+    { name = "lineax" },
     { name = "optimistix", specifier = ">=0.0.9" },
     { name = "paramax" },
 ]

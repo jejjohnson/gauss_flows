@@ -9,4 +9,4 @@ from gauss_flows_maps.bijections import AffineCoupling, MixtureGaussianCDF
 from gauss_flows_maps.conditioning import Conditioner
 ```
 
-Modules: `bijections`, `surjections`, `conditioning`, `sphere`.
+Modules: `bijections`, `surjections`, `conditioning`, `sphere`, `monotone`.

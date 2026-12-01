@@ -13,6 +13,7 @@ one-line summary each, followed by the public API of the libraries gauss_flows b
 |---------|---------------|
 | [Bijections](bijections.md) | `gauss_flows_maps.bijections` and `.conditioning`: exactly-invertible transforms — coupling, marginal CDFs, linear/rotation, normalisation, periodic and classic residual layers — and the conditioner; FFJORD is in `gauss_flows_models.flows` |
 | [Surjections & Stochastic](surjections.md) | `gauss_flows_maps.surjections`: deterministic surjections (abs, sort, max-pool, augment/slice) and stochastic transforms (VAE, permutation) with lower-bound likelihoods |
+| [Monotone inverses](monotone.md) | `gauss_flows_maps.monotone`: `monotone_inverse`, the bracketed inverse of an elementwise increasing function (a mixture-CDF quantile, a flow transformer), and the `Chandrupatla` root finder it uses by default |
 | [Base Distributions](distributions.md) | `gauss_flows_models.distributions`: latent distributions for the flow base — Gaussian mixtures, low-rank PCA Gaussian, conditional/class-conditional diagonals, and manifold (sphere) distributions |
 | [Flows & RBIG](flows.md) | `gauss_flows_models.flows` and `.filters`: flow containers (`SurVAEFlow`) and one-call factories — `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, plus the `fit_rbig` warm-start |
 | [Training](inference.md) | `gauss_flows_models.inference`: the `fit_gaussianization_flow` training loop (the NumPyro bridges live in pyrox-flows) |

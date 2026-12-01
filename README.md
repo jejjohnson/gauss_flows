@@ -42,6 +42,7 @@ For development, see [Contributing](#contributing).
 | `gauss_flows_maps.bijections` — linear | `HouseholderRotation`, `OrthogonalRotation`, `FixedRotation`, `LULinearPermute`, `Invertible1x1Conv`, `OrthogonalConvExponential`, `MatrixExponential`, `HaarWavelet` |
 | `gauss_flows_maps.bijections` — other | `ActNorm`/`BatchNorm`, `PeriodicShift`/`PeriodicWrap`, `Squeeze`, `PlanarFlow`/`SylvesterFlow`, time gates |
 | `gauss_flows_maps.conditioning`, `.sphere` | `Conditioner`, time-and-control packing; sphere exponential and log maps |
+| `gauss_flows_maps.monotone` | `monotone_inverse`, the bracketed inverse of an elementwise increasing function, and its `Chandrupatla` root finder |
 | `gauss_flows_maps.surjections` | `SimpleAbsSurjection`, `SimpleSortSurjection`, `SimpleMaxPoolSurjection2d`, `Augment`/`Slice`, `VAE`, `StochasticPermutation` |
 | `gauss_flows_models.distributions` | `GaussianPCA`, `GaussianMixture`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `VonMisesFisher`, `UniformOnSphere` |
 | `gauss_flows_models.flows` | `SurVAEFlow`, `ClassCondFlow`, `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `FFJORD` (continuous) |
