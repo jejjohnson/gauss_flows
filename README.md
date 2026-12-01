@@ -8,7 +8,7 @@
 
 **Gaussianization flows in JAX** — density estimation, normalizing flows, and
 information-theoretic measures, built on [FlowJax](https://github.com/danielward27/flowjax)
-and compatible with [NumPyro](https://num.pyro.ai/). `gauss_flows` implements
+`gauss_flows` implements
 Rotation-Based Iterative Gaussianization (RBIG) and related flows that map data to a standard
 normal by alternating marginal CDF transforms with learned rotations, plus the
 [SurVAE](https://arxiv.org/abs/2007.02731) hierarchy of bijections, surjections, and
@@ -35,7 +35,7 @@ For development, see [Contributing](#contributing).
 | Surjections & stochastic | `SimpleAbsSurjection`, `SimpleSortSurjection`, `SimpleMaxPoolSurjection2d`, `Augment`/`Slice`, `VAE`, `StochasticPermutation` |
 | Base distributions | `GaussianPCA`, `GaussianMixture`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `VonMisesFisher`, `UniformOnSphere` |
 | Flows & RBIG | `SurVAEFlow`, `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `fit_rbig`, `fit_rbig_coupling` |
-| NumPyro inference | `FlowDist`, `FlowGuide`, `fit_gaussianization_flow` |
+| Training | `fit_gaussianization_flow` |
 | Information theory | `entropy`, `total_correlation`, `mutual_information`, `kl_divergence`, `negentropy` (+ analytical & RBIG-way variants) |
 
 The public `gauss_flows.*` surface re-exports every leaf class and function, so the internal
@@ -88,8 +88,7 @@ flow = fit_rbig(data, n_layers=8, n_components=8)   # per-block GMM CDFs + rotat
 log_probs = flow.log_prob(data)
 ```
 
-`gauss_flows` flows also drop into NumPyro models as a distribution (`FlowDist`) or a
-variational guide (`FlowGuide`) — see the [docs](https://jejjohnson.github.io/gauss_flows/).
+To use a flow inside a NumPyro model, as a distribution or a variational guide, use [pyrox-flows](https://github.com/jejjohnson/pyrox/tree/main/packages/pyrox-flows).
 
 ## Contributing
 

@@ -22,8 +22,6 @@ mean/scale from a context vector for amortised inference and class-conditional f
 
 ::: gauss_flows.ClassCondDiagGaussian
 
-::: gauss_flows.NumpyroBase
-
 ## Manifold (sphere) distributions
 
 Distributions on the unit sphere $\mathbb{S}^{d}\subset\mathbb{R}^{d+1}$ for directional data

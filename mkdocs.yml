@@ -76,7 +76,7 @@ nav:
   - Surjections & Stochastic: surjections.md
   - Base Distributions: distributions.md
   - Flows & RBIG: flows.md
-  - NumPyro Inference: inference.md
+  - Training: inference.md
   - Information Theory: info_theory.md
 
 markdown_extensions:

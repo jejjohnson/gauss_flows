@@ -15,7 +15,7 @@ one-line summary each, followed by the public API of the libraries gauss_flows b
 | [Surjections & Stochastic](surjections.md) | Deterministic surjections (abs, sort, max-pool, augment/slice) and stochastic transforms (VAE, permutation) with lower-bound likelihoods |
 | [Base Distributions](distributions.md) | Latent distributions for the flow base — Gaussian mixtures, low-rank PCA Gaussian, conditional/class-conditional diagonals, and manifold (sphere) distributions |
 | [Flows & RBIG](flows.md) | Flow containers (`SurVAEFlow`) and one-call factories — `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, plus the `fit_rbig` warm-start |
-| [NumPyro Inference](inference.md) | `FlowDist` distribution wrapper, `FlowGuide` variational guide, and the `fit_gaussianization_flow` training loop |
+| [Training](inference.md) | The `fit_gaussianization_flow` training loop (the NumPyro bridges live in pyrox-flows) |
 | [Information Theory](info_theory.md) | Entropy, total correlation, mutual information, KL, negentropy — Monte-Carlo (flow-based), analytical Gaussian closed forms, and RBIG-way reductions |
 
 ## Conventions
