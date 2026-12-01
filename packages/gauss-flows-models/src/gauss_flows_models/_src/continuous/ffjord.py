@@ -266,7 +266,9 @@ class FFJORD(AbstractBijection):
         x: Array,
         condition: Array | None,
     ) -> Array:
-        # J = ∂f/∂x at (t, x), as a matrix-free operator applied by JVPs
+        # J = ∂f/∂x at (t, x), as a matrix-free operator applied by JVPs. gaussx owns
+        # both modes: functax.diffops.divergence gives the same exact value and
+        # gradients but has no stochastic estimator.
         jacobian = lx.JacobianLinearOperator(
             lambda x_, _: self.vector_field(ode_time, x_, condition), x, jac="fwd"
         )
