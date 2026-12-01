@@ -5,7 +5,9 @@ toolkit for **Gaussianization flows** — normalizing flows that iteratively map
 standard normal by alternating marginal CDF transforms with learned rotations (the RBIG
 pattern), together with the [SurVAE](https://arxiv.org/abs/2007.02731) hierarchy of
 bijections, surjections, and stochastic transforms, and the information-theoretic measures
-those flows unlock. The reference is organised by theme rather than dumped as one flat page:
+those flows unlock. The reference is organised by theme rather than dumped as one flat page,
+and the [capability index](capabilities.md) lists every public name on one page, with a
+one-line summary each, followed by the public API of the libraries gauss_flows builds on:
 
 | Section | What's inside |
 |---------|---------------|
@@ -60,3 +62,11 @@ A few patterns hold across the whole package:
 
 The public `gauss_flows.*` surface re-exports every leaf — import from `gauss_flows`
 directly rather than the internal `_src/` paths.
+
+## Package overview
+
+::: gauss_flows
+    options:
+      members: false
+      show_root_heading: false
+      show_source: false
