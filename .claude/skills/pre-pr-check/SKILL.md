@@ -25,7 +25,7 @@ uv run poe capabilities
 uv run pytest --no-cov tests/test_capabilities.py tests/test_public_api.py
 ```
 
-…plus the `::: <package>.<module>.<Name>` entry on the matching page in `docs/api/` (a new page also needs a `nav` entry in `mkdocs.yml` and a row in `docs/api/index.md`), and the import and `__all__` in the public module (e.g. `packages/gauss-flows-maps/src/gauss_flows_maps/bijections.py`), which stays sorted. A renamed or removed public name goes through a deprecation first.
+…plus the `::: <package>.<module>.<Name>` entry on the matching page in `docs/api/` (a new page also needs a `nav` entry in `mkdocs.yml` and a row in `docs/api/index.md`), and the import and `__all__` in the public module (e.g. `packages/gauss-flows-maps/src/gauss_flows_maps/bijections.py`), which stays sorted. A renamed or removed public name is a breaking change with no deprecation window: mark the commit `!` and list the old and new import paths in the PR body.
 
 ## When dependencies changed
 
