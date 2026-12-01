@@ -22,6 +22,12 @@ mean/scale from a context vector for amortised inference and class-conditional f
 
 ::: gauss_flows_models.distributions.ClassCondDiagGaussian
 
+## State-space bases
+
+`LinearGaussianSSM` is the distribution of a whole series $y_{1:T}$ under a linear-Gaussian state-space model, $s_t = A_t s_{t-1} + q_t$ and $y_t = H_t s_t + v_t$ with $q_t \sim \mathcal{N}(0, Q_t)$ and $v_t \sim \mathcal{N}(0, R_t)$. Its event shape is $(T, M)$ and its `log_prob` is the marginal likelihood $\log p(y_{1:T})$ computed by `gaussx.kalman_filter`, in $O(T N^3)$ for a state of size $N$. Each matrix is shared by all steps or stacked over time. With `masked=True` it takes a boolean $(T, M)$ observation mask as its condition and scores only the observed entries, which is the masked base [`normalizing_kalman_filter`](flows.md#normalizing-kalman-filter) expects. `LinearGaussianSSM.from_sde` builds the Gaussian process of a gaussx `SDEKernel` (such as `gaussx.MaternSDE`) at irregular times, so its density equals $\mathcal{N}(y; 0, K + \sigma_v^2 I)$ with $K$ the kernel matrix at those times.
+
+::: gauss_flows_models.distributions.LinearGaussianSSM
+
 ## Manifold (sphere) distributions
 
 Distributions on the unit sphere $\mathbb{S}^{d}\subset\mathbb{R}^{d+1}$ for directional data

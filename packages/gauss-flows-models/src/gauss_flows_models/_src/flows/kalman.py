@@ -480,12 +480,11 @@ def normalizing_kalman_filter(
 
     Args:
         base: Any distribution with event shape ``(T, M)`` — typically a
-            linear-Gaussian state-space distribution, such as
-            ``pyrox_gauss.LGSSM`` wrapped by ``pyrox_flows.NumpyroBase``, or
-            ``pyrox_gauss.LGSSMFactory`` in ``dist_factory`` form for the
-            masked case. A
-            non-``None`` ``cond_shape`` is taken to mean the base consumes an
-            observation mask.
+            linear-Gaussian state-space distribution,
+            `gauss_flows_models.distributions.LinearGaussianSSM`, built with
+            ``masked=True`` for the masked case. A non-``None``
+            ``cond_shape`` is taken to mean the base consumes an observation
+            mask.
         warp: Bijection with event shape ``(M,)``, mapping base values to
             observations. It is applied independently at each of the ``T``
             timesteps.
@@ -520,8 +519,9 @@ def normalizing_kalman_filter(
 
     Examples:
         >>> import jax.numpy as jnp
+        >>> import jax.random as jr
         >>> from flowjax.bijections import Affine, Chain, RationalQuadraticSpline, Vmap
-        >>> from flowjax.distributions import Normal
+        >>> from gauss_flows_models.distributions import LinearGaussianSSM
         >>> from gauss_flows_models.filters import normalizing_kalman_filter
         >>> M, T = 4, 8
         >>> # 1. Channel axis: lift the scalar spline to an M-vector, THEN chain.
@@ -530,11 +530,30 @@ def normalizing_kalman_filter(
         ...          in_axes=None, axis_size=M),
         ...     Affine(loc=jnp.zeros(M), scale=jnp.ones(M)),
         ... ])
-        >>> # Any (T, M) base; a state-space base keeps the Kalman recursion.
-        >>> base = Normal(jnp.zeros((T, M)))
+        >>> # A state-space base over (T, M): s_t = A s_{t−1} + q_t, y_t = H s_t + v_t.
+        >>> base = LinearGaussianSSM(
+        ...     transition=0.9 * jnp.eye(M), obs_model=jnp.eye(M),
+        ...     process_noise=0.1 * jnp.eye(M), obs_noise=0.1 * jnp.eye(M),
+        ...     init_mean=jnp.zeros(M), init_cov=jnp.eye(M), n_steps=T,
+        ... )
         >>> nkf = normalizing_kalman_filter(base, warp)   # 2. Time axis, for you.
-        >>> nkf.shape
-        (8, 4)
+        >>> y = nkf.sample(jr.key(0))
+        >>> nkf.shape, nkf.log_prob(y).shape
+        ((8, 4), ())
+
+        With missing data, build the base with ``masked=True`` and pass the
+        observation mask as the condition:
+
+        >>> masked_base = LinearGaussianSSM(
+        ...     transition=0.9 * jnp.eye(M), obs_model=jnp.eye(M),
+        ...     process_noise=0.1 * jnp.eye(M), obs_noise=0.1 * jnp.eye(M),
+        ...     init_mean=jnp.zeros(M), init_cov=jnp.eye(M), n_steps=T,
+        ...     masked=True,
+        ... )
+        >>> masked_nkf = normalizing_kalman_filter(masked_base, warp)
+        >>> mask = jr.bernoulli(jr.key(1), 0.7, (T, M))
+        >>> masked_nkf.log_prob(y, condition=mask).shape
+        ()
     """
     if len(base.shape) != 2:
         raise ValueError(
@@ -589,8 +608,7 @@ def normalizing_kalman_filter(
                 f"warp consumes a condition of shape {warp.cond_shape} but base "
                 "does not consume one at all. A conditional warp needs a base "
                 "that takes the same per-timestep condition (the observation "
-                "mask), e.g. pyrox_flows.NumpyroBase(dist_factory="
-                "pyrox_gauss.LGSSMFactory(...))."
+                "mask), e.g. LinearGaussianSSM(..., masked=True)."
             )
         if tuple(base.cond_shape) != (n_base_steps, *warp.cond_shape):
             raise ValueError(

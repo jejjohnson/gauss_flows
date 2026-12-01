@@ -10,6 +10,7 @@ from gauss_flows_models._src.distributions import (
     ConditionalDiagGaussian,
     GaussianMixture,
     GaussianPCA,
+    LinearGaussianSSM,
     UniformOnSphere,
     VonMisesFisher,
 )
@@ -20,6 +21,7 @@ __all__ = [
     "ConditionalDiagGaussian",
     "GaussianMixture",
     "GaussianPCA",
+    "LinearGaussianSSM",
     "UniformOnSphere",
     "VonMisesFisher",
 ]
