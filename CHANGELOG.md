@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0](https://github.com/jejjohnson/gauss_flows/compare/v0.1.9...v0.2.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **inference:** gauss_flows.NumpyroBase is now pyrox_flows.NumpyroBase, gauss_flows.FlowDist is now pyrox_flows.flow_to_numpyro, and gauss_flows.FlowGuide is now pyrox_flows.FlowGuide.
+
+### Code Refactoring
+
+* **inference:** gauss_flows no longer ships NumPyro bridges or depends on numpyro ([#194](https://github.com/jejjohnson/gauss_flows/issues/194)) ([5c2994f](https://github.com/jejjohnson/gauss_flows/commit/5c2994f217b40c04e5aeb4aa73953dc3128cf863))
+
 ## [0.1.9](https://github.com/jejjohnson/gauss_flows/compare/v0.1.8...v0.1.9) (2026-08-20)
 
 
