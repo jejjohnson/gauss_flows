@@ -1,46 +1,31 @@
 [project]
-name = "gauss_flows"
-version = "0.1.9"
-description = "JAX/FlowJax-based RBIG — density estimation and IT measures with normalizing flows"
+name = "gauss-flows-workspace"
+version = "0.0.0"
+description = "gauss_flows workspace root (not published; see packages/* for gauss-flows-maps and gauss-flows-models)."
 authors = [
     { name = "Juan Emmanuel Johnson", email = "jemanjohnson34@gmail.com" },
 ]
 license = { text = "MIT" }
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
-keywords = ["normalizing flows", "density estimation", "information theory", "jax", "RBIG"]
-classifiers = [
-    "Topic :: Scientific/Engineering",
-    "Topic :: Software Development :: Libraries",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Operating System :: MacOS",
-    "Operating System :: POSIX :: Linux",
-    "Natural Language :: English",
-    "License :: OSI Approved :: MIT License",
-    "Intended Audience :: Science/Research",
-    "Development Status :: 2 - Pre-Alpha",
-]
-dependencies = [
-    "jax>=0.4.30",
-    "jaxlib>=0.4.30",
-    "flowjax>=0.9",
-    "equinox>=0.10",
-    "paramax",
-    "jaxtyping",
-    "einops>=0.8.2",
-    "optimistix>=0.0.9",
-    "scikit-learn>=1.3",
-    "diffrax>=0.7.2,<0.8",
-    "matfree>=0.6,<0.7",
-    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.6",
-]
+classifiers = ["Private :: Do Not Upload"]
+dependencies = []
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+gauss-flows-maps = { workspace = true }
+gauss-flows-models = { workspace = true }
 
 [project.urls]
 Repository = "https://github.com/jejjohnson/gauss_flows"
 
 [dependency-groups]
 dev = [
+    # Workspace members are dev-installed so tests can import them.
+    "gauss-flows-maps",
+    "gauss-flows-models",
     "pytest>=8.0",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.5.0",
@@ -85,12 +70,9 @@ docs = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[tool.hatch.metadata]
-# functax is pinned by a git tag (PEP 508 direct reference)
-allow-direct-references = true
-
 [tool.hatch.build.targets.wheel]
-packages = ["src/gauss_flows"]
+# The workspace root ships no code; the wheels live under packages/*.
+bypass-selection = true
 
 [tool.ruff]
 target-version = "py312"
@@ -126,10 +108,10 @@ invalid-return-type = "ignore"
 unresolved-attribute = "ignore"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-# `--cov` takes its source from [tool.coverage.run], so the package path is
+testpaths = ["tests", "packages/gauss-flows-maps/tests", "packages/gauss-flows-models/tests"]
+# `--cov` takes its source from [tool.coverage.run], so the package paths are
 # written once. Test tiers: see "Test tiers" in AGENTS.md; CI runs the fast tier
-# (`-m "not slow and not integration"`) in four shards (`--shard`, tests/conftest.py).
+# (`-m "not slow and not integration"`) in four shards (`--shard`, conftest.py).
 addopts = "-ra --strict-markers --tb=short --cov --cov-report=term-missing --cov-report=xml:coverage.xml"
 markers = [
     "slow: marks tests as slow — training loops, large-sample convergence checks (deselect with '-m \"not slow\"')",
@@ -137,8 +119,11 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["src/gauss_flows"]
-omit = ["tests/*"]
+source = [
+    "packages/gauss-flows-maps/src/gauss_flows_maps",
+    "packages/gauss-flows-models/src/gauss_flows_models",
+]
+omit = ["*/tests/*"]
 
 [tool.coverage.report]
 show_missing = true
@@ -160,22 +145,22 @@ envfile = { optional = ".env" }
 
 [tool.poe.env]
 # Overridable from .env or the shell.
-PKGROOT.default = "src/gauss_flows"
+PKGROOT.default = "packages/gauss-flows-maps/src packages/gauss-flows-models/src"
 TYPECHECK_EXTRA.default = "scripts"
 
 # --- Meta -------------------------------------------------------------------
 
 [tool.poe.tasks.version]
 verbosity = -1  # don't echo the inline script
-help = "Display package version and git hash"
+help = "Display each package's version and the git hash"
 interpreter = "python"
 shell = """
-import subprocess, tomllib
-with open("pyproject.toml", "rb") as f:
-    version = tomllib.load(f)["project"]["version"]
+import pathlib, subprocess, tomllib
+for pyproject in sorted(pathlib.Path("packages").glob("*/pyproject.toml")):
+    project = tomllib.loads(pyproject.read_text())["project"]
+    print(f"{project['name']:<19}: {project['version']}")
 git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
-print(f"Package : {version}")
-print(f"Git hash: {git.stdout.strip() or 'unknown'}")
+print(f"Git hash           : {git.stdout.strip() or 'unknown'}")
 """
 
 # --- Setup ------------------------------------------------------------------
@@ -248,8 +233,8 @@ cmd = "uv run pre-commit run --all-files"
 # --- Build ------------------------------------------------------------------
 
 [tool.poe.tasks.build]
-help = "Build wheel and sdist into dist/"
-cmd = "uv build"
+help = "Build both packages' wheels and sdists into dist/"
+cmd = "uv build --all-packages"
 
 [tool.poe.tasks.clean]
 verbosity = -1  # don't echo the inline script
