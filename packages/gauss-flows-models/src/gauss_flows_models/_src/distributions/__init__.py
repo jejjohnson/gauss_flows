@@ -14,6 +14,7 @@ from gauss_flows_models._src.distributions.operator_gaussian import (
     AbstractOperatorGaussian,
 )
 from gauss_flows_models._src.distributions.sphere import UniformOnSphere, VonMisesFisher
+from gauss_flows_models._src.distributions.structured import StructuredGaussian
 
 
 __all__ = [
@@ -25,6 +26,7 @@ __all__ = [
     "GaussianMixture",
     "LinearGaussianSSM",
     "LowRankGaussian",
+    "StructuredGaussian",
     "UniformOnSphere",
     "VonMisesFisher",
 ]

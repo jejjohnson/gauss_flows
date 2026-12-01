@@ -14,6 +14,7 @@ from gauss_flows_models._src.distributions import (
     GMRFBase,
     LinearGaussianSSM,
     LowRankGaussian,
+    StructuredGaussian,
     UniformOnSphere,
     VonMisesFisher,
 )
@@ -28,6 +29,7 @@ __all__ = [
     "GaussianMixture",
     "LinearGaussianSSM",
     "LowRankGaussian",
+    "StructuredGaussian",
     "UniformOnSphere",
     "VonMisesFisher",
 ]
