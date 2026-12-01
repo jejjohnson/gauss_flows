@@ -41,36 +41,15 @@ from __future__ import annotations
 from typing import Any, Literal
 
 import equinox as eqx
+import gaussx
 import jax
 import jax.numpy as jnp
+import lineax as lx
 from flowjax.bijections import AbstractBijection
 from jax import Array
 from jaxtyping import PRNGKeyArray
 
 from gauss_flows_models._src.flows.kalman import _mixes_channels
-
-
-def _require_gaussx():
-    """Import gaussx, with an actionable error if absent or broken."""
-    try:
-        # gaussx is deliberately not a declared dependency (see the
-        # ImportError below), so it is absent from the typecheck environment.
-        import gaussx
-    # Catching Exception, not ImportError: gaussx can be *present* yet fail
-    # partway through its own import when its pins are unmet (seen in
-    # practice as an AttributeError from a matfree version mismatch).
-    # Narrowing to ImportError would let that surface as an opaque traceback
-    # from a package the caller never imported.
-    except Exception as exc:  # pragma: no cover - exercised via monkeypatch
-        raise ImportError(
-            "The state-space transform filters need the 'gaussx' package for "
-            "their filtering and ensemble analysis steps. gaussx is NOT a "
-            "declared dependency of gauss_flows -- it is not published to "
-            "PyPI. It co-installs cleanly with core gauss_flows: "
-            "`pip install git+https://github.com/jejjohnson/gaussx.git`. "
-            f"The underlying failure was {type(exc).__name__}: {exc}"
-        ) from exc
-    return gaussx
 
 
 def _identity(value: Array) -> Array:
@@ -96,7 +75,6 @@ def _warped_enkf_analysis(
     only in how they resolve their warps (``None`` means identity here).
     ``obs_noise`` is taken to live in latent observation coordinates.
     """
-    gaussx = _require_gaussx()
     inv_state = _identity if warp_state is None else warp_state.inverse
     fwd_state = _identity if warp_state is None else warp_state.transform
     inv_obs = _identity if warp_obs is None else warp_obs.inverse
@@ -302,11 +280,9 @@ class TransformFilter(eqx.Module):
             moments and the latent-space log-likelihood.
 
         Raises:
-            ImportError: If gaussx is not installed.
             ValueError: If a ``(T, M)`` channel mask is combined with a
                 channel-mixing ``warp_obs``, or a noise shape is wrong.
         """
-        gaussx = _require_gaussx()
         observations = jnp.asarray(observations)
         self._check_channel_mask(mask, observations.shape[-1])
 
@@ -340,7 +316,6 @@ class TransformFilter(eqx.Module):
             )
 
         return self._filter_physical_noise(
-            gaussx,
             latent_dynamics,
             latent_obs_fn,
             dynamics,
@@ -358,7 +333,6 @@ class TransformFilter(eqx.Module):
 
     def _filter_physical_noise(
         self,
-        gaussx: Any,
         latent_dynamics: Any,
         latent_obs_fn: Any,
         dynamics: Any,
@@ -508,7 +482,6 @@ class TransformFilter(eqx.Module):
             Posterior ensemble in physical state space, ``(J, N)``.
 
         Raises:
-            ImportError: If gaussx is not installed.
             ValueError: If a warp's event shape does not match its ensemble.
         """
         particles = jnp.asarray(particles)
@@ -525,11 +498,6 @@ class TransformFilter(eqx.Module):
             )
 
         if self.noise_frame == "physical":
-            # lineax is not a declared gauss_flows dependency, but it is a
-            # gaussx one, and this path already requires gaussx.
-            _require_gaussx()
-            import lineax as lx
-
             inv_obs = _identity if self.warp_obs is None else self.warp_obs.inverse
             jac_obs = jax.jacobian(inv_obs)(jnp.asarray(observation))  # (M, M)
             dense = (
@@ -580,7 +548,6 @@ class TransformFilter(eqx.Module):
         """
         if self.warp_state is None:
             return mean, cov
-        gaussx = _require_gaussx()
         integrator = gaussx.GaussHermiteIntegrator(order=order)
         transform = self.warp_state.transform
 

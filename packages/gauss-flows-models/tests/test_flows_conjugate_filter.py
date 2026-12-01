@@ -3,29 +3,14 @@
 from __future__ import annotations
 
 import equinox as eqx
+import gaussx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import lineax as lx
 import pytest
 from flowjax.bijections import Exp, Identity, Sigmoid, Stack
 from gauss_flows_models.filters import ConjugateTransformFilter, rbig_conjugate_filter
-
-
-# `pytest.importorskip` only catches ImportError. A gaussx whose own pins are
-# unmet can fail partway through its import with other exception types (seen
-# in practice as an AttributeError from a matfree version mismatch). Skip on
-# any import failure so the reason is reported rather than collapsing the
-# whole collection.
-try:
-    import gaussx
-    import lineax as lx
-except Exception as exc:  # gaussx import can fail in several ways here
-    pytest.skip(
-        f"gaussx is not importable here ({type(exc).__name__}: {exc}); "
-        "install it into an environment where its pins are resolved to run "
-        "the ConjugateTransformFilter tests.",
-        allow_module_level=True,
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -387,26 +372,3 @@ def test_rejects_an_obs_warp_that_does_not_match_the_observation_space():
         mismatched.analysis(
             physical, physical[:, :1], observation, _noise_op(), key=jr.key(20)
         )
-
-
-def test_import_failure_is_reported_as_an_actionable_dependency_error(monkeypatch):
-    """Non-ImportError failures must not leak out of `_require_gaussx`.
-
-    A gaussx whose own pins are unmet can raise AttributeError partway through
-    its own import. Catching only ImportError would surface that as an opaque
-    traceback from a package the caller never imported.
-    """
-    import builtins
-
-    from gauss_flows_models._src.flows import conjugate_filter as module
-
-    real_import = builtins.__import__
-
-    def _boom(name, *args, **kwargs):
-        if name == "gaussx":
-            raise AttributeError("module 'matfree.stochtrace' has no attribute ...")
-        return real_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", _boom)
-    with pytest.raises(ImportError, match="AttributeError"):
-        module._require_gaussx()

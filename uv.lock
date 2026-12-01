@@ -546,13 +546,13 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "diffrax", specifier = ">=0.7.2,<0.8" },
-    { name = "equinox", specifier = ">=0.10" },
+    { name = "equinox", specifier = ">=0.13.8" },
     { name = "flowjax", specifier = ">=0.9" },
     { name = "gauss-flows-maps", editable = "packages/gauss-flows-maps" },
     { name = "gaussx", git = "https://github.com/jejjohnson/gaussx.git?rev=v0.8.4" },
-    { name = "jax", specifier = ">=0.4.30" },
-    { name = "jaxlib", specifier = ">=0.4.30" },
-    { name = "jaxtyping" },
+    { name = "jax", specifier = ">=0.10" },
+    { name = "jaxlib", specifier = ">=0.10" },
+    { name = "jaxtyping", specifier = ">=0.3" },
     { name = "lineax", specifier = ">=0.1.1" },
     { name = "paramax" },
 ]

@@ -143,7 +143,7 @@ Most rules here are tests, so CI tells you when one breaks. Read a test's docstr
 | `--strict-markers` (`addopts`) | Only the registered tier markers (`slow`, `integration`) exist |
 | ruff (`select = E, F, I, UP, B, SIM, RUF`), ty | Lint (the whole repo, notebook code cells included), format, types on both packages' `src/` and `scripts` (with the `[tool.ty.rules]` suppressions tracked in #19) |
 
-Docstring examples are not collected as doctests: three of them import `gaussx`, which is not a dependency, and the whole set takes about a minute. `tests/test_docstrings_render.py` checks that they render.
+Docstring examples are not collected as doctests: three of them import `gaussx`, and the whole set takes about a minute. `tests/test_docstrings_render.py` checks that they render.
 
 ## Recipes
 

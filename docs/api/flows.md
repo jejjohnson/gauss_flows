@@ -51,17 +51,11 @@ gradient training. The result is an ordinary flow that can be used as-is or fine
 
 Three constructions that put a normalizing flow and a state-space model together.
 All take their state-space pieces from [`gaussx`](https://github.com/jejjohnson/gaussx),
-which is **not a declared dependency** of gauss_flows: gaussx is not published to
-PyPI. Core gauss_flows and gaussx co-install cleanly; install gaussx deliberately:
-
-```bash
-pip install git+https://github.com/jejjohnson/gaussx.git
-```
+which is a declared dependency of `gauss-flows-models` (pinned by git tag, since gaussx is not on PyPI).
 
 `normalizing_kalman_filter` itself never imports gaussx — it duck-types on the
 base distribution's `cond_shape` — so it works with any `(T, M)`-shaped base.
-`ConjugateTransformFilter` and `TransformFilter` import gaussx lazily and raise
-an actionable `ImportError` when it is missing.
+`ConjugateTransformFilter` and `TransformFilter` import gaussx at module level.
 
 ### Normalizing Kalman Filter
 

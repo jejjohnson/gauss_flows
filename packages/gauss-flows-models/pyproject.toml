@@ -23,15 +23,16 @@ classifiers = [
 ]
 dependencies = [
     "gauss-flows-maps",
-    "jax>=0.4.30",
-    "jaxlib>=0.4.30",
+    "jax>=0.10",
+    "jaxlib>=0.10",
     "flowjax>=0.9",
-    "equinox>=0.10",
+    "equinox>=0.13.8",
     "paramax",
-    "jaxtyping",
+    "jaxtyping>=0.3",
     "diffrax>=0.7.2,<0.8",
     "lineax>=0.1.1",
-    # FFJORD's divergence is gaussx.trace of the vector field's Jacobian operator.
+    # FFJORD's divergence is gaussx.trace of the vector field's Jacobian operator,
+    # and the transform filters delegate to gaussx's Kalman filters and EnKF.
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.8.4",
 ]
 
