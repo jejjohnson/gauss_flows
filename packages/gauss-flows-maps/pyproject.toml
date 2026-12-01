@@ -22,7 +22,7 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
 ]
 # Core layer: among the stack's libraries this package imports only functax.
-# diffrax, gaussx and scikit-learn belong to gauss-flows-models.
+# diffrax and gaussx belong to gauss-flows-models.
 dependencies = [
     "jax>=0.4.30",
     "jaxlib>=0.4.30",

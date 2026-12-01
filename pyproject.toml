@@ -59,6 +59,9 @@ docs = [
     "matplotlib>=3.11.2",
     "seaborn>=0.13",
     "watermark>=2.6.0",
+    # scikit-learn draws the notebooks' toy datasets (make_moons); the package
+    # itself fits RBIG's mixtures in JAX.
+    "scikit-learn>=1.3",
     # pygments 2.20.0 dropped the None -> '' coercion for HtmlFormatter(filename=...),
     # but pymdownx.highlight 10.21.x still passes the untitled-code-block title
     # through as None. Pin until a fixed pymdown-extensions release ships

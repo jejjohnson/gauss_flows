@@ -29,7 +29,6 @@ dependencies = [
     "equinox>=0.10",
     "paramax",
     "jaxtyping",
-    "scikit-learn>=1.3",
     "diffrax>=0.7.2,<0.8",
     "lineax>=0.1.1",
     # FFJORD's divergence is gaussx.trace of the vector field's Jacobian operator.
