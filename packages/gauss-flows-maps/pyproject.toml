@@ -36,7 +36,7 @@ dependencies = [
     # lineax.diagonal_tag tells the implicit adjoint of monotone_inverse that
     # the Jacobian is diagonal; optimistix already depends on it.
     "lineax",
-    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.6",
+    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.15",
 ]
 
 [project.urls]
