@@ -145,9 +145,9 @@ class TestRewriteApiOrigin:
     def test_honours_a_base_url_prefix(self) -> None:
         html = '<a href="http://127.0.0.1:8910/api/">x</a>'
         fixed, _ = build_docs.rewrite_api_origin(
-            html, "http://127.0.0.1:8910/", "/pypackage_template/reference/"
+            html, "http://127.0.0.1:8910/", "/gauss_flows/reference/"
         )
-        assert fixed == '<a href="/pypackage_template/reference/api/">x</a>'
+        assert fixed == '<a href="/gauss_flows/reference/api/">x</a>'
 
 
 class TestVerifyLinks:
@@ -277,12 +277,9 @@ class TestNavBaseUrlProblems:
 
     def test_flags_a_root_relative_nav_url(self) -> None:
         html = (
-            '<script>{"nav":[{"title":"API",'
-            '"url":"/pypackage_template/reference/"}]}</script>'
+            '<script>{"nav":[{"title":"API","url":"/gauss_flows/reference/"}]}</script>'
         )
-        assert build_docs.nav_base_url_problems(html) == [
-            "/pypackage_template/reference/"
-        ]
+        assert build_docs.nav_base_url_problems(html) == ["/gauss_flows/reference/"]
 
     def test_accepts_an_absolute_nav_url(self) -> None:
         html = (

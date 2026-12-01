@@ -1,97 +1,24 @@
 # Copilot Instructions
 
-## Project Overview
+Read [`AGENTS.md`](../AGENTS.md) at the repository root first: it is the single source of truth for every coding agent working here (the module map, "reuse before you write", the contracts, the tests that enforce them, commands, the pre-commit checklist, the two-tool docs, git and PR rules).
 
-- **Project**: gauss_flows — JAX/FlowJax-based Gaussianization flows, SurVAE transforms, and information-theoretic measures.
-- **Python**: 3.12+
-- **Package Manager**: uv
-- **Layout**: `src/` layout (`src/gauss_flows/`)
-- **Testing**: pytest
-- **Docs**: MkDocs + Material + mkdocstrings + mkdocs-jupyter
+The essentials, in case you only read this file:
 
-## Build & Test Commands
+- One package, `src/gauss_flows/`, a JAX library of normalizing flows on FlowJax. All code lives under `src/gauss_flows/_src/` (bijections, surjections and stochastic transforms under `transforms/`, then `distributions/`, `flows/`, `init/`, `inference/`, `info_theory.py`, `nn/`) and is re-exported from `src/gauss_flows/__init__.py`. Search [`docs/api/capabilities.md`](../docs/api/capabilities.md) before writing a helper; it also lists the public API of FlowJax and the other libraries gauss_flows builds on.
+- Keep the contracts in `AGENTS.md`:
+  - **single event**: a transform or distribution method sees one event (`x.shape == self.shape`) and returns a scalar `log_det`; callers and `SurVAEFlow` vmap over batches;
+  - **bijections** subclass FlowJax's `AbstractBijection`; `transform_and_log_det` and `inverse_and_log_det` return log-dets that cancel at matching points and equal `slogdet` of the Jacobian;
+  - **surjections** subclass `AbstractSurjection` and set `stochastic_forward`, `stochastic_inverse` and `lower_bound`;
+  - **base distributions** subclass FlowJax's `AbstractDistribution` and implement `_log_prob` and `_sample` for one event;
+  - public docstrings carry a `Shape:` section and an `Examples:` block; every exported name has a `::: gauss_flows.<Name>` entry in `docs/api/`.
 
-```bash
-make install     # Install all dependencies (uv sync --all-groups)
-make test        # Run tests (uv run pytest -v, with coverage)
-make test-fast   # Skip slow-marked tests
-make lint        # Lint code (ruff check)
-make format      # Format code (ruff format + ruff check --fix)
-make typecheck   # Type check (ty check src/gauss_flows)
-make precommit   # Run pre-commit on all files
-make docs-serve  # Serve docs locally
-```
+The rules for every project:
 
-## Before Every Commit — Mandatory Checklist
-
-**All four checks must pass before any commit.** CI runs them on the entire repo (`ruff check .`), not just `src/gauss_flows/`, so always run the commands below from the repo root.
-
-```bash
-# 1. Tests — zero failures required
-uv run pytest -v
-
-# 2. Lint — run on the ENTIRE repo (includes tests/ and scripts/)
-uv run --group lint ruff check .
-
-# 3. Format check — run on the ENTIRE repo
-uv run --group lint ruff format --check .
-
-# 4. Type check — on the package only
-uv run --group typecheck ty check src/gauss_flows
-```
-
-> **Common pitfall**: Running `ruff check src/gauss_flows/` instead of `ruff check .` misses import-sorting errors in `tests/`. The CI workflow runs `ruff check .`. Always use `.` (repo root), not a subdirectory.
-
-## Key Directories
-
-| Path | Purpose |
-|------|---------|
-| `src/gauss_flows/` | Main package source code |
-| `src/gauss_flows/_src/transforms/` | Bijection / surjection / stochastic transforms |
-| `src/gauss_flows/_src/flows.py` | Flow factories (`gaussianization_flow`, etc.) |
-| `src/gauss_flows/_src/info_theory.py` | Entropy, MI, TC, KL, negentropy |
-| `src/gauss_flows/_src/numpyro_compat.py` | `FlowDist` NumPyro distribution wrapper |
-| `src/gauss_flows/_src/numpyro_guide.py` | `FlowGuide` variational guide |
-| `tests/` | Test suite |
-| `docs/` | Documentation (MkDocs) |
-| `docs/notebooks/` | Jupytext percent-format example notebooks |
-
-## Behavioral Guidelines
-
-### Do Not Nitpick
-- Ignore style issues that linters/formatters catch (formatting, import order, quote style)
-- Don't suggest changes to code you weren't asked to modify
-- Match existing patterns even if you'd do it differently
-
-### Always Propose Tests
-When implementing features or fixing bugs:
-1. Write a test that verifies the expected behavior
-2. Implement the change
-3. Verify the test passes
-
-### Never Suggest Without a Proposal
-Bad: "You should add validation here"
-Good: "Add validation here. Proposed implementation:"
-```python
-if value < 0:
-    raise ValueError('Value must be non-negative')
-```
-
-### Simplicity First
-- No abstractions for single-use code
-- No speculative features beyond what was asked
-- If 200 lines could be 50, propose the simpler version
-
-### Surgical Changes
-- Only modify lines directly related to the request
-- Don't refactor adjacent code
-- Don't add docstrings/comments to code you didn't change
-- Remove only imports/functions that YOUR changes made unused
-
-## Plans
-
-Plans and design documents go in `.plans/` (gitignored, never committed). Track work via GitHub issues, not committed plan files.
-
-## PR Review Comments
-
-When addressing PR review comments, always resolve each review thread after fixing it via the GitHub GraphQL API (`resolveReviewThread` mutation). Do not leave addressed comments unresolved. See the "Pull Request Review Comments" section in `AGENTS.md` for the exact GraphQL queries and workflow.
+- Before committing, from the repo root: `uv run poe test-fast`, `uv run --group lint ruff check .`, `uv run --group lint ruff format --check .`, `uv run poe typecheck`; `uv run poe capabilities` after a public API change. Lint the whole repo, never a subdirectory.
+- When you suggest a change, propose the code; when you fix a bug, add the test that reproduces it. Don't nitpick what ruff and the formatter handle.
+- House style ("House style" in `AGENTS.md`): the maintainer's `python-style` for Python (comments above the line, a Unicode equation above each mathematical line, descriptive names) with gauss_flows's FlowJax-driven departures, `eman-style-math` for maths (Unicode in code and docstrings, macros in MyST and MkDocs pages), `cyclopts` and `loguru` for new CLIs and scripts, Markdown never hard-wrapped, Mermaid rather than ASCII diagrams.
+- Partial test runs need `--no-cov` (the 80 % coverage floor fails a subset).
+- Never push or merge to `main` unless told to; never replace an existing PR description, only append to it.
+- No AI attribution: no `Co-Authored-By:` trailer for an AI and no "Generated with …" line, unless asked. PR descriptions open with why, then a small before/after table; one `Closes #N` line per issue.
+- Step-by-step recipes (add a bijection, surjection, distribution, guide page or notebook; pre-PR check; review) are plain Markdown in `.claude/skills/<name>/SKILL.md`, and the two review checklists in `.claude/agents/`; follow them as written.
+- Path-scoped standards live in `.github/instructions/`; code review follows [`CODE_REVIEW.md`](../CODE_REVIEW.md).

@@ -12,7 +12,7 @@ Everything uses `gh api` over REST, because GraphQL (and so `gh issue create`, `
 ## When to invoke
 
 - "Open an issue for X" / "file an issue about Y"
-- "Create a feature issue for a Savitzky–Golay filter"
+- "Create a feature issue for a Cayley-transform rotation bijection"
 - "Open an epic for Wave 2"
 - "Publish the drafts in `.plans/wave-1-backlog.md` as real issues"
 - "Turn this research note into a research issue"
@@ -23,7 +23,7 @@ The repo's own templates in `.github/ISSUE_TEMPLATE/` win over the generic repor
 
 | Template | Use when |
 |---|---|
-| `feature.md` | One deliverable: a function, transform, module, notebook, docs page |
+| `feature.md` | One deliverable: a bijection, surjection, distribution, flow factory, notebook, docs page |
 | `bug.md` | A wrong result, a crash, a regression, with a reproduction |
 | `design.md` | An open question about an API, a contract, a dependency or a package boundary |
 | `research.md` | Map a library, paper or prior art onto this package; its output is the list of follow-up issues |
@@ -38,7 +38,7 @@ Before filing, confirm these with the user (or infer them and echo them back):
 
 1. **Template** (step 1).
 2. **Title**, following the template's `title:` frontmatter and the repo's recent titles (`gh api "repos/$R/issues?state=all&per_page=20" --jq '.[] | select(.pull_request|not) | .title'`):
-   - Feature: `<scope>: <outcome>`, e.g. `feat(smoothing): savitzky–golay filter`
+   - Feature: `<scope>: <outcome>`, e.g. `feat(bijections): cayley rotation layer`
    - Bug: `bug: <what goes wrong>`
    - Design: `[Design] <the question>`
    - Research: `research: <topic>`
@@ -83,8 +83,8 @@ Content rules (from `report`):
 - **Point first.** Each section opens with its point in one sentence.
 - **Prose.** Not hard-wrapped; one sentence per line, sentences under 25 words, no "robust", "seamless" or "leverage". Numbers carry units.
 - **Maths** follows `eman-style-math`: define every symbol, with its shape, before its first use; inline maths in Unicode (σ², Σ⁻¹, ∑) or `$…$`; display maths in a `math` fence, never `$$` mid-line; no custom macros on GitHub.
-- **Code.** Lead the Design Snapshot and Proposed API with the exact snippet the implementer will reproduce. Sketches follow `code-sketch` (a shapes header, the equation above each line, a status marker on every call: `today (mypackage)`, `proposed (#N)`, `user`); code that will ship follows `python-style`.
-- **Concrete steps.** Each implementation step names the file and the function: "Add `savitzky_golay` in `src/mypackage/smoothing.py`".
+- **Code.** Lead the Design Snapshot and Proposed API with the exact snippet the implementer will reproduce. Sketches follow `code-sketch` (a shapes header, the equation above each line, a status marker on every call: `today (gauss_flows)`, `proposed (#N)`, `user`); code that will ship follows `python-style`.
+- **Concrete steps.** Each implementation step names the file and the function: "Add `CayleyRotation` in `src/gauss_flows/_src/transforms/bijections/linear/cayley.py`".
 - **Recommend, then offer the alternative.** "Recommended: …" and "Alternative: …", one line each.
 - **Evidence is marked, not blocked.** A claim checked in the code cites the name and file at a commit; a reproduction starts with `# verified: <date>` or `# not run`; a number says where it came from (a test, a notebook, a paper with DOI or arXiv id, or `(estimate)`); anything else unchecked ends with `(unverified)`. Never invent a reference, a name or a number to fill a section; leave `(unverified)` or `TODO`.
 - **Relationships.** End with the `## Relationships` block (`Parent`, `Blocked by`, `Blocks`, `Related`), even when native links are applied too.
@@ -103,13 +103,11 @@ uv run --with cyclopts --with loguru --with pyyaml python ~/.claude/skills/eman-
 
 Every issue carries exactly one `type:*`, one or more `area:*`, at most one `layer:*`, one `wave:*` and one `priority:*`. Apply only labels that exist (`gh api "repos/$R/labels?per_page=100" --jq '.[].name'`).
 
-<!-- template-example: the layer column maps the example package's modules onto the template's layer labels; remap it for your package. -->
-
 | Work type | Labels |
 |---|---|
-| L0 primitive (a validator, a statistic, a filter: `utils`, `stats`, `smoothing`) | `type:feature`, `area:code`, `layer:0-primitives`, `wave:N`, `priority:p1` |
-| L1 component (a transform, a pipeline feature: `transforms`) | `type:feature`, `area:code`, `layer:1-components`, `wave:N` |
-| L2 public API / wrapper (a CLI subcommand, a top-level export: `cli`, `__init__`) | `type:feature`, `area:code`, `layer:2-models`, `wave:N` |
+| L0 primitive (a bijection, surjection or stochastic transform, a base distribution: `bijections`, `surjections`, `stochastic`, `distributions`) | `type:feature`, `area:code`, `layer:0-primitives`, `wave:N`, `priority:p1` |
+| L1 component (a flow factory, `SurVAEFlow`, a filter, the NumPyro integration: `flows`, `inference`) | `type:feature`, `area:code`, `layer:1-components`, `wave:N` |
+| L2 model (training and information theory: `fit_gaussianization_flow`, `fit_rbig`, `info_theory`) | `type:feature`, `area:code`, `layer:2-models`, `wave:N` |
 | Test coverage | `type:feature`, `area:testing`, `wave:N` |
 | Notebook / docs page | `type:docs`, `area:docs`, `wave:N` |
 | Design / ADR | `type:design`, `area:code` (or `area:engineering`), `wave:N` |
@@ -128,7 +126,7 @@ gh api "repos/$R/milestones?state=open" --jq '.[] | "\(.number) \(.title)"'
 
 ```bash
 gh api repos/$R/issues \
-  -f title="feat(smoothing): savitzky–golay filter" \
+  -f title="feat(bijections): cayley rotation layer" \
   -F body=@body.md \
   -f "labels[]=type:feature" -f "labels[]=area:code" -f "labels[]=layer:0-primitives" \
   -f "labels[]=wave:1" -f "labels[]=priority:p1" \
@@ -159,8 +157,8 @@ One issue: its URL and a one-line summary. Several: a draft → issue table, plu
 
 ```
 Draft ID  → issue
-MP-05     → #42   feat(smoothing): ...
-MP-06     → #43   feat(cli): ...
+GF-05     → #42   feat(bijections): ...
+GF-06     → #43   feat(distributions): ...
 ```
 
 ## Publishing a wave backlog

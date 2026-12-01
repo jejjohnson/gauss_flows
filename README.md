@@ -93,20 +93,18 @@ variational guide (`FlowGuide`) — see the [docs](https://jejjohnson.github.io/
 
 ## Contributing
 
-Built with `uv`, `ruff`, `ty`, `pytest`, and MkDocs.
+Built with `uv`, `ruff`, `ty`, `pytest` and poe tasks; the docs are MyST prose plus a Zensical API reference.
 
 ```bash
-make install      # install all dependency groups + pre-commit hooks
-make test         # run the test suite (use `make test-fast` to skip slow + integration)
-make format       # auto-format and fix lint
-make lint         # ruff check
-make typecheck    # ty check
-make docs-serve   # preview docs locally
+uv run poe install      # install all dependency groups + pre-commit hooks
+uv run poe test-fast    # the tier CI runs (`uv run poe test` adds slow + integration)
+uv run poe format       # auto-format and fix lint
+uv run poe lint         # ruff check
+uv run poe typecheck    # ty check
+uv run poe docs-serve   # build the docs and preview them locally
 ```
 
-Before committing, all four gates must pass: tests, `ruff check .`,
-`ruff format --check .`, and `ty check src/gauss_flows`. See
-[`AGENTS.md`](AGENTS.md) for the full workflow and coding conventions.
+Before committing, these gates must pass: tests, `ruff check .`, `ruff format --check .`, and `uv run poe typecheck`. See [`AGENTS.md`](AGENTS.md) for the full workflow and coding conventions.
 
 ## References
 

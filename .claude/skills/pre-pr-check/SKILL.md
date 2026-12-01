@@ -1,6 +1,6 @@
 ---
 name: pre-pr-check
-description: Run the repository's full pre-PR verification — ruff lint and format on the whole repo, ty on the package and scripts, the whole test suite with doctests and the coverage gate, the capability index, the lockfile and the assembled docs build. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, docstrings or docs.
+description: Run the repository's full pre-PR verification — ruff lint and format on the whole repo, ty on the package and scripts, the fast test tier with the coverage gate, the capability index, the lockfile and the docs check. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, docstrings or docs.
 ---
 
 # Pre-PR check
@@ -12,11 +12,11 @@ Run from the repo root and fix what fails before committing. Report results hone
 ```bash
 uv run --group lint ruff check .          # entire repo: tests/, scripts/, notebook cells
 uv run --group lint ruff format --check .
-uv run poe typecheck                            # ty on src/mypackage and scripts (what CI runs)
-uv run poe test-cov                             # every test + doctests, with the 90 % coverage gate (what CI runs)
+uv run poe typecheck                            # ty on src/gauss_flows and scripts (what CI runs)
+uv run poe test-cov                             # the fast tier (not slow, not integration) with the 80 % coverage floor
 ```
 
-`uv run poe test` is the same suite without coverage, for quick iterations. For a part of the suite, pass `--no-cov` (a subset never reaches the gate): `uv run pytest --no-cov tests/<file>.py`.
+CI runs the fast tier in four shards (`uv run pytest -m "not slow and not integration" --shard=1/4 -n auto`, and so on) and combines their coverage in a `coverage` job; `test-cov` is the same tier unsharded. `uv run poe test-fast` is it without coverage, for quick iterations, and `uv run poe test` adds the slow and integration tiers (minutes), which CI does not run: run the ones your change touches (`uv run pytest --no-cov -m slow tests/test_init_rbig.py`). For a part of the suite, pass `--no-cov` (a subset never reaches the floor): `uv run pytest --no-cov tests/<file>.py -k <name>`.
 
 ## When the public API changed
 
@@ -25,7 +25,7 @@ uv run poe capabilities
 uv run pytest --no-cov tests/test_capabilities.py tests/test_public_api.py
 ```
 
-…plus the API page (`docs/api/<module>.md`, a `nav` entry in `mkdocs.yml` for a new module) and the row in `docs/api/index.md`. `__all__` stays sorted; a new module joins `SUBMODULES` in `tests/test_public_api.py`.
+…plus the `::: gauss_flows.<Name>` entry on the matching page in `docs/api/` (a new page also needs a `nav` entry in `mkdocs.yml` and a row in `docs/api/index.md`), and the import and `__all__` in `src/gauss_flows/__init__.py`, which stays sorted. A renamed or removed public name goes through a deprecation first.
 
 ## When dependencies changed
 
@@ -33,9 +33,9 @@ uv run pytest --no-cov tests/test_capabilities.py tests/test_public_api.py
 
 ## When docs or docstrings changed
 
-- Every `Examples:` block runs under the test suite (`--doctest-modules`); check the expected output is what the code prints.
+- Docstring examples are not collected as doctests (three of them import `gaussx`, which is not a dependency); `tests/test_docstrings_render.py` checks that they render, so run the example yourself and check the expected output is what the code prints.
 - Docstring maths is Unicode, never `$…$`. When the `eman-style-math` skill is installed, check each changed page: `uv run --with cyclopts --with loguru --with pyyaml python ~/.claude/skills/eman-style-math/scripts/check_math.py <file> --target myst`.
-- `uv run poe docs-api` (Zensical, strict) for docstrings and `docs/api/`; `uv run poe docs-check` (strict, both halves) and `uv run poe docs` (the assembled site with link checking, what `docs.yml` runs) for prose and notebooks — both need the mystmd CLI (`npm install -g mystmd`); if the theme download is blocked, see `docs/README.md`.
+- `uv run poe docs-api` (Zensical, strict) for docstrings and `docs/api/`, and `uv run poe docs-check` (strict validation of both halves, no themed render) for prose and notebooks. Run `uv run poe docs` too when your mystmd is current; an old local mystmd can hang at the theme step, and then local verification stops at `docs-check` while CI's docs job (`docs.yml`) builds and link-checks everything: say in the PR which one you ran.
 
 ## Before pushing
 
