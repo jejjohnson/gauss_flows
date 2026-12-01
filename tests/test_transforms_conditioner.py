@@ -7,13 +7,12 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import pytest
-
-from gauss_flows import (
+from gauss_flows_maps.bijections import (
     AffineCoupling,
-    Conditioner,
     HouseholderRotation,
     OrthogonalRotation,
 )
+from gauss_flows_maps.conditioning import Conditioner
 
 
 def test_shape_contracts_and_metadata(key):

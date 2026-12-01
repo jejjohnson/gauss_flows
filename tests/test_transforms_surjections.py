@@ -8,18 +8,17 @@ import jax.random as jr
 import numpy as np
 import pytest
 from flowjax.distributions import Normal
-from scipy import stats
-
-from gauss_flows import (
-    AffineCoupling,
+from gauss_flows_maps.bijections import AffineCoupling
+from gauss_flows_maps.surjections import (
     Augment,
     SimpleAbsSurjection,
     SimpleMaxPoolSurjection2d,
     SimpleSortSurjection,
     Slice,
     StochasticPermutation,
-    SurVAEFlow,
 )
+from gauss_flows_models.flows import SurVAEFlow
+from scipy import stats
 
 
 # ---------------------------------------------------------------------------

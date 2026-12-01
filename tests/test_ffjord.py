@@ -9,8 +9,9 @@ import jax.random as jr
 import pytest
 from flowjax.bijections import Chain
 from flowjax.distributions import Normal, Transformed
-
-from gauss_flows import FFJORD, DiffeqConcat, DiffeqMLP, TimeIdentity, pack_time_control
+from gauss_flows_maps.bijections import TimeIdentity
+from gauss_flows_maps.conditioning import pack_time_control
+from gauss_flows_models.flows import FFJORD, DiffeqConcat, DiffeqMLP
 
 
 def test_diffeq_nets_preserve_event_shape(key):
@@ -282,8 +283,7 @@ def test_ffjord_heun_respects_rtol_atol(key):
     # observably different step counts — i.e. that the PIDController is
     # actually in control.
     import diffrax
-
-    from gauss_flows._src.transforms.bijections.continuous._ode import (
+    from gauss_flows_models._src.continuous._ode import (
         _resolve_stepsize_controller,
     )
 

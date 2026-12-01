@@ -7,8 +7,8 @@ import jax.numpy as jnp
 import jax.random as jr
 import optax
 import pytest
-
-from gauss_flows import AffineCoupling, ClassCondFlow
+from gauss_flows_maps.bijections import AffineCoupling
+from gauss_flows_models.flows import ClassCondFlow
 
 
 def test_shape_contracts(key):

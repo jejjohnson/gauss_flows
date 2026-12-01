@@ -9,15 +9,13 @@ import jax.random as jr
 import optax
 import pytest
 from flowjax.distributions import Normal, Transformed
-
-from gauss_flows import (
+from gauss_flows_maps.bijections import (
     ContinuousAffineCoupling,
     TimeFourier,
     TimeIdentity,
     TimeTanh,
-    pack_time_control,
-    unpack_time_control,
 )
+from gauss_flows_maps.conditioning import pack_time_control, unpack_time_control
 
 
 @pytest.mark.parametrize("control_dim", [0, 1, 3, 8])

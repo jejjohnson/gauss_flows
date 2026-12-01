@@ -4,8 +4,7 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import pytest
-
-from gauss_flows import PlanarFlow, SylvesterFlow
+from gauss_flows_maps.bijections import PlanarFlow, SylvesterFlow
 
 
 def _log_det_from_jacobian(fn, x):

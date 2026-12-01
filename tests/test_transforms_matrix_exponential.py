@@ -8,8 +8,8 @@ import jax.numpy as jnp
 import jax.random as jr
 import pytest
 from flowjax.bijections import Chain
-
-from gauss_flows import MatrixExponential, TimeIdentity, TimeTanh, pack_time_control
+from gauss_flows_maps.bijections import MatrixExponential, TimeIdentity, TimeTanh
+from gauss_flows_maps.conditioning import pack_time_control
 
 
 @pytest.mark.parametrize("use_bias", [False, True])

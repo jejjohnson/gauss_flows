@@ -8,8 +8,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import pytest
 from flowjax.bijections import Chain
-
-from gauss_flows import (
+from gauss_flows_maps.bijections import (
     ActNorm1D,
     AffineCoupling,
     BatchNorm,

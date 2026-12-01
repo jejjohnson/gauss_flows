@@ -8,8 +8,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import jax.scipy.stats as jstats
 import pytest
-
-from gauss_flows import ConditionalDiagGaussian
+from gauss_flows_models.distributions import ConditionalDiagGaussian
 
 
 def test_shape_contracts(key):

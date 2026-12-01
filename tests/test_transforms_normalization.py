@@ -11,8 +11,7 @@ import jax.random as jr
 import pytest
 from flowjax.bijections import Chain
 from flowjax.distributions import Normal, Transformed
-
-from gauss_flows import (
+from gauss_flows_maps.bijections import (
     FixedRotation,
     GeneralizedDivisiveNormalization,
     GeneralizedDivisiveNormalization1D,

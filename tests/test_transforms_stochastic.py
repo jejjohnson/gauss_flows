@@ -9,10 +9,10 @@ import jax.random as jr
 import optax
 import pytest
 from flowjax.distributions import Normal
+from gauss_flows_maps.surjections import VAE
+from gauss_flows_models.flows import SurVAEFlow
 from jax import Array
 from jaxtyping import PRNGKeyArray
-
-from gauss_flows import VAE, SurVAEFlow
 
 
 class DiagGaussianConditional(eqx.Module):

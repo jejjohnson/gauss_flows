@@ -9,8 +9,7 @@ import jax.random as jr
 import paramax as px
 import pytest
 from flowjax.bijections import Chain, Permute
-
-from gauss_flows import (
+from gauss_flows_maps.bijections import (
     CircularRationalQuadraticSpline,
     CircularRQSplineCoupling,
     PeriodicShift,

@@ -15,8 +15,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import pytest
 from flowjax.bijections import AbstractBijection, Affine, Chain, Exp
-
-from gauss_flows import ConjugateTransformFilter, TransformFilter
+from gauss_flows_models.filters import ConjugateTransformFilter, TransformFilter
 
 
 # `pytest.importorskip` only catches ImportError. A gaussx whose own pins are

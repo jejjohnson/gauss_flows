@@ -19,8 +19,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
-
-from gauss_flows import HistogramCDF
+from gauss_flows_maps.bijections import HistogramCDF
 
 
 REFERENCE = Path(__file__).parent / "data" / "histogram_cdf_81b72b0.npz"

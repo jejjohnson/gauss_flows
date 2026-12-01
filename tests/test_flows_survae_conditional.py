@@ -8,15 +8,13 @@ import jax.numpy as jnp
 import jax.random as jr
 import pytest
 from flowjax.distributions import Normal
-
-from gauss_flows import (
-    AffineCoupling,
+from gauss_flows_maps.bijections import AffineCoupling, OrthogonalRotation
+from gauss_flows_maps.conditioning import Conditioner
+from gauss_flows_models.distributions import (
     ClassCondDiagGaussian,
     ConditionalDiagGaussian,
-    Conditioner,
-    OrthogonalRotation,
-    SurVAEFlow,
 )
+from gauss_flows_models.flows import SurVAEFlow
 
 
 # (event_shape, cond_shape) the chain expects.

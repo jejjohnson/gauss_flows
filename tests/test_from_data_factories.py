@@ -5,8 +5,7 @@ from __future__ import annotations
 import jax.numpy as jnp
 import jax.random as jr
 import pytest
-
-from gauss_flows import FixedRotation, MixtureGaussianCDF
+from gauss_flows_maps.bijections import FixedRotation, MixtureGaussianCDF
 
 
 class TestFixedRotationFromData:

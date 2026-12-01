@@ -8,15 +8,16 @@ import jax.numpy as jnp
 import jax.random as jr
 import jax.scipy.stats as jstats
 import pytest
-
-from gauss_flows import (
+from gauss_flows_maps._src.transforms.bijections.elementwise.histogram import (
+    _interpolants,
+)
+from gauss_flows_maps.bijections import (
     HistogramCDF,
     InverseGaussCDF,
     MixtureGaussianCDF,
     MixtureLogisticCDF,
     RQSplineMarginal,
 )
-from gauss_flows._src.transforms.bijections.elementwise.histogram import _interpolants
 
 
 def test_mixture_gaussian_cdf_shape(key):

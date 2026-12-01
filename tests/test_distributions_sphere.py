@@ -9,10 +9,9 @@ import jax.random as jr
 import pytest
 from flowjax.bijections import Identity
 from flowjax.distributions import Transformed
+from gauss_flows_models.distributions import UniformOnSphere, VonMisesFisher
 from scipy.special import gammaln, iv
 from scipy.stats import vonmises_fisher
-
-from gauss_flows import UniformOnSphere, VonMisesFisher
 
 
 def _log_surface_area_sphere(d: int) -> float:

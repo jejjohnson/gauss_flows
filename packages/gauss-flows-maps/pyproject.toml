@@ -1,0 +1,50 @@
+[project]
+name = "gauss-flows-maps"
+description = "Invertible and conditioned maps for normalizing flows in JAX: bijections, surjections and conditioning"
+version = "0.1.9"
+authors = [
+    { name = "Juan Emmanuel Johnson", email = "jemanjohnson34@gmail.com" },
+]
+license = { text = "MIT" }
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+keywords = ["normalizing flows", "bijections", "jax", "equinox"]
+classifiers = [
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Libraries",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Natural Language :: English",
+    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: Science/Research",
+    "Development Status :: 2 - Pre-Alpha",
+]
+# Core layer: among the stack's libraries this package imports only functax.
+# diffrax, matfree and scikit-learn belong to gauss-flows-models.
+dependencies = [
+    "jax>=0.4.30",
+    "jaxlib>=0.4.30",
+    "flowjax>=0.9",
+    "equinox>=0.10",
+    "paramax",
+    "jaxtyping",
+    "einops>=0.8.2",
+    "optimistix>=0.0.9",
+    "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.6",
+]
+
+[project.urls]
+Repository = "https://github.com/jejjohnson/gauss_flows"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+# functax is pinned by a git tag (PEP 508 direct reference)
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gauss_flows_maps"]

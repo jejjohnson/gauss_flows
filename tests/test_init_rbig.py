@@ -6,8 +6,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import numpy as np
 import pytest
-
-from gauss_flows import fit_rbig, fit_rbig_coupling
+from gauss_flows_models.inference import fit_rbig, fit_rbig_coupling
 
 
 def _skewed_bimodal_2d(key, n: int = 500):
@@ -93,7 +92,7 @@ class TestFitRbig:
         flow = fit_rbig(x, n_layers=1, n_components=3, random_state=0)
         # Extract the MixtureGaussianCDF out of the first block.
         chain = flow.bijection.bijection
-        from gauss_flows import MixtureGaussianCDF
+        from gauss_flows_maps.bijections import MixtureGaussianCDF
 
         marg = next(b for b in chain.bijections if isinstance(b, MixtureGaussianCDF))
         # Effective per-component scales used at forward time.

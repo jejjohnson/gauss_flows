@@ -5,8 +5,8 @@ from __future__ import annotations
 import jax
 import jax.numpy as jnp
 import jax.random as jr
-
-from gauss_flows import UniformOnSphere, expmap_sphere, logmap_sphere, tangent_basis
+from gauss_flows_maps.sphere import expmap_sphere, logmap_sphere, tangent_basis
+from gauss_flows_models.distributions import UniformOnSphere
 
 
 def test_sphere_utilities_accept_integer_inputs():

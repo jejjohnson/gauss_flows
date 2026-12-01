@@ -5,12 +5,11 @@ from __future__ import annotations
 import jax.numpy as jnp
 import jax.random as jr
 import pytest
-
-from gauss_flows import MixtureGaussianCDFCoupling
-from gauss_flows._src.transforms.bijections.coupling.mixture_cdf import (
+from gauss_flows_maps._src.transforms.bijections.coupling.mixture_cdf import (
     _clamp_log_scale,
     _invert_clamp_log_scale,
 )
+from gauss_flows_maps.bijections import MixtureGaussianCDFCoupling
 
 
 class TestMixtureCouplingShapes:

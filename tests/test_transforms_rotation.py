@@ -4,14 +4,13 @@ import equinox as eqx
 import jax.numpy as jnp
 import jax.random as jr
 import pytest
-
-from gauss_flows import (
+from gauss_flows_maps.bijections import (
     FixedRotation,
     HouseholderRotation,
     LULinearPermute,
     OrthogonalRotation,
-    gaussianization_flow,
 )
+from gauss_flows_models.flows import gaussianization_flow
 
 
 def test_householder_rotation_forward_inverse(key):

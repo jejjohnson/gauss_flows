@@ -8,8 +8,7 @@ import jax.numpy as jnp
 import jax.random as jr
 import pytest
 from flowjax.bijections import Exp, Identity, Sigmoid, Stack
-
-from gauss_flows import ConjugateTransformFilter, rbig_conjugate_filter
+from gauss_flows_models.filters import ConjugateTransformFilter, rbig_conjugate_filter
 
 
 # `pytest.importorskip` only catches ImportError. A gaussx whose own pins are
@@ -399,7 +398,7 @@ def test_import_failure_is_reported_as_an_actionable_dependency_error(monkeypatc
     """
     import builtins
 
-    from gauss_flows._src.flows import conjugate_filter as module
+    from gauss_flows_models._src.flows import conjugate_filter as module
 
     real_import = builtins.__import__
 

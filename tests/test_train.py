@@ -1,14 +1,14 @@
 """Tests for training utilities."""
 
 import pytest
-
-import gauss_flows
+from gauss_flows_models.flows import gaussianization_flow
+from gauss_flows_models.inference import fit_gaussianization_flow
 
 
 @pytest.mark.slow
 def test_fit_gaussianization_flow(key, data_2d):
-    flow = gauss_flows.gaussianization_flow(key, n_dims=2, n_layers=2, n_components=4)
-    trained_flow, losses = gauss_flows.fit_gaussianization_flow(
+    flow = gaussianization_flow(key, n_dims=2, n_layers=2, n_components=4)
+    trained_flow, losses = fit_gaussianization_flow(
         key,
         flow,
         data_2d,
@@ -27,8 +27,8 @@ def test_fit_gaussianization_flow(key, data_2d):
 def test_fit_gaussianization_flow_returns_correct_type(key, data_2d):
     from flowjax.distributions import Transformed
 
-    flow = gauss_flows.gaussianization_flow(key, n_dims=2, n_layers=2, n_components=4)
-    trained_flow, _losses = gauss_flows.fit_gaussianization_flow(
+    flow = gaussianization_flow(key, n_dims=2, n_layers=2, n_components=4)
+    trained_flow, _losses = fit_gaussianization_flow(
         key,
         flow,
         data_2d,

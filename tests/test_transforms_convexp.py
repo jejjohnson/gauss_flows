@@ -7,8 +7,7 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import pytest
-
-from gauss_flows import OrthogonalConvExponential
+from gauss_flows_maps.bijections import OrthogonalConvExponential
 
 
 def test_convexp_forward_inverse(key):

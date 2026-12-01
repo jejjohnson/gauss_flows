@@ -4,8 +4,8 @@ import jax.numpy as jnp
 import jax.random as jr
 import jax.scipy.stats as jstats
 import pytest
-
-from gauss_flows import GaussianPCA, gaussianization_flow
+from gauss_flows_models.distributions import GaussianPCA
+from gauss_flows_models.flows import gaussianization_flow
 
 
 def _reference_log_prob(dist: GaussianPCA, x):

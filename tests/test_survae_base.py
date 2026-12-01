@@ -7,16 +7,12 @@ import jax.random as jr
 import pytest
 from flowjax.bijections import Affine, Chain
 from flowjax.distributions import Normal, Transformed
+from gauss_flows_maps._src._protocols import ConditionalDistribution
+from gauss_flows_maps._src.transforms.base import _IdentitySurjection
+from gauss_flows_maps.surjections import AbstractStochastic, AbstractSurjection
+from gauss_flows_models.flows import SurVAEFlow
 from jax import Array
 from jaxtyping import ArrayLike, PRNGKeyArray
-
-from gauss_flows import (
-    AbstractStochastic,
-    AbstractSurjection,
-    SurVAEFlow,
-)
-from gauss_flows._src._protocols import ConditionalDistribution
-from gauss_flows._src.transforms.base import _IdentitySurjection
 
 
 # ---------------------------------------------------------------------------
