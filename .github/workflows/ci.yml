@@ -3,40 +3,86 @@ name: Tests
 on:
   push:
     branches: [main]
+  # Every PR, stacked ones included, so a child of a stack is tested before its
+  # base merges.
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # The fast tier in four shards, one runner each (tests/conftest.py, --shard),
+  # so a PR waits for the longest shard and not for the whole suite. Slow and
+  # integration tests never run in CI: they exercise training convergence and
+  # end-to-end fit→evaluate paths. PRs run Python 3.12; pushes to main run both
+  # versions.
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    name: test (${{ matrix.python-version }}, shard ${{ matrix.shard }}/4)
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13"]
+        python-version: ${{ fromJSON(github.event_name == 'push' && '["3.12", "3.13"]' || '["3.12"]') }}
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python-version }}
+          enable-cache: true
       - name: Install dependencies
         run: uv sync --group dev
-      - name: Run tests with coverage
-        # Slow + integration tests never run in CI — they exercise training
-        # convergence and end-to-end fit→evaluate paths that are too costly for
-        # Actions. Run them locally with `make test`.
-        # `-n auto` parallelises across runner cores (pytest-xdist); most of the
-        # remaining wall time is per-test JAX compilation, which xdist overlaps.
-        run: uv run pytest -m "not slow and not integration" -n auto
-      - name: Upload coverage report
+      - name: Run the shard's tests
+        # Each shard writes its own coverage data; the coverage job applies the floor.
+        env:
+          COVERAGE_FILE: .coverage.${{ matrix.shard }}
+        run: >-
+          uv run pytest -m "not slow and not integration" --shard=${{ matrix.shard }}/4
+          -n auto --durations=10 --cov-report= --cov-fail-under=0
+      - name: Upload coverage data
         if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-data-${{ matrix.shard }}
+          path: .coverage.${{ matrix.shard }}
+          include-hidden-files: true
+          if-no-files-found: error
+
+  # Combines the shards' coverage data, applies the floor from pyproject.toml and
+  # reports once.
+  coverage:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --group dev
+      - name: Download coverage data
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-data-*
+          merge-multiple: true
+      - name: Combine and check the floor
+        run: |
+          uv run coverage combine
+          uv run coverage report
+          uv run coverage xml -o coverage.xml
+      - name: Upload coverage report
         uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: coverage.xml
       - name: Upload coverage to Codecov
-        if: matrix.python-version == '3.12'
         uses: codecov/codecov-action@v7
         with:
           files: ./coverage.xml
