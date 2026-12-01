@@ -76,6 +76,7 @@ nav:
   - Conditioners: conditioning.md
   - Surjections & Stochastic: surjections.md
   - Monotone inverses: monotone.md
+  - Reparametrisations: reparam.md
   - Base Distributions: distributions.md
   - Flows & RBIG: flows.md
   - Training: inference.md

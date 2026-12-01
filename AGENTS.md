@@ -15,7 +15,7 @@ It is a uv workspace of two packages, and in geostack's dependency graph they si
 - **gauss-flows-maps** (`packages/gauss-flows-maps/`, import `gauss_flows_maps`) sits in tier 1 of the Core layer: the invertible and conditioned maps (bijections, surjections, stochastic transforms, conditioning, sphere maps), which a Core library such as geonnax or argminax can use without the flows.
 - **gauss-flows-models** (`packages/gauss-flows-models/`, import `gauss_flows_models`) sits in tier 0 of GeoML, "layers and flows": the flows built from those maps (`SurVAEFlow`, the factories, RBIG, `FFJORD`), the filters, the base distributions, training and the information-theoretic measures. It depends on gauss-flows-maps.
 
-In each package every implementation lives under the private `src/<package>/_src/`, and the public API is a handful of public modules: `gauss_flows_maps` has `bijections`, `surjections`, `conditioning`, `monotone` and `sphere`, and `gauss_flows_models` has `flows`, `filters`, `distributions`, `inference` and `info_theory`. A package root's `__all__` lists only its public modules, and every public name is reached through its module (`from gauss_flows_maps.bijections import AffineCoupling`). The layout follows the SurVAE taxonomy.
+In each package every implementation lives under the private `src/<package>/_src/`, and the public API is a handful of public modules: `gauss_flows_maps` has `bijections`, `surjections`, `conditioning`, `monotone`, `sphere` and `reparam`, and `gauss_flows_models` has `flows`, `filters`, `distributions`, `inference` and `info_theory`. A package root's `__all__` lists only its public modules, and every public name is reached through its module (`from gauss_flows_maps.bijections import AffineCoupling`). The layout follows the SurVAE taxonomy.
 
 `packages/gauss-flows-maps/src/gauss_flows_maps/`:
 
@@ -26,6 +26,7 @@ In each package every implementation lives under the private `src/<package>/_src
 | `transforms/surjections/` | `SimpleAbsSurjection`, `SimpleSortSurjection`, `SimpleMaxPoolSurjection2d`, and `dimension/` (`Augment`, `Slice`) | `surjections` |
 | `transforms/stochastic/` | `VAE`, `StochasticPermutation` | `surjections` |
 | `transforms/_sphere_utils.py` | `tangent_basis`, `expmap_sphere`, `logmap_sphere` | `sphere` |
+| `reparam/` | `AbstractReparametrisation`, `Reparametrised` (exp, softplus, sigmoid with bounds), `Composed`, `CholeskyFactor`, `Simplex`, and `parameter()`, which builds a `paramax.Parameterize` leaf | `reparam` |
 | `nn/time_net.py` | Time gates for continuous couplings: `TimeFourier`, `TimeIdentity`, `TimeTanh` | `bijections` |
 | `conditioning.py` | `pack_time_control`, `unpack_time_control`, `time_control_cond_shape` | `conditioning` |
 | `monotone/` | `monotone_inverse` (the bracketed inverse of an elementwise increasing function, through `optimistix.root_find` with the implicit adjoint) and the `Chandrupatla` root finder | `monotone` |
@@ -92,6 +93,7 @@ Before writing a bijection, a log-density, an inverse or a measure, find out whe
 | A NumPyro distribution used as a flow base, or a flow as a NumPyro distribution or guide | `pyrox_flows` (`NumpyroBase`, `flow_to_numpyro`, `FlowGuide`), never code here: gauss_flows does not import numpyro |
 | A wrapper that modulates a bijection by a context | `Conditioner` |
 | A layer that conditions an activation on a code (concatenation, FiLM, a hypernetwork) | `ConcatConditioner`, `AffineModulation`, `HyperLinear` |
+| A positive or bounded parameter, an inverse softplus, a Cholesky factor or simplex weights from free parameters | `gauss_flows_maps.reparam` (`Reparametrised(...).parameter(value)`, `CholeskyFactor`, `Simplex`) |
 
 ## The contracts
 
