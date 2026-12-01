@@ -23,8 +23,10 @@ returned in **nats** (natural logarithm).
 
 from __future__ import annotations
 
+import gaussx as gx
 import jax
 import jax.numpy as jnp
+import lineax as lx
 from flowjax.distributions import AbstractDistribution
 from jax import Array
 from jaxtyping import ArrayLike, PRNGKeyArray
@@ -265,16 +267,57 @@ def negentropy(
 # ---------------------------------------------------------------------------
 
 
-def gaussian_entropy(covariance: ArrayLike) -> Array:
+def _as_covariance_operator(covariance: ArrayLike | lx.AbstractLinearOperator):
+    """A covariance as a lineax operator; a dense array is tagged PSD."""
+    if isinstance(covariance, lx.AbstractLinearOperator):
+        return covariance
+    return lx.MatrixLinearOperator(
+        jnp.asarray(covariance), lx.positive_semidefinite_tag
+    )
+
+
+def _diagonal_block(operator: lx.AbstractLinearOperator, start: int, stop: int):
+    """The diagonal block Σ[start:stop, start:stop] of a covariance operator.
+
+    A tagged operator, a diagonal operator and a low-rank update A₀ + U D Vᵀ
+    give a block of the same structure, ``A₀[s, s] + U[s] D V[s]ᵀ``, without
+    forming Σ. Any other operator is densified with ``as_matrix`` to cut the
+    block out.
+    """
+    if isinstance(operator, lx.TaggedLinearOperator):
+        return lx.TaggedLinearOperator(
+            _diagonal_block(operator.operator, start, stop), operator.tags
+        )
+    if isinstance(operator, lx.DiagonalLinearOperator):
+        return lx.DiagonalLinearOperator(lx.diagonal(operator)[start:stop])
+    if isinstance(operator, gx.LowRankUpdate):
+        return gx.LowRankUpdate(
+            _diagonal_block(operator.base, start, stop),
+            operator.U[start:stop],
+            operator.d,
+            operator.V[start:stop],
+            tags=operator.tags,
+        )
+    matrix = operator.as_matrix()
+    return lx.MatrixLinearOperator(matrix[start:stop, start:stop], operator.tags)
+
+
+def gaussian_entropy(covariance: ArrayLike | lx.AbstractLinearOperator) -> Array:
     """Differential entropy of a Gaussian (analytical Gaussian closed form).
 
-    Deterministic, sample-free closed form in the covariance:
+    Deterministic, sample-free closed form in the covariance, computed by
+    `gaussx.gaussian_entropy`:
     ```python
     H(X) = ½ log |2π e Σ| = ½ (d log(2π e) + log|Σ|).
     ```
 
+    The log-determinant dispatches on the structure of Σ, so a diagonal,
+    low-rank-plus-diagonal, Kronecker or banded covariance is never densified.
+
     Args:
-        covariance: Covariance matrix Σ of shape ``(d, d)``.
+        covariance: Covariance Σ of size ``d``, either a dense array of shape
+            ``(d, d)`` (wrapped as a PSD-tagged `lineax.MatrixLinearOperator`)
+            or a lineax operator.
 
     Returns:
         Scalar differential entropy (in nats).
@@ -285,25 +328,28 @@ def gaussian_entropy(covariance: ArrayLike) -> Array:
         >>> round(float(gaussian_entropy(jnp.eye(3))), 4)
         4.2568
     """
-    cov = jnp.asarray(covariance)
-    d = cov.shape[-1]
-    _sign, logdet = jnp.linalg.slogdet(cov)
-    return 0.5 * (d * jnp.log(2.0 * jnp.pi * jnp.e) + logdet)
+    return gx.gaussian_entropy(_as_covariance_operator(covariance))
 
 
-def gaussian_total_correlation(covariance: ArrayLike) -> Array:
+def gaussian_total_correlation(
+    covariance: ArrayLike | lx.AbstractLinearOperator,
+) -> Array:
     """Total correlation of a Gaussian (analytical Gaussian closed form).
 
     Deterministic, sample-free closed form comparing the diagonal variances to
-    the full covariance:
+    the full covariance, as a difference of `gaussx.gaussian_entropy` values:
     ```python
-    TC(X) = ½ [ Σᵢ log Σᵢᵢ − log|Σ| ].
+    TC(X) = Σᵢ H(𝒩(0, Σᵢᵢ)) − H(𝒩(0, Σ)) = ½ [ Σᵢ log Σᵢᵢ − log|Σ| ].
     ```
 
-    It is zero exactly when Σ is diagonal (independent components).
+    The variances Σᵢᵢ come from `gaussx.diag`, which reads them off a
+    diagonal, low-rank-plus-diagonal, Kronecker or block-diagonal operator
+    without forming it, and materialises an operator that has no structural
+    rule. It is zero exactly when Σ is diagonal (independent components).
 
     Args:
-        covariance: Covariance matrix Σ of shape ``(d, d)``.
+        covariance: Covariance Σ of size ``d``, either a dense array of shape
+            ``(d, d)`` or a lineax operator.
 
     Returns:
         Scalar total correlation (in nats).
@@ -317,13 +363,16 @@ def gaussian_total_correlation(covariance: ArrayLike) -> Array:
         >>> float(gaussian_total_correlation(jnp.eye(2)))  # diagonal → 0
         0.0
     """
-    cov = jnp.asarray(covariance)
-    variances = jnp.diagonal(cov)
-    _sign, logdet = jnp.linalg.slogdet(cov)
-    return 0.5 * (jnp.sum(jnp.log(variances)) - logdet)
+    operator = _as_covariance_operator(covariance)
+    # Σᵢᵢ, the marginal variances, as a diagonal covariance
+    marginals = lx.DiagonalLinearOperator(gx.diag(operator))
+    # sum_i H(N(0, Sigma_ii)) - H(N(0, Sigma))
+    return gx.gaussian_entropy(marginals) - gx.gaussian_entropy(operator)
 
 
-def gaussian_mutual_information(covariance: ArrayLike, dim_x: int) -> Array:
+def gaussian_mutual_information(
+    covariance: ArrayLike | lx.AbstractLinearOperator, dim_x: int
+) -> Array:
     """Mutual information of Gaussian blocks (analytical Gaussian closed form).
 
     Deterministic, sample-free closed form. The joint covariance is partitioned
@@ -332,10 +381,16 @@ def gaussian_mutual_information(covariance: ArrayLike, dim_x: int) -> Array:
     I(X; Y) = H(X) + H(Y) − H(X, Y),
     ```
 
-    each entropy evaluated via `gaussian_entropy`.
+    each entropy evaluated by `gaussx.gaussian_entropy`.
+
+    The diagonal blocks Σ_xx and Σ_yy keep the structure of Σ when Σ is
+    diagonal, tagged, or a low-rank update A₀ + U D Vᵀ (the block is then
+    ``A₀[s, s] + U[s] D V[s]ᵀ``, again low-rank plus the base's structure).
+    Any other operator is densified with ``as_matrix`` to cut the blocks out.
 
     Args:
-        covariance: Joint covariance matrix of ``[X, Y]`` of shape ``(d, d)``.
+        covariance: Joint covariance of ``[X, Y]`` of size ``d``, either a
+            dense array of shape ``(d, d)`` or a lineax operator.
         dim_x: Number of leading dimensions belonging to X.
 
     Returns:
@@ -348,21 +403,29 @@ def gaussian_mutual_information(covariance: ArrayLike, dim_x: int) -> Array:
         >>> round(float(gaussian_mutual_information(cov, dim_x=1)), 4)
         0.1438
     """
-    cov = jnp.asarray(covariance)
-    cov_xx = cov[:dim_x, :dim_x]
-    cov_yy = cov[dim_x:, dim_x:]
-    return gaussian_entropy(cov_xx) + gaussian_entropy(cov_yy) - gaussian_entropy(cov)
+    operator = _as_covariance_operator(covariance)
+    size = operator.in_size()
+    cov_xx = _diagonal_block(operator, 0, dim_x)
+    cov_yy = _diagonal_block(operator, dim_x, size)
+    # H(X) + H(Y) - H(X, Y)
+    return (
+        gx.gaussian_entropy(cov_xx)
+        + gx.gaussian_entropy(cov_yy)
+        - gx.gaussian_entropy(operator)
+    )
 
 
 def gaussian_kl_divergence(
     mean_p: ArrayLike,
-    cov_p: ArrayLike,
+    cov_p: ArrayLike | lx.AbstractLinearOperator,
     mean_q: ArrayLike,
-    cov_q: ArrayLike,
+    cov_q: ArrayLike | lx.AbstractLinearOperator,
 ) -> Array:
     """KL divergence of two Gaussians (analytical Gaussian closed form).
 
-    Deterministic, sample-free closed form:
+    Deterministic, sample-free closed form, computed by `gaussx.gaussian_kl`,
+    which dispatches the solves and log-determinants on the structure of the
+    covariances:
     ```python
     KL(N_p ‖ N_q) = ½ [ tr(Σ_q⁻¹ Σ_p)
                         + (μ_q − μ_p)ᵀ Σ_q⁻¹ (μ_q − μ_p) − d
@@ -373,9 +436,11 @@ def gaussian_kl_divergence(
 
     Args:
         mean_p: Mean of P, shape ``(d,)``.
-        cov_p: Covariance of P, shape ``(d, d)``.
+        cov_p: Covariance of P, a dense array of shape ``(d, d)`` or a lineax
+            operator.
         mean_q: Mean of Q, shape ``(d,)``.
-        cov_q: Covariance of Q, shape ``(d, d)``.
+        cov_q: Covariance of Q, a dense array of shape ``(d, d)`` or a lineax
+            operator.
 
     Returns:
         Scalar KL divergence (in nats).
@@ -387,18 +452,12 @@ def gaussian_kl_divergence(
         >>> float(gaussian_kl_divergence(mu, eye, mu, eye))  # identical → 0
         0.0
     """
-    mu_p = jnp.asarray(mean_p)
-    mu_q = jnp.asarray(mean_q)
-    sigma_p = jnp.asarray(cov_p)
-    sigma_q = jnp.asarray(cov_q)
-    d = sigma_p.shape[-1]
-    _sp, logdet_p = jnp.linalg.slogdet(sigma_p)
-    _sq, logdet_q = jnp.linalg.slogdet(sigma_q)
-    diff = mu_q - mu_p
-    # Solve instead of forming Sigma_q^-1 (faster, more numerically stable).
-    trace_term = jnp.trace(jnp.linalg.solve(sigma_q, sigma_p))
-    maha_term = diff @ jnp.linalg.solve(sigma_q, diff)
-    return 0.5 * (trace_term + maha_term - d + logdet_q - logdet_p)
+    return gx.gaussian_kl(
+        jnp.asarray(mean_p),
+        _as_covariance_operator(cov_p),
+        jnp.asarray(mean_q),
+        _as_covariance_operator(cov_q),
+    )
 
 
 # ---------------------------------------------------------------------------

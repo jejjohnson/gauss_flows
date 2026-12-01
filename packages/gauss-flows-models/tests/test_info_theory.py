@@ -1,7 +1,10 @@
 """Tests for information-theoretic measures."""
 
+import gaussx as gx
 import jax
 import jax.numpy as jnp
+import lineax as lx
+import numpy as np
 import pytest
 from gauss_flows_models.flows import gaussianization_flow
 from gauss_flows_models.inference import fit_rbig
@@ -103,6 +106,122 @@ def test_gaussian_mutual_information_positive_when_correlated():
     cov = jnp.eye(4).at[0, 2].set(0.8).at[2, 0].set(0.8)
     mi = gaussian_mutual_information(cov, dim_x=2)
     assert mi > 0
+
+
+def _spd(seed: int, dim: int, condition: float) -> np.ndarray:
+    """A random SPD matrix with the given condition number (float64, NumPy)."""
+    rng = np.random.default_rng(seed)
+    q, _ = np.linalg.qr(rng.normal(size=(dim, dim)))
+    eigenvalues = np.geomspace(1.0, condition, dim)
+    return (q * eigenvalues) @ q.T
+
+
+def _closed_forms(cov: np.ndarray, dim_x: int):
+    """Entropy, total correlation and mutual information by dense NumPy algebra."""
+    dim = cov.shape[0]
+    logdet = np.linalg.slogdet(cov)[1]
+    entropy = 0.5 * (dim * (1.0 + np.log(2.0 * np.pi)) + logdet)
+    total_correlation = 0.5 * (np.sum(np.log(np.diag(cov))) - logdet)
+    mutual_information = 0.5 * (
+        np.linalg.slogdet(cov[:dim_x, :dim_x])[1]
+        + np.linalg.slogdet(cov[dim_x:, dim_x:])[1]
+        - logdet
+    )
+    return entropy, total_correlation, mutual_information
+
+
+def _closed_form_kl(mu_p, cov_p, mu_q, cov_q) -> float:
+    diff = mu_q - mu_p
+    return 0.5 * (
+        np.trace(np.linalg.solve(cov_q, cov_p))
+        + diff @ np.linalg.solve(cov_q, diff)
+        - cov_p.shape[0]
+        + np.linalg.slogdet(cov_q)[1]
+        - np.linalg.slogdet(cov_p)[1]
+    )
+
+
+@pytest.mark.parametrize("condition", [1.0, 10.0, 100.0, 1000.0])
+def test_gaussian_forms_match_closed_forms(condition):
+    """Gate G-G3: the four forms equal their dense closed forms to 1e-5."""
+    dim, dim_x = 6, 2
+    cov_p = _spd(0, dim, condition)
+    cov_q = _spd(1, dim, condition)
+    mu_p = np.linspace(-0.5, 0.5, dim)
+    mu_q = np.linspace(0.3, -0.2, dim)
+    entropy, tc, mi = _closed_forms(cov_p, dim_x)
+    cov = jnp.asarray(cov_p)
+    assert jnp.allclose(gaussian_entropy(cov), entropy, atol=1e-5)
+    assert jnp.allclose(gaussian_total_correlation(cov), tc, atol=1e-5)
+    assert jnp.allclose(gaussian_mutual_information(cov, dim_x), mi, atol=1e-5)
+    kl = gaussian_kl_divergence(
+        jnp.asarray(mu_p), cov, jnp.asarray(mu_q), jnp.asarray(cov_q)
+    )
+    assert jnp.allclose(kl, _closed_form_kl(mu_p, cov_p, mu_q, cov_q), atol=1e-5)
+
+
+def _operators():
+    """Operators of each structure the issue names, with their dense matrices."""
+    dim = 6
+    rng = np.random.default_rng(2)
+    diagonal = lx.DiagonalLinearOperator(jnp.asarray(rng.uniform(0.5, 2.0, dim)))
+    low_rank = gx.low_rank_plus_diag(
+        jnp.asarray(rng.uniform(0.5, 2.0, dim)),
+        jnp.asarray(0.5 * rng.normal(size=(dim, 2))),
+        psd=True,
+    )
+    dense = lx.MatrixLinearOperator(
+        jnp.asarray(_spd(3, dim, 100.0)), lx.positive_semidefinite_tag
+    )
+    return {"dense": dense, "diagonal": diagonal, "low_rank_plus_diag": low_rank}
+
+
+@pytest.fixture(params=["dense", "diagonal", "low_rank_plus_diag"])
+def operator(request):
+    return _operators()[request.param]
+
+
+def test_gaussian_forms_operator_equals_array(operator):
+    """Each form gives the same value for an operator and its dense matrix."""
+    dense = operator.as_matrix()
+    assert jnp.allclose(gaussian_entropy(operator), gaussian_entropy(dense), atol=1e-5)
+    assert jnp.allclose(
+        gaussian_total_correlation(operator),
+        gaussian_total_correlation(dense),
+        atol=1e-5,
+    )
+    for dim_x in (1, 3):
+        assert jnp.allclose(
+            gaussian_mutual_information(operator, dim_x),
+            gaussian_mutual_information(dense, dim_x),
+            atol=1e-5,
+        )
+
+
+def test_gaussian_kl_operator_equals_array(operator):
+    other = _operators()["dense"]
+    mu_p, mu_q = jnp.linspace(-0.5, 0.5, 6), jnp.linspace(0.3, -0.2, 6)
+    kl_p = gaussian_kl_divergence(mu_p, operator, mu_q, other)
+    kl_q = gaussian_kl_divergence(mu_q, other, mu_p, operator)
+    assert jnp.allclose(
+        kl_p,
+        gaussian_kl_divergence(mu_p, operator.as_matrix(), mu_q, other.as_matrix()),
+        atol=1e-5,
+    )
+    assert jnp.allclose(
+        kl_q,
+        gaussian_kl_divergence(mu_q, other.as_matrix(), mu_p, operator.as_matrix()),
+        atol=1e-5,
+    )
+
+
+def test_gaussian_mutual_information_keeps_low_rank_blocks():
+    """The blocks of a low-rank-plus-diagonal covariance stay low-rank updates."""
+    from gauss_flows_models._src.info_theory import _diagonal_block
+
+    block = _diagonal_block(_operators()["low_rank_plus_diag"], 2, 6)
+    assert isinstance(block, gx.LowRankUpdate)
+    assert block.in_size() == 4
 
 
 def test_gaussian_kl_divergence_self_is_zero():
