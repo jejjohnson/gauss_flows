@@ -58,6 +58,26 @@ def test_full_log_prob_matches_reference(key):
     assert jnp.allclose(actual, expected, atol=1e-5)
 
 
+def test_full_log_prob_matches_dense_logsumexp(key):
+    """G-G2: the gaussx-based mixture equals a log-sum-exp of dense log-pdfs."""
+    k_init, k_tril, k_scale, k_weights, k_x = jr.split(key, 5)
+    dist = GaussianMixture(k_init, n_components=3, event_shape=(6,), diagonal=False)
+    strict = jr.normal(k_tril, dist.strict_tril.shape) * 0.5
+    log_scale = jr.uniform(k_scale, dist.log_scale.shape, minval=-1.0, maxval=1.0)
+    log_weights = jr.normal(k_weights, (3,))
+    dist = eqx.tree_at(
+        lambda d: (d.strict_tril, d.log_scale, d.log_weights),
+        dist,
+        (strict, log_scale, log_weights),
+    )
+    xs = jr.normal(k_x, (16, 6)) * 2.0
+    actual = eqx.filter_jit(lambda d, x: d.log_prob(x))(dist, xs)
+    expected = eqx.filter_jit(jax.vmap(_reference_log_prob, in_axes=(None, 0)))(
+        dist, xs
+    )
+    assert jnp.allclose(actual, expected, rtol=1e-5, atol=1e-5)
+
+
 def test_sample_log_prob_roundtrip_finite(key):
     dist = GaussianMixture(key, n_components=3, event_shape=(3,))
     samples = dist.sample(jr.fold_in(key, 1), sample_shape=(16,))
