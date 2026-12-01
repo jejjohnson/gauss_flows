@@ -6,9 +6,11 @@ with geonnax itself: ``tests/data/conditioners_geonnax_91efd7c.npz`` holds, for
 each class built by geonnax's ``_conditioners.py`` at ``91efd7c`` with a fixed key,
 its generator (or projection) parameters, a batch of five inputs ``(h, z)`` drawn
 from ``numpy.random.default_rng(0)``, and the outputs of ``jax.vmap`` of the layer
-on them (and of ``log_det`` in ``"exp"`` mode). The file was written by a script
-that imported geonnax's ``_conditioners.py`` at ``91efd7c`` under this workspace's
-locked JAX (0.9.2); these tests do not import geonnax. In one environment the two
+on them (and of ``log_det`` in ``"exp"`` mode). `HyperLinear`'s initialisation has
+changed since (gauss_flows#179), so for it only the forward pass is compared. The
+file was written by a script that imported geonnax's ``_conditioners.py`` at
+``91efd7c`` under this workspace's locked JAX (0.9.2); these tests do not import
+geonnax. In one environment the two
 copies agree bit for bit; geonnax's own environment (JAX 0.10.1) moves the outputs
 by at most 2.4e-7, the last bit, and so does another CPU's matrix-multiply kernel
 (1.2e-7 on CI), so the outputs are compared to 1e-6 while the parameters, which come
@@ -78,7 +80,12 @@ def reference() -> dict[str, np.ndarray]:
 # ---- gate: the same output as geonnax at 91efd7c ---------------------------
 
 
-@pytest.mark.parametrize("case", CASES)
+# HyperLinear's initialisation changed on purpose (gauss_flows#179), so only the
+# forward pass of its cases is compared with geonnax.
+INIT_CASES = [case for case in CASES if not case.startswith("hyper")]
+
+
+@pytest.mark.parametrize("case", INIT_CASES)
 def test_init_matches_geonnax(case: str, reference: dict[str, np.ndarray]) -> None:
     """The same key draws the same parameters as geonnax, bit for bit."""
     layer = _build(case)
@@ -164,6 +171,80 @@ def test_hyper_linear_vmap_over_batch() -> None:
     assert out.shape == (6, 8)
 
 
+# ---- B-G2: HyperLinear starts at the target layer's variance (#179) ----------
+
+
+def _generated_weight_ratio(
+    hyper: HyperLinear, codes: jax.Array, target_std: float
+) -> float:
+    """std of the generated weights over codes and entries, divided by σ*."""
+    # θ: (N, C_out·C_in + C_out), one generated parameter vector per code
+    flat = jax.vmap(hyper.generator)(codes)
+    # W: (N, C_out·C_in), the generated weights
+    weights = flat[:, : hyper.target_out * hyper.target_in]
+    return float(jnp.std(weights)) / target_std
+
+
+# The ratio's relative spread from the draws is about √(1/(2NK) + 1/(2K·C_out·C_in))
+# (N codes, K code dimensions): 2.2 % for K = 4, so 5 % is more than two of it.
+@pytest.mark.parametrize("cond_dim", [4, 16, 64])
+@pytest.mark.parametrize("init_scale", [1.0, 0.5])
+def test_hyper_linear_generated_std_matches_target(
+    cond_dim: int, init_scale: float
+) -> None:
+    """Over 256 codes z ~ 𝒩(0, I), std(W) / σ* is within 5 % of `init_scale`."""
+    # a SIREN hidden layer's half-width a = √(6/C_in)/ω with ω = 30, target_std = a/√3
+    target_std = (6.0 / 64) ** 0.5 / 30.0 / 3.0**0.5
+    key_init, key_codes = jr.split(jr.key(cond_dim))
+    hyper = HyperLinear.init(
+        64,
+        64,
+        cond_dim,
+        key=key_init,
+        target_std=target_std,
+        init_scale=init_scale,
+    )
+    codes = jr.normal(key_codes, (256, cond_dim))
+    ratio = _generated_weight_ratio(hyper, codes, target_std)
+    assert ratio == pytest.approx(init_scale, rel=0.05)
+
+
+@pytest.mark.parametrize("cond_dim", [4, 16, 64])
+def test_hyper_linear_generated_std_with_cond_second_moment(cond_dim: int) -> None:
+    """With m₂ = 4 and codes z ~ 𝒩(0, 4I), the ratio is still within 5 % of 1."""
+    target_std = 0.05
+    key_init, key_codes = jr.split(jr.key(cond_dim))
+    hyper = HyperLinear.init(
+        64,
+        64,
+        cond_dim,
+        key=key_init,
+        target_std=target_std,
+        cond_second_moment=4.0,
+    )
+    # z = 2ε with ε standard normal, so the second moment of each z_k is 4
+    codes = 2.0 * jr.normal(key_codes, (256, cond_dim))
+    ratio = _generated_weight_ratio(hyper, codes, target_std)
+    assert ratio == pytest.approx(1.0, rel=0.05)
+
+
+def test_hyper_linear_default_target_std_is_eqx_linear() -> None:
+    """Without `target_std` the generated W starts at eqx.nn.Linear's 1/√(3 C_in)."""
+    key_init, key_codes = jr.split(jr.key(0))
+    hyper = HyperLinear.init(32, 16, 8, key=key_init)
+    codes = jr.normal(key_codes, (256, 8))
+    linear_std = 1.0 / (3.0 * 32) ** 0.5
+    ratio = _generated_weight_ratio(hyper, codes, linear_std)
+    assert ratio == pytest.approx(1.0, rel=0.05)
+
+
+def test_hyper_linear_generated_bias_starts_at_zero() -> None:
+    hyper = HyperLinear.init(4, 8, 3, key=jr.key(0))
+    codes = jr.normal(jr.key(1), (16, 3))
+    flat = jax.vmap(hyper.generator)(codes)
+    np.testing.assert_array_equal(np.asarray(flat[:, 4 * 8 :]), 0.0)
+
+
 # ---- validation errors ------------------------------------------------------
 
 
@@ -194,6 +275,18 @@ def test_hyper_linear_rejects_bad_init_arguments() -> None:
     with pytest.raises(ValueError, match="init_scale"):
         HyperLinear.init(
             target_in=4, target_out=8, cond_dim=3, key=jr.key(0), init_scale=0.0
+        )
+    with pytest.raises(ValueError, match="target_std"):
+        HyperLinear.init(
+            target_in=4, target_out=8, cond_dim=3, key=jr.key(0), target_std=-1.0
+        )
+    with pytest.raises(ValueError, match="cond_second_moment"):
+        HyperLinear.init(
+            target_in=4,
+            target_out=8,
+            cond_dim=3,
+            key=jr.key(0),
+            cond_second_moment=0.0,
         )
 
 

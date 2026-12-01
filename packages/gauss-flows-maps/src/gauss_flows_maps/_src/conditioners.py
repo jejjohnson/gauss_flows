@@ -7,12 +7,14 @@ geonnax (`geonnax/_src/conditioning/_conditioners.py` at `91efd7c`).
 
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
+import jax.random as jr
 from jaxtyping import Array, Float, PRNGKeyArray
 
 
@@ -372,9 +374,20 @@ class HyperLinear(AbstractConditioner):
     parameter vector of an ad-hoc linear layer. The forward pass consumes single
     examples `x ∈ ℝ^(C_in)` and `z ∈ ℝ^K` and returns `ℝ^(C_out)`.
 
-    The generator's weights are multiplied by `init_scale`, so the generated `W`
-    starts small and the composite is near zero at init. The default `0.1` matches
-    the NIF hypernetwork (Pan et al., 2023).
+    The generator `G ∈ ℝ^((C_out·C_in + C_out)×K)` starts so that the generated
+    weights have the variance of the target layer's own initialisation, times
+    `init_scale²` (hyperfan initialisation, Chang, Flokas and Lipson, 2020). If the
+    entries of `G` are independent with mean zero and variance `v_G`, and the code's
+    entries have second moment `m₂ = 𝔼[z_k²]`, each generated weight has variance
+    `Var[W_ij] = K v_G m₂`. To start at the target variance `v* = σ*²` the
+    generator draws
+
+        G_ij ~ 𝒩(0, v_G),    v_G = s² v* / (K m₂),
+
+    with `s` the `init_scale`, `σ*` the `target_std` and `m₂` the
+    `cond_second_moment` of `HyperLinear.init`. The rows of `G` that generate `b`,
+    and the generator's own bias, start at zero, so the generated `b` is zero for
+    every code at init.
 
     Algorithm:
         1. Generate the flat parameters `θ = g(z)` from the generator `g`.
@@ -391,6 +404,8 @@ class HyperLinear(AbstractConditioner):
 
     References:
         Pan, Brunton and Kutz (2023). Neural implicit flow. JMLR.
+        Chang, O., Flokas, L. and Lipson, H. (2020). Principled weight
+        initialization for hypernetworks. ICLR.
 
     Examples:
         Typical case, mapping four inputs to eight outputs:
@@ -431,24 +446,37 @@ class HyperLinear(AbstractConditioner):
         cond_dim: int,
         *,
         key: PRNGKeyArray,
-        init_scale: float = 0.1,
+        target_std: float | None = None,
+        cond_second_moment: float = 1.0,
+        init_scale: float = 1.0,
     ) -> HyperLinear:
-        """Build a `HyperLinear` with a small-magnitude generator init.
+        """Build a `HyperLinear` whose generated layer starts at a target variance.
+
+        The generator's weights draw `G_ij ~ 𝒩(0, s² σ*² / (K m₂))` for the rows
+        that generate `W`; the rows that generate `b` and the generator's bias
+        start at zero. Averaged over codes with `𝔼[z_k²] = m₂`, the generated
+        weights then have standard deviation `s σ*`.
 
         Args:
             target_in: Input dimension `C_in` of the generated `Linear`.
             target_out: Output dimension `C_out` of the generated `Linear`.
             cond_dim: Context dimension `K`.
             key: PRNG key for the generator's init.
-            init_scale: Factor `s` on the generator weights, so the generated `W`
-                stays small at init. The default `0.1` matches NIF.
+            target_std: Standard deviation `σ*` of the target layer's own initial
+                weights. The default `1/√(3 C_in)` is that of `eqx.nn.Linear`,
+                whose weights draw `U(−1/√C_in, 1/√C_in)`.
+            cond_second_moment: Second moment `m₂ = 𝔼[z_k²]` of the code's
+                entries. The default `1` holds for a standardised code or an
+                embedding that ends in a layer norm.
+            init_scale: Factor `s` on the generated weights' standard deviation;
+                with `1` the generated layer starts at the target's variance.
 
         Returns:
             Initialised `HyperLinear`.
 
         Raises:
-            ValueError: If `target_in`, `target_out`, `cond_dim` or `init_scale`
-                is non-positive.
+            ValueError: If `target_in`, `target_out`, `cond_dim`, `target_std`,
+                `cond_second_moment` or `init_scale` is non-positive.
         """
         if target_in <= 0 or target_out <= 0 or cond_dim <= 0:
             raise ValueError(
@@ -458,13 +486,32 @@ class HyperLinear(AbstractConditioner):
             )
         if init_scale <= 0:
             raise ValueError(f"init_scale must be > 0; got {init_scale}.")
-        flat_size = target_out * target_in + target_out
+        if cond_second_moment <= 0:
+            raise ValueError(
+                f"cond_second_moment must be > 0; got {cond_second_moment}."
+            )
+        if target_std is None:
+            # eqx.nn.Linear draws U(−1/√C_in, 1/√C_in), whose std is 1/√(3 C_in)
+            target_std = 1.0 / math.sqrt(3.0 * target_in)
+        if target_std <= 0:
+            raise ValueError(f"target_std must be > 0; got {target_std}.")
+        w_size = target_out * target_in
+        flat_size = w_size + target_out
         gen = eqx.nn.Linear(cond_dim, flat_size, key=key)
-        # scale the weights and zero the bias, so the generated (W, b) start small
+        # σ_G = s σ* / √(K m₂), so that Var[W_ij] = K σ_G² m₂ = s² σ*²
+        generator_std = (
+            init_scale * target_std / math.sqrt(cond_dim * cond_second_moment)
+        )
+        # G_W: (C_out·C_in, K), entries ~ 𝒩(0, σ_G²)
+        weight_rows = generator_std * jr.normal(
+            key, (w_size, cond_dim), dtype=gen.weight.dtype
+        )
+        # G_b: (C_out, K) = 0, so the generated bias is zero for every code
+        bias_rows = jnp.zeros((target_out, cond_dim), dtype=gen.weight.dtype)
         gen = eqx.tree_at(
             lambda m: m.weight,
             gen,
-            gen.weight * init_scale,
+            jnp.concatenate([weight_rows, bias_rows], axis=0),
         )
         gen = eqx.tree_at(
             lambda m: m.bias,
