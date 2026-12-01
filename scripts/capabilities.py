@@ -81,7 +81,6 @@ UPSTREAM: dict[str, list[str]] = {
     "optimistix": ["optimistix"],
     "diffrax": ["diffrax"],
     "matfree": ["matfree.stochtrace"],
-    "numpyro": ["numpyro", "numpyro.infer"],
 }
 UPSTREAM_BLURB: dict[str, str] = {
     "flowjax": (
@@ -98,10 +97,6 @@ UPSTREAM_BLURB: dict[str, str] = {
     ),
     "diffrax": "ODE solvers, used by FFJORD",
     "matfree": "matrix-free stochastic trace estimators, used by FFJORD's divergence",
-    "numpyro": (
-        "the probabilistic-programming primitives and inference behind FlowDist "
-        "and FlowGuide"
-    ),
 }
 
 # Names two homes may bind to different objects, and why, e.g.

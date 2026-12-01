@@ -7,7 +7,7 @@
 - **Gaussianization transforms** — alternating marginal CDF transforms and learned rotations (the RBIG pattern)
 - **SurVAE hierarchy** — bijections, surjections, and stochastic transforms with exact or lower-bound likelihoods
 - **Information theory** — first-class `entropy`, `mutual_information`, `total_correlation`, `kl_divergence`, `negentropy`
-- **NumPyro integration** — `FlowDist` (Distribution wrapper) and `FlowGuide` (`AutoContinuous` variational guide)
+- **NumPyro integration** — through [pyrox-flows](https://github.com/jejjohnson/pyrox/tree/main/packages/pyrox-flows), which wraps a flow as a NumPyro distribution or guide
 
 ## Package layout
 
@@ -37,8 +37,6 @@ _src/
 │   ├── gaussianization.py             # gaussianization_flow, coupling_gaussianization_flow
 │   └── rbig.py                        # iterative_rbig
 ├── inference/
-│   ├── numpyro_compat.py              # FlowDist
-│   ├── numpyro_guide.py               # FlowGuide
 │   └── train.py                       # fit_gaussianization_flow
 └── nn/                                # reserved placeholder for future NN building blocks
 ```
@@ -84,7 +82,7 @@ H = entropy(flow, n_samples=10_000, key=key)
 - **Surjections & Stochastic** — dimension-changing surjections and VAE-style stochastic transforms with lower-bound likelihoods, e.g. [`Slice`](xref:api#gauss_flows.Slice), [`SimpleAbsSurjection`](xref:api#gauss_flows.SimpleAbsSurjection) and [`VAE`](xref:api#gauss_flows.VAE).
 - **Base Distributions** — Gaussian mixtures, low-rank PCA Gaussian, conditional diagonals, and sphere distributions, e.g. [`GaussianMixture`](xref:api#gauss_flows.GaussianMixture) and [`VonMisesFisher`](xref:api#gauss_flows.VonMisesFisher).
 - **Flows & RBIG** — [`SurVAEFlow`](xref:api#gauss_flows.SurVAEFlow), the [`gaussianization_flow`](xref:api#gauss_flows.gaussianization_flow) / [`coupling_gaussianization_flow`](xref:api#gauss_flows.coupling_gaussianization_flow) / [`iterative_rbig`](xref:api#gauss_flows.iterative_rbig) factories, and the [`fit_rbig`](xref:api#gauss_flows.fit_rbig) warm-start.
-- **NumPyro Inference** — [`FlowDist`](xref:api#gauss_flows.FlowDist), [`FlowGuide`](xref:api#gauss_flows.FlowGuide), and [`fit_gaussianization_flow`](xref:api#gauss_flows.fit_gaussianization_flow).
+- **Training** — [`fit_gaussianization_flow`](xref:api#gauss_flows.fit_gaussianization_flow); the NumPyro bridges live in pyrox-flows.
 - **Information Theory** — [`entropy`](xref:api#gauss_flows.entropy), [`total_correlation`](xref:api#gauss_flows.total_correlation), [`mutual_information`](xref:api#gauss_flows.mutual_information), [`kl_divergence`](xref:api#gauss_flows.kl_divergence) and [`negentropy`](xref:api#gauss_flows.negentropy) (Monte-Carlo, analytical, and RBIG-way).
 
 ## Links

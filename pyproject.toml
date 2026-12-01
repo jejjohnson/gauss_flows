@@ -26,7 +26,6 @@ dependencies = [
     "jaxlib>=0.4.30",
     "flowjax>=0.9",
     "equinox>=0.10",
-    "numpyro>=0.13",
     "paramax",
     "jaxtyping",
     "einops>=0.8.2",

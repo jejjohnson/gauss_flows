@@ -94,8 +94,8 @@ class SurVAEFlow(eqx.Module):
         including:
 
         - **base only**: pair a `ConditionalDiagGaussian` /
-          `ClassCondDiagGaussian` / `NumpyroBase` (factory
-          mode) base with otherwise unconditional transforms.
+          `ClassCondDiagGaussian` (or ``pyrox_flows.NumpyroBase`` in
+          factory mode) base with otherwise unconditional transforms.
         - **transforms only**: pair an unconditional base
           (`flowjax.distributions.Normal`, …) with one or more
           coupling layers built with ``cond_dim > 0`` (or any transform

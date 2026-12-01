@@ -6,7 +6,6 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
-import numpyro.distributions as ndist
 import pytest
 from flowjax.distributions import Normal
 
@@ -15,7 +14,6 @@ from gauss_flows import (
     ClassCondDiagGaussian,
     ConditionalDiagGaussian,
     Conditioner,
-    NumpyroBase,
     OrthogonalRotation,
     SurVAEFlow,
 )
@@ -64,20 +62,15 @@ def _make_classcond_base(key):
     return SurVAEFlow(base, transforms)
 
 
-def _make_numpyro_factory_base(key):
-    """NumpyroBase factory mode + unconditional couplings.
+def _make_conditional_net_base(key):
+    """A conditional base built by a network + unconditional couplings.
 
-    The factory produces an event-shape-(4,) Normal whose loc is the mean
-    of the (3,) condition broadcast to (4,) — keeps EVENT_SHAPE and
-    COND_SHAPE distinct so the test exercises the cond/event split.
+    The base maps the (3,) condition to the (4,) event's loc and scale, which
+    keeps EVENT_SHAPE and COND_SHAPE distinct so the test exercises the
+    cond/event split.
     """
-
-    def factory(c):
-        loc = jnp.mean(c) * jnp.ones(EVENT_SHAPE)
-        return ndist.Normal(loc, 1.0).to_event(1)
-
-    base = NumpyroBase(
-        dist_factory=factory, event_shape=EVENT_SHAPE, cond_shape=COND_SHAPE
+    base = ConditionalDiagGaussian(
+        jr.fold_in(key, 1), event_shape=EVENT_SHAPE, cond_shape=COND_SHAPE
     )
     transforms = [AffineCoupling(jr.fold_in(key, 2), shape=EVENT_SHAPE)]
     return SurVAEFlow(base, transforms)
@@ -158,8 +151,8 @@ def test_classcond_base_inside_survae(key):
 
 
 @pytest.mark.integration
-def test_numpyro_base_inside_survae(key):
-    flow = _make_numpyro_factory_base(key)
+def test_conditional_net_base_inside_survae(key):
+    flow = _make_conditional_net_base(key)
     cond = jr.normal(jr.fold_in(key, 100), COND_SHAPE)
     x = flow.sample(jr.fold_in(key, 101), condition=cond)
     assert x.shape == EVENT_SHAPE
