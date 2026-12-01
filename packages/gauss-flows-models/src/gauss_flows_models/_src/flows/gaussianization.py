@@ -178,7 +178,7 @@ def coupling_gaussianization_flow(
         if n_dims == 1:
             return coupling
         elif n_dims == 2:
-            return Chain([coupling, Flip(shape)]).merge_chains()
+            return Chain([coupling, Flip(shape)]).merge_chains()  # ty: ignore[missing-argument]
         perm = Permute(jr.permutation(perm_key, jnp.arange(n_dims)))
         return Chain([coupling, perm]).merge_chains()
 

@@ -122,7 +122,7 @@ class ContinuousAffineCoupling(AbstractBijection):
         nn = eqx.tree_at(
             lambda model: (model.layers[-1].weight, model.layers[-1].bias),
             nn,
-            (final_layer.weight * 0.01, final_layer.bias * 0.01),
+            (final_layer.weight * 0.01, final_layer.bias * 0.01),  # ty: ignore[unsupported-operator]
         )
         self.nn = nn
         self.time_net = (
