@@ -25,8 +25,8 @@ from pathlib import Path
 import pytest
 
 
-SRC = Path(__file__).resolve().parent.parent / "src" / "gauss_flows"
-PY_FILES = sorted(SRC.rglob("*.py"))
+ROOT = Path(__file__).resolve().parent.parent
+PY_FILES = sorted(ROOT.glob("packages/*/src/**/*.py"))
 
 # RST artefacts that render literally under mkdocstrings/Markdown.
 RST_DIRECTIVE = re.compile(r"\.\. [A-Za-z-]+::")
@@ -38,7 +38,7 @@ FENCE = re.compile(r"^\s*```")
 
 
 def _rel(path: Path) -> str:
-    return str(path.relative_to(SRC.parent.parent))
+    return str(path.relative_to(ROOT))
 
 
 def _code_region_mask(lines: list[str]) -> list[bool]:

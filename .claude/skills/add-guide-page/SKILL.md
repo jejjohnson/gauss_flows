@@ -1,6 +1,6 @@
 ---
 name: add-guide-page
-description: Add or update a prose page in the MyST half of the docs — a guide page under docs/guide (or a top-level page under docs/) in MyST Markdown with directives, xref links to the API by top-level name, a toc entry in docs/myst.yml, a unique basename, a link back from the API page, and the assembled docs build. Use when asked to write or fix a guide, tutorial text, explanation or any non-notebook prose page.
+description: Add or update a prose page in the MyST half of the docs — a guide page under docs/guide (or a top-level page under docs/) in MyST Markdown with directives, xref links to the API by public module path, a toc entry in docs/myst.yml, a unique basename, a link back from the API page, and the assembled docs build. Use when asked to write or fix a guide, tutorial text, explanation or any non-notebook prose page.
 ---
 
 # Add or update a guide page
@@ -19,7 +19,7 @@ Read "Documentation" in `AGENTS.md` first; `docs/README.md` explains the two-too
 - Directives, not MkDocs-Material syntax: `:::{note}`, `:::{tip}`, `:::{dropdown} Title`, `::::{tab-set}` / `:::{tab-item}`, `::::{grid}` / `:::{grid-item-card}` (see `docs/index.md`).
 - Maths with `$…$` and `$$…$$` in the `eman-style-math` notation ("Maths notation" in `AGENTS.md`): the kind-named macros (`\vect{x}`, `\gmat{\Sigma}`) that `docs/myst.yml` loads, every symbol defined with its shape before its first use, each expression on one source line, no spacing macros (`\,`, `\quad`).
 - Prose in the maintainer's voice (`eman-prose-tech`, docs register), not hard-wrapped: one line per paragraph. Diagrams are Mermaid (a `{mermaid}` directive), never ASCII art.
-- Link the API with the `xref:` protocol and the **top-level** name: ``[`SurVAEFlow`](xref:api#gauss_flows.SurVAEFlow)``. Links to other prose pages are relative paths to their source files (`[Contributing](contributing.md)`).
+- Link the API with the `xref:` protocol and the name's public module path: ``[`SurVAEFlow`](xref:api#gauss_flows_models.flows.SurVAEFlow)``. Links to other prose pages are relative paths to their source files (`[Contributing](contributing.md)`).
 - Code blocks are illustrative (nothing executes them): run every snippet yourself with `uv run python` and paste real output.
 
 ## 3. Wire it in

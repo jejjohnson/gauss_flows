@@ -11,7 +11,7 @@ The full standard is `.github/instructions/docs-examples.instructions.md`; read 
 
 - One question per notebook; check the existing ones in `docs/notebooks/` and the `toc` in `docs/myst.yml` (they sit under `Examples`) so you extend rather than duplicate.
 - The basename must be unique across `docs/` and `docs/notebooks/` (and `docs/guide/` once it exists): mystmd builds flat URLs from basenames, underscores becoming hyphens (`05_ffjord_2d.ipynb` → `/05-ffjord-2d/`), and a clash gets an unstable `-1` suffix.
-- Use the public API the way a user would (`import gauss_flows`, or `from gauss_flows import ...`); no `_src` names. Notebooks use toy or subsampled data and train for a few seconds, not minutes.
+- Use the public API the way a user would (`from gauss_flows_models.flows import SurVAEFlow`, `from gauss_flows_maps.bijections import AffineCoupling`); no `_src` names. Notebooks use toy or subsampled data and train for a few seconds, not minutes.
 
 ## 2. Write it, execute it, commit the `.ipynb`
 
@@ -26,7 +26,7 @@ Every cell must be executed with its outputs saved before you commit: a notebook
 ## 3. Content rules
 
 - Figures inline with `plt.show()`: no `savefig`, no committed PNGs, no `matplotlib.use("Agg")`. Keep the notebook under the pre-commit `check-added-large-files` limit (500 kB by default) with few, small figures.
-- Link API names with ``[`SurVAEFlow`](xref:api#gauss_flows.SurVAEFlow)`` — the **top-level** name; a missing target fails the strict build.
+- Link API names with ``[`SurVAEFlow`](xref:api#gauss_flows_models.flows.SurVAEFlow)``, the name's public module path; a missing target fails the strict build.
 - Every number quoted in a markdown cell matches what the cells print.
 - Maths in markdown cells follows `eman-style-math` (the macros in `docs/myst.yml`, every symbol defined with its shape, one expression per source line, MyST labels on the closing `$$` line); prose follows `eman-prose-tech` (docs register); code cells follow `python-style` (comments above the line, the Unicode equation above each mathematical line).
 - Random draws are seeded (`jr.key(0)`) so a re-run reproduces the outputs.

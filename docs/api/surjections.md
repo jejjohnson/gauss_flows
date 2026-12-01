@@ -20,24 +20,24 @@ any leading `sample_shape`.
 
 ## Base classes
 
-::: gauss_flows.AbstractSurjection
+::: gauss_flows_maps.surjections.AbstractSurjection
 
-::: gauss_flows.AbstractStochastic
+::: gauss_flows_maps.surjections.AbstractStochastic
 
 ## Surjections
 
-::: gauss_flows.SimpleAbsSurjection
+::: gauss_flows_maps.surjections.SimpleAbsSurjection
 
-::: gauss_flows.SimpleSortSurjection
+::: gauss_flows_maps.surjections.SimpleSortSurjection
 
-::: gauss_flows.SimpleMaxPoolSurjection2d
+::: gauss_flows_maps.surjections.SimpleMaxPoolSurjection2d
 
-::: gauss_flows.Augment
+::: gauss_flows_maps.surjections.Augment
 
-::: gauss_flows.Slice
+::: gauss_flows_maps.surjections.Slice
 
 ## Stochastic transforms
 
-::: gauss_flows.VAE
+::: gauss_flows_maps.surjections.VAE
 
-::: gauss_flows.StochasticPermutation
+::: gauss_flows_maps.surjections.StochasticPermutation

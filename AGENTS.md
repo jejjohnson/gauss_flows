@@ -8,31 +8,46 @@ The house style (Python, maths notation, prose, pseudocode, reports) comes from 
 
 `gauss_flows` is a JAX library of normalizing flows built on [FlowJax](https://github.com/danielward27/flowjax): Gaussianization flows (alternating marginal CDF transforms with rotations, the RBIG pattern), the SurVAE hierarchy of bijections, surjections and stochastic transforms (Nielsen et al. 2020), base distributions, flow factories and filters, NumPyro integration, and the information-theoretic measures those flows unlock (entropy, total correlation, mutual information, KL divergence, negentropy).
 
-People build on it (it sits in tier 0 of GeoML, "layers and flows", in geostack's dependency graph), so **the package is a library of primitives**: new code composes what is here and in FlowJax, and anything genuinely new lands where the next person will find and reuse it.
+People build on it, so **each package is a library of primitives**: new code composes what is here and in FlowJax, and anything genuinely new lands where the next person will find and reuse it.
 
-It is one package, `src/gauss_flows/`. Every implementation lives under the private `src/gauss_flows/_src/`; the public API is `gauss_flows.__all__`, re-exported from `src/gauss_flows/__init__.py`, and there are no public submodules. The layout follows the SurVAE taxonomy:
+It is a uv workspace of two packages, and in geostack's dependency graph they sit on different layers:
 
-| `_src/` module | Owns |
-|---|---|
-| `transforms/base.py` | `AbstractSurjection` (the three class flags `stochastic_forward`, `stochastic_inverse`, `lower_bound`) and `AbstractStochastic` |
-| `transforms/bijections/` | FlowJax `AbstractBijection` subclasses, one subpackage per technique: `coupling/` (`AffineCoupling`, `GINCoupling`, `RQSplineCoupling`, `CircularRQSplineCoupling`, `DeepSigmoidCoupling`, `MixtureGaussianCDFCoupling`, `ContinuousAffineCoupling`), `elementwise/` (`MixtureGaussianCDF`, `MixtureLogisticCDF`, `RQSplineMarginal`, `CircularRationalQuadraticSpline`, `HistogramCDF`, `InverseGaussCDF`), `linear/` (rotations, `LULinearPermute`, the 1×1 and exponential convolutions, `MatrixExponential`, `HaarWavelet`), `normalization/` (`ActNorm`, `ActNorm1D`, `BatchNorm`, the GDN layers), `periodic/`, `reshape/` (`Squeeze`), `classic/` (`PlanarFlow`, `SylvesterFlow`), `continuous/` (`FFJORD`), and `conditioner.py` (`Conditioner`) |
-| `transforms/surjections/` | `SimpleAbsSurjection`, `SimpleSortSurjection`, `SimpleMaxPoolSurjection2d`, and `dimension/` (`Augment`, `Slice`) |
-| `transforms/stochastic/` | `VAE`, `StochasticPermutation` |
-| `transforms/_sphere_utils.py` | `tangent_basis`, `expmap_sphere`, `logmap_sphere` |
-| `distributions/` | FlowJax `AbstractDistribution` bases: `GaussianMixture`, `GaussianPCA`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `UniformOnSphere`, `VonMisesFisher` |
-| `flows/` | The `SurVAEFlow` container, the factories `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `ClassCondFlow`, and the filters `TransformFilter`, `ConjugateTransformFilter`, `normalizing_kalman_filter`, `rbig_conjugate_filter` |
-| `init/rbig.py` | The RBIG warm starts `fit_rbig`, `fit_rbig_coupling` |
-| `inference/` | `fit_gaussianization_flow` (the NumPyro bridges live in pyrox-flows) |
-| `info_theory.py` | The flow-based measures (`entropy`, `total_correlation`, `mutual_information`, `kl_divergence`, `negentropy`), their Gaussian closed forms (`gaussian_*`) and the RBIG-way reductions (`*_reduction`, `information_reduction`) |
-| `nn/` | Vector fields and time gates for continuous flows: `DiffeqMLP`, `DiffeqConcat`, `TimeFourier`, `TimeIdentity`, `TimeTanh` |
-| `conditioning.py` | `pack_time_control`, `unpack_time_control`, `time_control_cond_shape` |
-| `utils.py`, `_divergence.py`, `_protocols.py` | Private helpers (see "Reuse before you write") |
+- **gauss-flows-maps** (`packages/gauss-flows-maps/`, import `gauss_flows_maps`) sits in tier 1 of the Core layer: the invertible and conditioned maps (bijections, surjections, stochastic transforms, conditioning, sphere maps), which a Core library such as geonnax or argminax can use without the flows.
+- **gauss-flows-models** (`packages/gauss-flows-models/`, import `gauss_flows_models`) sits in tier 0 of GeoML, "layers and flows": the flows built from those maps (`SurVAEFlow`, the factories, RBIG, `FFJORD`), the filters, the base distributions, training and the information-theoretic measures. It depends on gauss-flows-maps.
+
+In each package every implementation lives under the private `src/<package>/_src/`, and the public API is a handful of public modules: `gauss_flows_maps` has `bijections`, `surjections`, `conditioning` and `sphere`, and `gauss_flows_models` has `flows`, `filters`, `distributions`, `inference` and `info_theory`. A package root's `__all__` lists only its public modules, and every public name is reached through its module (`from gauss_flows_maps.bijections import AffineCoupling`). The layout follows the SurVAE taxonomy.
+
+`packages/gauss-flows-maps/src/gauss_flows_maps/`:
+
+| `_src/` module | Owns | Public module |
+|---|---|---|
+| `transforms/base.py` | `AbstractSurjection` (the three class flags `stochastic_forward`, `stochastic_inverse`, `lower_bound`) and `AbstractStochastic` | `surjections` |
+| `transforms/bijections/` | FlowJax `AbstractBijection` subclasses, one subpackage per technique: `coupling/` (`AffineCoupling`, `GINCoupling`, `RQSplineCoupling`, `CircularRQSplineCoupling`, `DeepSigmoidCoupling`, `MixtureGaussianCDFCoupling`, `ContinuousAffineCoupling`), `elementwise/` (`MixtureGaussianCDF`, `MixtureLogisticCDF`, `RQSplineMarginal`, `CircularRationalQuadraticSpline`, `HistogramCDF`, `InverseGaussCDF`), `linear/` (rotations, `LULinearPermute`, the 1×1 and exponential convolutions, `MatrixExponential`, `HaarWavelet`), `normalization/` (`ActNorm`, `ActNorm1D`, `BatchNorm`, the GDN layers), `periodic/`, `reshape/` (`Squeeze`), `classic/` (`PlanarFlow`, `SylvesterFlow`), and `conditioner.py` (`Conditioner`, public in `conditioning`) | `bijections` |
+| `transforms/surjections/` | `SimpleAbsSurjection`, `SimpleSortSurjection`, `SimpleMaxPoolSurjection2d`, and `dimension/` (`Augment`, `Slice`) | `surjections` |
+| `transforms/stochastic/` | `VAE`, `StochasticPermutation` | `surjections` |
+| `transforms/_sphere_utils.py` | `tangent_basis`, `expmap_sphere`, `logmap_sphere` | `sphere` |
+| `nn/time_net.py` | Time gates for continuous couplings: `TimeFourier`, `TimeIdentity`, `TimeTanh` | `bijections` |
+| `conditioning.py` | `pack_time_control`, `unpack_time_control`, `time_control_cond_shape` | `conditioning` |
+| `utils.py`, `_protocols.py` | Private helpers (see "Reuse before you write") | none |
+
+`packages/gauss-flows-models/src/gauss_flows_models/`:
+
+| `_src/` module | Owns | Public module |
+|---|---|---|
+| `flows/` | The `SurVAEFlow` container and the factories `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `ClassCondFlow` | `flows` |
+| `flows/kalman.py`, `flows/transform_filter.py`, `flows/conjugate_filter.py` | The filters `TransformFilter`, `ConjugateTransformFilter`, `normalizing_kalman_filter`, `rbig_conjugate_filter` | `filters` |
+| `continuous/` | `FFJORD` | `flows` |
+| `nn/diffeq_nets.py` | Vector fields for continuous flows: `DiffeqMLP`, `DiffeqConcat` | `flows` |
+| `distributions/` | FlowJax `AbstractDistribution` bases: `GaussianMixture`, `GaussianPCA`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `UniformOnSphere`, `VonMisesFisher` | `distributions` |
+| `inference/`, `init/` | `fit_gaussianization_flow` and the RBIG warm starts `fit_rbig`, `fit_rbig_coupling` (the NumPyro bridges live in pyrox-flows) | `inference` |
+| `info_theory.py` | The flow-based measures (`entropy`, `total_correlation`, `mutual_information`, `kl_divergence`, `negentropy`), their Gaussian closed forms (`gaussian_*`) and the RBIG-way reductions (`*_reduction`, `information_reduction`) | `info_theory` |
+| `_divergence.py` | Private divergence estimators (see "Reuse before you write") | none |
 
 ### Boundaries
 
-- **Runtime dependencies** are the ones in `[project] dependencies` of `pyproject.toml` (jax, flowjax, equinox, paramax, jaxtyping, einops, optimistix, scikit-learn, diffrax, matfree, functax). A new one needs discussion.
+- **Runtime dependencies** are the ones in `[project] dependencies` of each package's `pyproject.toml`. gauss-flows-maps needs jax, flowjax, equinox, paramax, jaxtyping, einops, optimistix and functax, the only stack library it imports. gauss-flows-models needs gauss-flows-maps, jax, flowjax, equinox, paramax and jaxtyping, and adds diffrax, matfree and scikit-learn. A new one needs discussion.
+- **Maps never imports models.** gauss-flows-maps sits below gauss-flows-models, so nothing under `packages/gauss-flows-maps/` imports `gauss_flows_models` (`tests/test_public_api.py::test_maps_never_imports_models` checks it). Code that both packages need goes into gauss-flows-maps.
 - **Stack position.** `tests/test_dependency_rules.py` is generated by geostack (`scripts/dependency_graph.py --guard gauss_flows` there) and must stay byte-identical: change the rules in geostack and regenerate it, never edit it here. It forbids imports of the stack libraries that sit above or beside gauss_flows (filterax, geonnax, kernellib, optax_bayes, plumax, pyrox, radtrax, somax, vardax, xtremax) and requires every stack import to be a declared dependency.
-- **The workspace split.** #173 turns the repository into a uv workspace of two packages (`packages/gauss-flows-maps`, `packages/gauss-flows-models`); until then everything is the one package above.
 
 Whatever the package, dependencies point one way. gauss_flows has no users outside the stack, so a rename or removal of a public name lands without a deprecation window (owner's decision, 1 Dec 2026): the PR body lists every old and new import path, and the commit is marked breaking (`!` and a `BREAKING CHANGE:` footer).
 
@@ -56,7 +71,7 @@ Before writing a bijection, a log-density, an inverse or a measure, find out whe
 1. **Search the capability index.** [`docs/api/capabilities.md`](docs/api/capabilities.md) lists every public name once, grouped by the module that defines it, with a one-line summary, followed by the public API of flowjax, equinox, paramax, functax, optimistix, diffrax, matfree and numpyro. It is generated (`uv run poe capabilities`) and checked by `tests/test_capabilities.py`, so it is current.
 2. **Search the private helpers** in the table below: several invariants live in exactly one place each.
 3. **If it is missing, add it to the module that owns the concept**, at the lowest layer every caller can reach, not inline in the one caller you have today; a helper two modules need goes into `_src/utils.py`.
-4. **One object, one name.** A name means one thing across the package and the libraries it builds on (`tests/test_capabilities.py` fails when a gauss_flows name shadows an upstream one); a deliberate exception is listed with its reason in `ALLOWED_SHARED_NAMES` in `scripts/capabilities.py`.
+4. **One object, one name.** A name means one thing across both packages and the libraries it builds on (`tests/test_capabilities.py` fails when a gauss_flows name shadows an upstream one); a deliberate exception is listed with its reason in `ALLOWED_SHARED_NAMES` in `scripts/capabilities.py`.
 
 | You are about to write… | Use instead |
 |---|---|
@@ -98,15 +113,15 @@ Everything composes because it keeps these contracts; the tests in "What enforce
 ### 4. Public functions and modules
 
 - Constructors that draw random weights take a PRNG key as their first argument (`AffineCoupling(key, shape, ...)`), as FlowJax does; options after it are keyword-only.
-- Invalid arguments raise `ValueError` (the package has no base exception) with a message that names the argument.
+- Invalid arguments raise `ValueError` (neither package has a base exception) with a message that names the argument.
 - **Documented.** Google-style docstring: a one-line summary, the defining equation in Unicode (`eman-style-math`, no `$…$` in docstrings), `Args:`, `Returns:`, `Raises:`, a **`Shape:`** section (each method's input and output shapes under the single-event convention), and an `Examples:` block (plural) with `>>>` lines or a fenced block: the standalone single-event call and, where relevant, the layer inside `SurVAEFlow`. No reStructuredText (`tests/test_docstrings_render.py`).
 
 ### The public API
 
-- Export a public name from its subpackage `__init__.py` and from `src/gauss_flows/__init__.py` (import and `__all__`, which ruff's `RUF022` keeps sorted).
-- Give it a `::: gauss_flows.<Name>` entry on the matching page in `docs/api/` (`tests/test_public_api.py` checks every exported name has one, and no entry names something unexported).
+- Export a public name from its `_src` subpackage `__init__.py` and from its public module, e.g. `packages/gauss-flows-maps/src/gauss_flows_maps/bijections.py` (import and `__all__`, which ruff's `RUF022` keeps sorted). A package root's `__all__` lists only its public modules, never a name.
+- Give it a `::: <package>.<module>.<Name>` entry on the matching page in `docs/api/`, e.g. `::: gauss_flows_maps.bijections.AffineCoupling` (`tests/test_public_api.py` checks every exported name has one, and no entry names something unexported).
 - Run `uv run poe capabilities` after any public API change.
-- Link prose to the API by the **top-level** name (``[`SurVAEFlow`](xref:api#gauss_flows.SurVAEFlow)``), see "Documentation".
+- Link prose to the API by the public module path (``[`SurVAEFlow`](xref:api#gauss_flows_models.flows.SurVAEFlow)``), see "Documentation".
 
 ## What enforces them
 
@@ -114,16 +129,16 @@ Most rules here are tests, so CI tells you when one breaks. Read a test's docstr
 
 | Test | Enforces |
 |---|---|
-| `tests/test_public_api.py` | `__all__` is unique and importable; `_src` is the only submodule; every exported name has a `docs/api` entry and every entry is exported |
+| `tests/test_public_api.py` | Each package root lists its public modules and has no other submodule but `_src`; each module's `__all__` is unique and importable; gauss-flows-maps never imports gauss-flows-models; every exported name has a `docs/api` entry and every entry is exported |
 | `tests/test_capabilities.py` | `docs/api/capabilities.md` is current; no name is bound to two different objects, or shadows an upstream name |
 | `tests/test_docstrings_render.py` | No reStructuredText in docstrings; `Examples:` (plural) with `>>>` or fenced code, so mkdocstrings renders them |
 | `tests/test_dependency_rules.py` | geostack's dependency rules (generated; never edit) |
-| `tests/test_transforms_*.py`, `tests/test_continuous_affine_coupling.py`, `tests/test_ffjord.py` | Round trips (`x → y → x`), log-dets that cancel between directions and match `slogdet` of the Jacobian, shapes, `jit` and `vmap` |
-| `tests/test_survae_base.py`, `tests/test_flows*.py` | The SurVAE flags and `SurVAEFlow`'s exact and lower-bound `log_prob`, the factories and the filters |
+| `packages/*/tests/test_transforms_*.py`, `packages/gauss-flows-maps/tests/test_continuous_affine_coupling.py`, `packages/gauss-flows-models/tests/test_ffjord.py` | Round trips (`x → y → x`), log-dets that cancel between directions and match `slogdet` of the Jacobian, shapes, `jit` and `vmap` |
+| `packages/gauss-flows-models/tests/test_survae_base.py`, `packages/gauss-flows-models/tests/test_flows*.py` | The SurVAE flags and `SurVAEFlow`'s exact and lower-bound `log_prob`, the factories and the filters |
 | `tests/test_build_docs.py` | The two-tool docs pipeline: inventory parsing, anchor repair, link checking, the inventory port and the absolute nav URL in `docs/myst.yml` |
-| `[tool.coverage.report] fail_under = 80` | Coverage of `src/gauss_flows`, combined over CI's four shards in the `coverage` job (and `uv run poe test-cov`) |
+| `[tool.coverage.report] fail_under = 80` | Coverage of both packages' `src/`, combined over CI's four shards in the `coverage` job (and `uv run poe test-cov`) |
 | `--strict-markers` (`addopts`) | Only the registered tier markers (`slow`, `integration`) exist |
-| ruff (`select = E, F, I, UP, B, SIM, RUF`), ty | Lint (the whole repo, notebook code cells included), format, types on `src/gauss_flows` and `scripts` (with the `[tool.ty.rules]` suppressions tracked in #19) |
+| ruff (`select = E, F, I, UP, B, SIM, RUF`), ty | Lint (the whole repo, notebook code cells included), format, types on both packages' `src/` and `scripts` (with the `[tool.ty.rules]` suppressions tracked in #19) |
 
 Docstring examples are not collected as doctests: three of them import `gaussx`, which is not a dependency, and the whole set takes about a minute. `tests/test_docstrings_render.py` checks that they render.
 
@@ -143,7 +158,7 @@ Step-by-step recipes for the common jobs live as plain Markdown in `.claude/skil
 | Write a squash commit message | `squash-commit` |
 | Open or link GitHub issues | `create-gh-issue`, `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `uv run poe gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
 
-There is no downstream plugin (a Claude Code skill for projects that use gauss_flows) yet: it is written after the workspace split (#173), when the package names are final.
+There is no downstream plugin (a Claude Code skill for projects that use gauss_flows) yet: it is still to be written, now that the package and module names are final.
 
 ## Working in the repo
 
@@ -157,7 +172,7 @@ uv run poe test-cov         # the same with coverage and the 80 % floor
 uv run poe test             # every tier, slow and integration included (minutes)
 uv run poe lint             # ruff check .   (entire repo)
 uv run poe format           # ruff format . && ruff check --fix .
-uv run poe typecheck        # ty check src/gauss_flows scripts (what CI runs)
+uv run poe typecheck        # ty check on both packages' src/ and scripts (what CI runs)
 uv run poe check            # lint + format-check + typecheck + test-cov
 uv run poe capabilities     # regenerate docs/api/capabilities.md
 uv run poe docs             # build both docs halves into public/ and check every link
@@ -168,12 +183,12 @@ uv run poe precommit        # every pre-commit hook on every file
 uv run poe build            # wheel + sdist into dist/
 ```
 
-Extra arguments after a task name are passed to its command (`uv run poe test-fast tests/test_flows.py -k sample`).
+Extra arguments after a task name are passed to its command (`uv run poe test-fast packages/gauss-flows-models/tests/test_flows.py -k sample`).
 
 `addopts` turns coverage on, and a partial run never reaches the 80 % floor, so pass `--no-cov` when running part of the suite:
 
 ```bash
-uv run pytest --no-cov tests/test_transforms_coupling.py -k affine -v
+uv run pytest --no-cov packages/gauss-flows-maps/tests/test_transforms_coupling.py -k affine -v
 ```
 
 ### Test tiers
@@ -184,11 +199,11 @@ The markers are registered in `pyproject.toml` (`--strict-markers`):
 - **`@pytest.mark.slow`:** training loops and large-sample convergence checks. For a parametrised test, mark only the expensive cases (`pytest.param(..., marks=pytest.mark.slow)`).
 - **`@pytest.mark.integration`:** end-to-end workflows (build a model, fit it, evaluate it).
 
-CI ("Tests", `ci.yml`) runs the fast tier on every PR, stacked ones included, in four shards: `uv run pytest -m "not slow and not integration" --shard=i/4 -n auto`, where `--shard` (in `tests/conftest.py`) keeps the tests whose node id hashes to shard `i`. A `coverage` job combines the shards' data and applies the floor. PRs run Python 3.12; pushes to `main` run 3.12 and 3.13. The slow and integration tiers do not run in CI, so run the ones your change touches locally (`uv run pytest --no-cov -m slow tests/test_init_rbig.py`).
+CI ("Tests", `ci.yml`) runs the fast tier on every PR, stacked ones included, in four shards: `uv run pytest -m "not slow and not integration" --shard=i/4 -n auto`, where `--shard` (in the root `conftest.py`) keeps the tests whose node id hashes to shard `i`. A `coverage` job combines the shards' data and applies the floor. PRs run Python 3.12; pushes to `main` run 3.12 and 3.13. The slow and integration tiers do not run in CI, so run the ones your change touches locally (`uv run pytest --no-cov -m slow packages/gauss-flows-models/tests/test_init_rbig.py`).
 
 ### Tests that assert on random draws
 
-`tests/conftest.py` gives every test the fixed keys `key` (`jr.key(42)`) and `key2` (`jr.key(123)`) and the small datasets `data_2d` and `data_4d` drawn from them.
+The root `conftest.py` gives every test, in `tests/` and in both packages' `tests/`, the fixed keys `key` (`jr.key(42)`) and `key2` (`jr.key(123)`) and the small datasets `data_2d` and `data_4d` drawn from them.
 
 - **Incidental randomness** (any draw would do): use a fixed key, so a failure reproduces.
 - **Sampling behaviour under test** (a Monte Carlo estimate, a statistical property): bound the statistic by its own sampling distribution (a number of standard errors, a test's p-value floor), not by a tolerance tuned on one draw, and say in a comment where the bound comes from.
@@ -198,9 +213,9 @@ CI ("Tests", `ci.yml`) runs the fast tier on every PR, stacked ones included, in
 All of these must pass, from the repo root:
 
 1. `uv run poe test-fast`: zero failures, plus the slow tests of the modules you changed.
-2. `uv run --group lint ruff check .`: the **entire** repo, which includes `tests/`, `scripts/` and the code cells of `docs/notebooks/*.ipynb`. Never lint a subdirectory: `ruff check src/gauss_flows/` misses errors CI catches.
+2. `uv run --group lint ruff check .`: the **entire** repo, which includes `tests/`, `scripts/` and the code cells of `docs/notebooks/*.ipynb`. Never lint a subdirectory: `ruff check packages/gauss-flows-maps/` misses errors CI catches.
 3. `uv run --group lint ruff format --check .`
-4. `uv run poe typecheck` (`ty check src/gauss_flows scripts`, as CI runs it).
+4. `uv run poe typecheck` (`ty check` on both packages' `src/` and `scripts`, as CI runs it).
 5. After changing a public API: `uv run poe capabilities`, and the `docs/api` page.
 6. After changing docs, docstrings, `mkdocs.yml` or `docs/myst.yml`: `uv run poe docs` (or `uv run poe docs-check`, or at least `uv run poe docs-api` when only docstrings changed).
 7. After changing a dependency: `uv lock`, and commit `uv.lock`.
@@ -232,7 +247,7 @@ These are the `karpathy-coding-principles` skill in four lines. When you suggest
 
 gauss_flows uses JAX, so the JAX/Equinox rules of `python-style` apply, with the departures listed after them:
 
-- **Layout.** Logic lives only under `gauss_flows/_src/`; the top-level package only re-exports. One concept per file, grouped by the SurVAE taxonomy (see "What this repo is").
+- **Layout.** Logic lives only under each package's `_src/`; the public modules only re-export. One concept per file, grouped by the SurVAE taxonomy (see "What this repo is").
 - **Imports.** Modules under fixed aliases: `import equinox as eqx`, `import jax`, `import jax.numpy as jnp`, `import jax.random as jr`; jaxtyping names (`from jaxtyping import Array, ArrayLike, PRNGKeyArray`) and FlowJax base classes are imported by name.
 - **Modules.** Arrays live in `eqx.Module`s as leaves; fixed configuration (`shape`, `cond_shape`, class flags) is a field or a `ClassVar`. Updates go through `eqx.tree_at`. `vmap` sits outside `jacrev`.
 - **No `jax.jit` inside the library.** The caller compiles once at the top (around a training step or a whole `log_prob`); tests may jit, as callers do.
@@ -327,7 +342,7 @@ The docs are built by **two tools** and deployed as one site (`docs/README.md` h
 `uv run poe docs` runs `scripts/build_docs.py`: it builds the API with `zensical build --strict` (Zensical reads `mkdocs.yml`), serves `site/` on port 8910 so mystmd can read its `objects.inv` (mystmd loads inventories only over http), runs `myst build --html --strict`, rewrites the localhost API URLs to `/reference/`, repairs anchors lowercased by mystmd's `$`-expansion bug, and fails if any internal link in the assembled `public/` site does not resolve. mystmd is a Node CLI (`npm install -g mystmd`), not a uv dependency; an old local mystmd may hang at the theme step, in which case `uv run poe docs-check` still validates both halves. If the theme download is blocked, `docs/README.md` says how to build against a local clone of the theme.
 
 - **Prose is MyST Markdown**, not MkDocs-Material syntax: `:::{note}`, `:::{tab-set}`, `:::{dropdown}` directives, not `!!!` / `===` / `???`.
-- **Link to the API** with the `xref:` protocol and the **top-level** exported name: ``[`SurVAEFlow`](xref:api#gauss_flows.SurVAEFlow)``, never a `gauss_flows._src` path (mystmd lowercases `$`-abbreviated anchors; see `docs/README.md`). A missing target fails `myst build --strict`.
+- **Link to the API** with the `xref:` protocol and the name's public module path: ``[`SurVAEFlow`](xref:api#gauss_flows_models.flows.SurVAEFlow)``, never a `_src` path (mystmd lowercases `$`-abbreviated anchors; see `docs/README.md`). A missing target fails `myst build --strict`.
 - **URLs are flat**: a page's URL is its basename, with `_` turned into `-` (`notebooks/05_ffjord_2d.ipynb` → `/05-ffjord-2d/`), so keep basenames unique across `docs/` and `docs/notebooks/`; frontmatter `slug:` is ignored.
 - **Site-nav URLs stay absolute** (`site.nav` in `docs/myst.yml`): the theme prefixes root-relative ones with `BASE_URL` a second time (`tests/test_build_docs.py` checks it).
 - **API pages** (`docs/api/*.md`) are MkDocs-format pages, built by Zensical (which runs only the plugins it supports and ignores the rest silently; check its plugin list before adding one): prose plus `:::` blocks, `!!!` admonitions, listed in the `nav` of `mkdocs.yml`; docstrings are Google style (`docstring_style: google`) with Unicode maths; maths in the API pages themselves goes through MathJax (`pymdownx.arithmatex`), with the `eman-style-math` macros loaded by `docs/api/javascripts/mathjax.js`.

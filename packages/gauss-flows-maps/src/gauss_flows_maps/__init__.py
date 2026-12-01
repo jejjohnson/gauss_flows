@@ -1,0 +1,15 @@
+"""Invertible and conditioned maps for normalizing flows.
+
+Bijections, surjections, conditioning and maps on the sphere. A Core-layer package:
+among the stack's libraries it imports only functax. Every public name is reached
+through its module, e.g. ``from gauss_flows_maps.bijections import AffineCoupling``.
+"""
+
+from __future__ import annotations
+
+from gauss_flows_maps import bijections, conditioning, sphere, surjections
+
+
+__version__ = "0.1.9"  # x-release-please-version
+
+__all__ = ["bijections", "conditioning", "sphere", "surjections"]

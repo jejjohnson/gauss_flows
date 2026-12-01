@@ -1,6 +1,6 @@
 ---
 name: numerics-reviewer
-description: Read-only reviewer that checks a diff to gauss_flows for numerical defects of normalizing flows the tests may not see — log-dets of the wrong sign, direction or shape, hidden batch axes that break the single-event convention, inverses that do not round-trip, SurVAE flags that misstate whether log_prob is exact, tails and boundaries that overflow or give nan gradients, reused PRNG keys, silent dtype casts, and test tolerances without provenance. Use proactively on any change to src/ or its tests, before committing or during code review.
+description: Read-only reviewer that checks a diff to gauss_flows for numerical defects of normalizing flows the tests may not see — log-dets of the wrong sign, direction or shape, hidden batch axes that break the single-event convention, inverses that do not round-trip, SurVAE flags that misstate whether log_prob is exact, tails and boundaries that overflow or give nan gradients, reused PRNG keys, silent dtype casts, and test tolerances without provenance. Use proactively on any change to packages/*/src/ or the tests, before committing or during code review.
 tools: Read, Grep, Glob, Bash
 ---
 

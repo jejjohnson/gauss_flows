@@ -52,7 +52,7 @@ plugins:
   - mkdocstrings:
       handlers:
         python:
-          paths: [src]
+          paths: [packages/gauss-flows-maps/src, packages/gauss-flows-models/src]
           options:
             docstring_style: google
             docstring_section_style: table

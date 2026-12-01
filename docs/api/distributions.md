@@ -14,13 +14,13 @@ container as the `base_dist` argument.
 `GaussianMixture` is a 1-D mixture used as a marginal target. The conditional variants emit
 mean/scale from a context vector for amortised inference and class-conditional flows.
 
-::: gauss_flows.GaussianPCA
+::: gauss_flows_models.distributions.GaussianPCA
 
-::: gauss_flows.GaussianMixture
+::: gauss_flows_models.distributions.GaussianMixture
 
-::: gauss_flows.ConditionalDiagGaussian
+::: gauss_flows_models.distributions.ConditionalDiagGaussian
 
-::: gauss_flows.ClassCondDiagGaussian
+::: gauss_flows_models.distributions.ClassCondDiagGaussian
 
 ## Manifold (sphere) distributions
 
@@ -30,12 +30,12 @@ concentrates around a mean direction $\mu$ with concentration $\kappa$; `Uniform
 its $\kappa\to 0$ limit. The exp/log maps and tangent basis below move between the manifold
 and its tangent plane for building flows in local coordinates.
 
-::: gauss_flows.VonMisesFisher
+::: gauss_flows_models.distributions.VonMisesFisher
 
-::: gauss_flows.UniformOnSphere
+::: gauss_flows_models.distributions.UniformOnSphere
 
-::: gauss_flows.expmap_sphere
+::: gauss_flows_maps.sphere.expmap_sphere
 
-::: gauss_flows.logmap_sphere
+::: gauss_flows_maps.sphere.logmap_sphere
 
-::: gauss_flows.tangent_basis
+::: gauss_flows_maps.sphere.tangent_basis

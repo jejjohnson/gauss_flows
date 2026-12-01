@@ -14,12 +14,21 @@ normal by alternating marginal CDF transforms with learned rotations, plus the
 [SurVAE](https://arxiv.org/abs/2007.02731) hierarchy of bijections, surjections, and
 stochastic transforms.
 
+## Packages
+
+gauss_flows is a uv workspace of two packages. Install the one you need:
+
+| Package (import) | What it holds | Install when |
+| --- | --- | --- |
+| [`gauss-flows-maps`](packages/gauss-flows-maps) (`gauss_flows_maps`) | Bijections, surjections and stochastic transforms, conditioning, sphere maps | You need invertible or conditioned maps without the flows (a Core-layer library such as geonnax or argminax does) |
+| [`gauss-flows-models`](packages/gauss-flows-models) (`gauss_flows_models`) | Flows and RBIG, filters, base distributions, training, information theory | You fit or use normalizing flows; it installs `gauss-flows-maps` too |
+
 ## Install
 
-Not yet on PyPI — install from source:
+Not yet on PyPI. Install from source:
 
 ```bash
-pip install git+https://github.com/jejjohnson/gauss_flows
+pip install "gauss-flows-models @ git+https://github.com/jejjohnson/gauss_flows#subdirectory=packages/gauss-flows-models" "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows#subdirectory=packages/gauss-flows-maps"
 ```
 
 For development, see [Contributing](#contributing).
@@ -28,18 +37,19 @@ For development, see [Contributing](#contributing).
 
 | Module | Contents |
 |--------|----------|
-| Bijections — coupling | `AffineCoupling`, `GINCoupling`, `RQSplineCoupling`, `CircularRQSplineCoupling`, `DeepSigmoidCoupling`, `MixtureGaussianCDFCoupling`, `ContinuousAffineCoupling` |
-| Bijections — marginal | `MixtureGaussianCDF`, `MixtureLogisticCDF`, `RQSplineMarginal`, `CircularRationalQuadraticSpline`, `HistogramCDF`, `InverseGaussCDF` |
-| Bijections — linear | `HouseholderRotation`, `OrthogonalRotation`, `FixedRotation`, `LULinearPermute`, `Invertible1x1Conv`, `OrthogonalConvExponential`, `MatrixExponential`, `HaarWavelet` |
-| Bijections — other | `ActNorm`/`BatchNorm`, `PeriodicShift`/`PeriodicWrap`, `Squeeze`, `PlanarFlow`/`SylvesterFlow`, `FFJORD` (continuous) |
-| Surjections & stochastic | `SimpleAbsSurjection`, `SimpleSortSurjection`, `SimpleMaxPoolSurjection2d`, `Augment`/`Slice`, `VAE`, `StochasticPermutation` |
-| Base distributions | `GaussianPCA`, `GaussianMixture`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `VonMisesFisher`, `UniformOnSphere` |
-| Flows & RBIG | `SurVAEFlow`, `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `fit_rbig`, `fit_rbig_coupling` |
-| Training | `fit_gaussianization_flow` |
-| Information theory | `entropy`, `total_correlation`, `mutual_information`, `kl_divergence`, `negentropy` (+ analytical & RBIG-way variants) |
+| `gauss_flows_maps.bijections` — coupling | `AffineCoupling`, `GINCoupling`, `RQSplineCoupling`, `CircularRQSplineCoupling`, `DeepSigmoidCoupling`, `MixtureGaussianCDFCoupling`, `ContinuousAffineCoupling` |
+| `gauss_flows_maps.bijections` — marginal | `MixtureGaussianCDF`, `MixtureLogisticCDF`, `RQSplineMarginal`, `CircularRationalQuadraticSpline`, `HistogramCDF`, `InverseGaussCDF` |
+| `gauss_flows_maps.bijections` — linear | `HouseholderRotation`, `OrthogonalRotation`, `FixedRotation`, `LULinearPermute`, `Invertible1x1Conv`, `OrthogonalConvExponential`, `MatrixExponential`, `HaarWavelet` |
+| `gauss_flows_maps.bijections` — other | `ActNorm`/`BatchNorm`, `PeriodicShift`/`PeriodicWrap`, `Squeeze`, `PlanarFlow`/`SylvesterFlow`, time gates |
+| `gauss_flows_maps.conditioning`, `.sphere` | `Conditioner`, time-and-control packing; sphere exponential and log maps |
+| `gauss_flows_maps.surjections` | `SimpleAbsSurjection`, `SimpleSortSurjection`, `SimpleMaxPoolSurjection2d`, `Augment`/`Slice`, `VAE`, `StochasticPermutation` |
+| `gauss_flows_models.distributions` | `GaussianPCA`, `GaussianMixture`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `VonMisesFisher`, `UniformOnSphere` |
+| `gauss_flows_models.flows` | `SurVAEFlow`, `ClassCondFlow`, `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `FFJORD` (continuous) |
+| `gauss_flows_models.filters` | `normalizing_kalman_filter`, `TransformFilter`, `ConjugateTransformFilter`, `rbig_conjugate_filter` |
+| `gauss_flows_models.inference` | `fit_gaussianization_flow`, `fit_rbig`, `fit_rbig_coupling` |
+| `gauss_flows_models.info_theory` | `entropy`, `total_correlation`, `mutual_information`, `kl_divergence`, `negentropy` (+ analytical & RBIG-way variants) |
 
-The public `gauss_flows.*` surface re-exports every leaf class and function, so the internal
-`_src/` layout is just organisation — import from `gauss_flows` directly.
+Every public name is reached through its module, as in the table; the `_src/` layout inside each package is private.
 
 ## Quick start
 
@@ -47,7 +57,9 @@ Build a Gaussianization flow, fit it to data, then read off a density and an ent
 
 ```python
 import jax.random as jr
-from gauss_flows import gaussianization_flow, fit_gaussianization_flow, entropy
+from gauss_flows_models.flows import gaussianization_flow
+from gauss_flows_models.inference import fit_gaussianization_flow
+from gauss_flows_models.info_theory import entropy
 
 key = jr.key(0)
 
@@ -68,7 +80,11 @@ Transforms act on a **single event** (`x.shape == transform.shape`) and return a
 
 ```python
 import jax, jax.numpy as jnp, jax.random as jr
-from gauss_flows import MixtureGaussianCDF, HouseholderRotation, RQSplineCoupling
+from gauss_flows_maps.bijections import (
+    HouseholderRotation,
+    MixtureGaussianCDF,
+    RQSplineCoupling,
+)
 
 marginal = MixtureGaussianCDF(n_components=8, shape=(10,))   # per-dim Gaussianization
 rotation = HouseholderRotation(n_reflections=10, shape=(10,))  # decorrelating rotation
@@ -82,7 +98,7 @@ ys, log_dets = jax.vmap(marginal.transform_and_log_det)(jnp.ones((32, 10)))  # b
 For a closed-form **warm start** with no gradient training, fit RBIG directly from data:
 
 ```python
-from gauss_flows import fit_rbig
+from gauss_flows_models.inference import fit_rbig
 
 flow = fit_rbig(data, n_layers=8, n_components=8)   # per-block GMM CDFs + rotations
 log_probs = flow.log_prob(data)

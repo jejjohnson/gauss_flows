@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The fast tier in four shards, one runner each (tests/conftest.py, --shard),
+  # The fast tier in four shards, one runner each (conftest.py at the repo root, --shard),
   # so a PR waits for the longest shard and not for the whole suite. Slow and
   # integration tests never run in CI: they exercise training convergence and
   # end-to-end fit→evaluate paths. PRs run Python 3.12; pushes to main run both
