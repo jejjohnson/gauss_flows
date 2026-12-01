@@ -7,13 +7,15 @@ draw, so each subclass only builds its covariance operator Σ.
 from __future__ import annotations
 
 import abc
+import math
 from typing import ClassVar
 
 import gaussx as gx
 import lineax as lx
+import paramax
 from flowjax.distributions import AbstractDistribution
 from jax import Array
-from jaxtyping import PRNGKeyArray
+from jaxtyping import ArrayLike, PRNGKeyArray
 
 
 class AbstractOperatorGaussian(AbstractDistribution):
@@ -65,6 +67,39 @@ class AbstractOperatorGaussian(AbstractDistribution):
     def _log_prob(self, x: Array, condition: Array | None = None) -> Array:
         # log N(x; μ, Σ), solve and log det Σ by the structure of Σ
         return gx.gaussian_log_prob(self.loc, self.covariance_operator(), x)
+
+    def sample(
+        self,
+        key: PRNGKeyArray,
+        sample_shape: tuple[int, ...] = (),
+        condition: ArrayLike | None = None,
+    ) -> Array:
+        """Draw ``sample_shape`` events in one `gaussx.sample_mvn` call.
+
+        FlowJax's `sample` maps `_sample` over one key per event with
+        ``jax.vmap``; one call with ``num_samples`` instead lets gaussx factor Σ
+        once and keeps its structure-or-fallback choices unbatched, so a
+        fallback it guards with ``lax.cond`` is not evaluated for every draw.
+
+        Args:
+            key: JAX random key.
+            sample_shape: Leading shape of the draws. Defaults to ``()``.
+            condition: Unused; the distribution is unconditional.
+
+        Returns:
+            Draws of shape ``(*sample_shape, D)``.
+        """
+        self = paramax.unwrap(self)
+        num_samples = math.prod(sample_shape)
+        # (max(S, 1), D), with S = ∏ sample_shape
+        draws = gx.sample_mvn(
+            self.loc,
+            self.covariance_operator(),
+            key=key,
+            num_samples=max(num_samples, 1),
+        )
+        # (S, D) → (*sample_shape, D)
+        return draws[:num_samples].reshape(*sample_shape, *self.shape)
 
     def _sample(self, key: PRNGKeyArray, condition: Array | None = None) -> Array:
         # x = μ + L z with L Lᵀ = Σ chosen by structure; (1, D) → (D,)

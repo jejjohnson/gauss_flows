@@ -66,6 +66,22 @@ log_prob = flow.log_prob(samples)  # (4,)
 
 ::: gauss_flows_models.distributions.GaussianFieldLike
 
+## Structured Gaussian bases
+
+`StructuredGaussian` is $\mathcal{N}(\gvect{\mu}, \gmat{\Sigma})$ for any lineax or gaussx covariance operator, so a flow over a gridded field or a long series can start from a base that already carries its correlation, and the bijections only learn what a Gaussian cannot express. Like `LowRankGaussian`, it is an `AbstractOperatorGaussian`: `gaussx.sample_mvn` draws $\vect{x} = \gvect{\mu} + \mat{L} \vect{z}$ with $\mat{L} \mat{L}^\top = \gmat{\Sigma}$ chosen by structure, and `gaussx.gaussian_log_prob` chooses the solve and the log-determinant by structure. The operator's array leaves (a Toeplitz column, Kronecker factors, …) are trainable; keeping $\gmat{\Sigma}$ positive definite while they train is the caller's choice of parameterisation.
+
+| Covariance | Typical base | Exact draw | Log-density |
+| --- | --- | --- | --- |
+| `gaussx.Toeplitz` | stationary series on a regular grid | $O(D \log D)$, by FFT | dense, $O(D^3)$ |
+| `gaussx.Kronecker` | separable space × time | per-factor eigendecompositions | structured |
+| `gaussx.KroneckerSum` | separable 2-D field | per-factor eigendecompositions | structured |
+| `gaussx.BlockTriDiag` | Markov chain | $O(B d^3)$; dense inside a flow | $O(B d^3)$ |
+| `gaussx.LowRankUpdate` | `LowRankGaussian` | base's cost + $O(DK)$ | $O(DK^2)$ |
+
+The "dense" entries are gaussx v0.8.4's: it has no structured solve or log-determinant for a Toeplitz operator, and its block-tridiagonal draw falls back to the dense square root of $\gmat{\Sigma}$ in a way that `jax.vmap` evaluates for every draw, which is how a FlowJax `Transformed` samples its base. The class docstring has the details.
+
+::: gauss_flows_models.distributions.StructuredGaussian
+
 ## Manifold (sphere) distributions
 
 Distributions on the unit sphere $\mathbb{S}^{d}\subset\mathbb{R}^{d+1}$ for directional data

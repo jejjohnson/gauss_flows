@@ -9,7 +9,7 @@ Read "3. Base distributions" under "The contracts" in `AGENTS.md` first; this is
 
 ## 1. Make sure it does not exist yet
 
-- Search `docs/api/capabilities.md`: `GaussianMixture`, `LowRankGaussian`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `UniformOnSphere`, `VonMisesFisher`.
+- Search `docs/api/capabilities.md`: `GaussianMixture`, `LowRankGaussian`, `StructuredGaussian` (any gaussx covariance operator), `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `UniformOnSphere`, `VonMisesFisher`.
 - A NumPyro distribution used as a base is `pyrox_flows.NumpyroBase` (gauss_flows does not import numpyro); a plain Gaussian, Laplace or Student-t is already in `flowjax.distributions`.
 
 ## 2. Write it (`packages/gauss-flows-models/src/gauss_flows_models/_src/distributions/<name>.py`)

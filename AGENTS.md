@@ -41,7 +41,7 @@ In each package every implementation lives under the private `src/<package>/_src
 | `flows/kalman.py`, `flows/transform_filter.py`, `flows/conjugate_filter.py` | The filters `TransformFilter`, `ConjugateTransformFilter`, `normalizing_kalman_filter`, `rbig_conjugate_filter` | `filters` |
 | `continuous/` | `FFJORD` | `flows` |
 | `nn/diffeq_nets.py` | Vector fields for continuous flows: `DiffeqMLP`, `DiffeqConcat` | `flows` |
-| `distributions/` | FlowJax `AbstractDistribution` bases: `GaussianMixture`, `LowRankGaussian` (on `AbstractOperatorGaussian`, whose log-density and draws come from gaussx), `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `UniformOnSphere`, `VonMisesFisher`, `GMRFBase` (over a gaussx Gaussian Markov random field, typed by `GaussianFieldLike`) | `distributions` |
+| `distributions/` | FlowJax `AbstractDistribution` bases: `GaussianMixture`, `LowRankGaussian` and `StructuredGaussian` (on `AbstractOperatorGaussian`, whose log-density and draws come from gaussx), `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `UniformOnSphere`, `VonMisesFisher`, `GMRFBase` (over a gaussx Gaussian Markov random field, typed by `GaussianFieldLike`) | `distributions` |
 | `inference/`, `init/` | `fit_gaussianization_flow` and the RBIG warm starts `fit_rbig`, `fit_rbig_coupling` (the NumPyro bridges live in pyrox-flows) | `inference` |
 | `info_theory.py` | The flow-based measures (`entropy`, `total_correlation`, `mutual_information`, `kl_divergence`, `negentropy`), their Gaussian closed forms (`gaussian_*`) and the RBIG-way reductions (`*_reduction`, `information_reduction`) | `info_theory` |
 
