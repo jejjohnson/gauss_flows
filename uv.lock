@@ -495,7 +495,7 @@ jax = [
 
 [[package]]
 name = "gauss-flows-maps"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "packages/gauss-flows-maps" }
 dependencies = [
     { name = "einops" },
