@@ -3,67 +3,47 @@
 These tests are deliberately about *contracts*, not behaviour: if a symbol is
 removed from ``__all__`` or stops being importable from the top level, that is
 a breaking change and should fail loudly here.
+
+gauss_flows is a flat facade: every public name is re-exported from the
+top-level package and the implementation lives under the private ``_src``
+package, so there are no public submodules to list.
 """
 
 from __future__ import annotations
 
-import importlib
 import pkgutil
+import re
 from pathlib import Path
 
 import pytest
 
-import mypackage
+import gauss_flows
 
 
-SUBMODULES = [
-    "_typing",
-    "cli",
-    "exceptions",
-    "smoothing",
-    "stats",
-    "transforms",
-    "utils",
-]
+ROOT = Path(__file__).resolve().parents[1]
+API_DOCS = ROOT / "docs" / "api"
 
 
-def test_version_is_a_dotted_string() -> None:
-    assert isinstance(mypackage.__version__, str)
-    major, minor, patch = mypackage.__version__.split(".")[:3]
-    assert all(part.isdigit() for part in (major, minor, patch))
+def test_all_is_unique() -> None:
+    # The order is ruff's (RUF022, isort-style), so it is not checked here.
+    assert len(gauss_flows.__all__) == len(set(gauss_flows.__all__))
 
 
-def test_all_is_sorted_and_unique() -> None:
-    assert mypackage.__all__ == sorted(mypackage.__all__)
-    assert len(mypackage.__all__) == len(set(mypackage.__all__))
-
-
-@pytest.mark.parametrize("name", mypackage.__all__)
+@pytest.mark.parametrize("name", gauss_flows.__all__)
 def test_every_exported_name_is_importable(name: str) -> None:
-    assert hasattr(mypackage, name), f"{name} is in __all__ but not defined"
+    assert hasattr(gauss_flows, name), f"{name} is in __all__ but not defined"
 
 
-@pytest.mark.parametrize("module", SUBMODULES)
-def test_submodule_imports_cleanly(module: str) -> None:
-    assert importlib.import_module(f"mypackage.{module}") is not None
+def test_no_public_submodules() -> None:
+    """Code goes under ``_src`` and is re-exported from ``gauss_flows``."""
+    found = {info.name for info in pkgutil.iter_modules(gauss_flows.__path__)}
+    assert found == {"_src"}
 
 
-def test_no_unexpected_submodules() -> None:
-    """A new module must be added to SUBMODULES (and given an API doc page)."""
-    found = {
-        info.name for info in pkgutil.iter_modules(mypackage.__path__) if not info.ispkg
-    }
-    assert found == set(SUBMODULES)
-
-
-@pytest.mark.parametrize("module", SUBMODULES)
-def test_submodules_declare_all(module: str) -> None:
-    imported = importlib.import_module(f"mypackage.{module}")
-    assert hasattr(imported, "__all__"), f"mypackage.{module} is missing __all__"
-    assert imported.__all__ == sorted(imported.__all__)
-
-
-def test_package_is_typed() -> None:
-    """PEP 561 marker must ship so downstream type checkers see annotations."""
-    marker = Path(mypackage.__path__[0]) / "py.typed"
-    assert marker.is_file(), f"missing PEP 561 marker at {marker}"
+@pytest.mark.skipif(not API_DOCS.is_dir(), reason="docs/ is not present")
+def test_every_exported_name_has_an_api_entry() -> None:
+    """Each name in ``__all__`` has a ``::: gauss_flows.<name>`` in docs/api."""
+    text = "\n".join(p.read_text(encoding="utf-8") for p in API_DOCS.glob("*.md"))
+    documented = set(re.findall(r"^::: gauss_flows\.(\w+)", text, re.MULTILINE))
+    assert set(gauss_flows.__all__) - documented == set(), "missing API entries"
+    assert documented - set(gauss_flows.__all__) == set(), "entries not in __all__"

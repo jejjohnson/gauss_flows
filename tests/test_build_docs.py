@@ -44,13 +44,16 @@ class TestParseInventory:
     def test_reads_entries(self) -> None:
         data = make_inventory(
             [
-                "gauss_flows.Clip py:class 2 api/transforms/#gauss_flows.transforms.Clip -",
-                "gauss_flows.summarize py:function 2 api/stats/#gauss_flows.stats.summarize"
-                " -",
+                "gauss_flows.Clip py:class 2 api/transforms/"
+                "#gauss_flows.transforms.Clip -",
+                "gauss_flows.summarize py:function 2 api/stats/"
+                "#gauss_flows.stats.summarize -",
             ]
         )
         entries = build_docs.parse_inventory(data)
-        assert entries["gauss_flows.Clip"] == "api/transforms/#gauss_flows.transforms.Clip"
+        assert entries["gauss_flows.Clip"] == (
+            "api/transforms/#gauss_flows.transforms.Clip"
+        )
         assert len(entries) == 2
 
     def test_expands_dollar_abbreviation(self) -> None:
@@ -70,7 +73,7 @@ class TestParseInventory:
         if not real.is_file():
             pytest.skip("run `uv run poe docs-api` first")
         entries = build_docs.parse_inventory(real.read_bytes())
-        assert "gauss_flows.summarize" in entries
+        assert "gauss_flows.entropy" in entries
         assert all("$" not in uri for uri in entries.values())
 
 

@@ -14,7 +14,7 @@ Usage::
 ``tests/test_capabilities.py`` runs the check, so a public API change that
 skips ``uv run poe capabilities`` fails the test suite.
 
-The script needs no editing when the template is adopted: the import package
+The script needs no editing when a module is added: the import package
 is read from ``pyproject.toml`` and the public submodules are discovered. Two
 settings are yours to fill in:
 
@@ -29,7 +29,6 @@ settings are yours to fill in:
 
 from __future__ import annotations
 
-import argparse
 import importlib
 import importlib.metadata
 import inspect
@@ -41,6 +40,9 @@ import types
 import typing
 from collections import defaultdict
 from pathlib import Path
+
+import cyclopts
+from loguru import logger
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,9 +66,43 @@ PACKAGE = _package_name()
 
 # Libraries the package builds on, as {distribution: [public modules]}, with a
 # one-paragraph blurb each, e.g. {"numpy": ["numpy"]}.
-# template-example: empty because the example package is dependency-free.
-UPSTREAM: dict[str, list[str]] = {}
-UPSTREAM_BLURB: dict[str, str] = {}
+# The libraries gauss_flows builds on, at the modules it imports from. jax itself
+# is left out: its namespaces are too large to list and everyone knows them.
+UPSTREAM: dict[str, list[str]] = {
+    "flowjax": [
+        "flowjax.bijections",
+        "flowjax.distributions",
+        "flowjax.flows",
+        "flowjax.train",
+    ],
+    "equinox": ["equinox"],
+    "paramax": ["paramax"],
+    "functax": ["functax.interp", "functax.geometry"],
+    "optimistix": ["optimistix"],
+    "diffrax": ["diffrax"],
+    "matfree": ["matfree.stochtrace"],
+    "numpyro": ["numpyro", "numpyro.infer"],
+}
+UPSTREAM_BLURB: dict[str, str] = {
+    "flowjax": (
+        "the bijection and distribution base classes every gauss_flows layer "
+        "subclasses, the stock bijections (Affine, Chain, Coupling, "
+        "RationalQuadraticSpline, ...), the flow factories and the training loops"
+    ),
+    "equinox": "modules as pytrees, filtered transformations and static fields",
+    "paramax": "parameterizations and constraints (Parameterize, NonTrainable, unwrap)",
+    "functax": "1-D interpolants and axes, used by HistogramCDF",
+    "optimistix": (
+        "root finders and minimisers; bisection inverts the mixture-CDF and "
+        "deep-sigmoid couplings"
+    ),
+    "diffrax": "ODE solvers, used by FFJORD",
+    "matfree": "matrix-free stochastic trace estimators, used by FFJORD's divergence",
+    "numpyro": (
+        "the probabilistic-programming primitives and inference behind FlowDist "
+        "and FlowGuide"
+    ),
+}
 
 # Names two homes may bind to different objects, and why, e.g.
 # {"Mean": "stats.Mean is the statistic, aggregation.Mean the reducer"}.
@@ -76,6 +112,7 @@ _AUTOREF = re.compile(r"\[([^\]]+)\]\[[^\]]*\]")
 # A full stop that ends a sentence (not "e.g." / "i.e." / "etc.").
 _SENTENCE_END = re.compile(r"(?<!e\.g)(?<!i\.e)(?<!etc)\.\s+(?=[A-Z])")
 UPSTREAM_MARKER = "<!-- upstream -->"
+_ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
 
 
 def _first_line(text: str) -> str:
@@ -118,7 +155,8 @@ def _summary(obj: object, *, home: str) -> str:
         # A `type` statement's docstring is not attached to the alias.
         return f"Alias of `{obj.__value__!r}`.".replace("|", "\\|")
     if not callable(obj):
-        value = repr(obj)
+        # A default repr carries the object's address, which changes every run.
+        value = _ADDRESS.sub("", repr(obj))
         return f"`{value if len(value) <= 60 else value[:57] + '...'}`".replace(
             "|", "\\|"
         )
@@ -286,30 +324,41 @@ def stale(current: str, text: str) -> bool:
     return current.partition(UPSTREAM_MARKER)[0] != text.partition(UPSTREAM_MARKER)[0]
 
 
-def main() -> int:
-    """Rewrite the index, or with ``--check`` fail if it is stale."""
-    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="fail if stale")
-    args = parser.parse_args()
+app = cyclopts.App(help=(__doc__ or "").splitlines()[0], result_action="return_value")
+
+
+@app.default
+def main(*, check: bool = False) -> int:
+    """Rewrite the index, or with ``--check`` fail if it is stale.
+
+    Args:
+        check: Compare the index with what would be written instead of
+            rewriting it.
+
+    Returns:
+        ``0`` when the index is current (or rewritten) and no name clashes,
+        ``1`` otherwise.
+    """
     text = render()
     status = 0
     _, clashes = collect()
     if clashes:
-        print("Names bound to different objects in two homes:")
-        print("\n".join(f"  {c}" for c in clashes))
-        print("Rename one, or add it to ALLOWED_SHARED_NAMES with a reason.")
+        logger.error("Names bound to different objects in two homes:")
+        for clash in clashes:
+            logger.error("  {}", clash)
+        logger.error("Rename one, or add it to ALLOWED_SHARED_NAMES with a reason.")
         status = 1
-    if args.check:
+    if check:
         current = INDEX.read_text(encoding="utf-8") if INDEX.exists() else ""
         if stale(current, text):
             rel = INDEX.relative_to(ROOT)
-            print(f"{rel} is stale; run `uv run poe capabilities`")
+            logger.error("{} is stale; run `uv run poe capabilities`", rel)
             status = 1
     else:
         INDEX.write_text(text, encoding="utf-8")
-        print(f"wrote {INDEX.relative_to(ROOT)}")
+        logger.success("wrote {}", INDEX.relative_to(ROOT))
     return status
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(app())
