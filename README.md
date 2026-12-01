@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 **Gaussianization flows in JAX** — density estimation, normalizing flows, and
-information-theoretic measures, built on [FlowJax](https://github.com/danielward27/flowjax)
+information-theoretic measures, built on [FlowJax](https://github.com/danielward27/flowjax).
 `gauss_flows` implements
 Rotation-Based Iterative Gaussianization (RBIG) and related flows that map data to a standard
 normal by alternating marginal CDF transforms with learned rotations, plus the
