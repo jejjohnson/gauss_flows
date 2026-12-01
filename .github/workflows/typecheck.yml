@@ -3,8 +3,8 @@ name: Type Check
 on:
   push:
     branches: [main]
+  # Every PR, stacked ones included (as in ci.yml).
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -20,4 +20,4 @@ jobs:
       - name: Install typecheck dependencies
         run: uv sync --group typecheck
       - name: Run ty check
-        run: uv run --group typecheck ty check src/gauss_flows
+        run: uv run --group typecheck ty check src/gauss_flows scripts
