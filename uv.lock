@@ -499,6 +499,7 @@ version = "0.2.0"
 source = { editable = "packages/gauss-flows-maps" }
 dependencies = [
     { name = "einops" },
+    { name = "einx" },
     { name = "equinox" },
     { name = "flowjax" },
     { name = "functax", extra = ["jax"] },
@@ -513,6 +514,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "einops", specifier = ">=0.8.2" },
+    { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.10" },
     { name = "flowjax", specifier = ">=0.9" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.6" },

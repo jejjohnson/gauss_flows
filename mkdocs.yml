@@ -73,6 +73,7 @@ nav:
   - Overview: index.md
   - Capability index: capabilities.md
   - Bijections: bijections.md
+  - Conditioners: conditioning.md
   - Surjections & Stochastic: surjections.md
   - Monotone inverses: monotone.md
   - Base Distributions: distributions.md
