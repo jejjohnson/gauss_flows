@@ -109,7 +109,7 @@ class _DeepSigmoidTransformer(AbstractBijection):
             # fn(x) = f(x) - y_target; root where f(x) == y_target.
             return self._forward(x)[0] - args_y
 
-        solver = optx.Bisection(rtol=1e-6, atol=1e-6, expand_if_necessary=True)
+        solver = optx.Bisection(rtol=1e-6, atol=1e-6, expand_if_necessary=True)  # ty: ignore[missing-argument]
         sol = optx.root_find(
             fn,
             solver,

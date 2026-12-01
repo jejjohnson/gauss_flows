@@ -620,4 +620,7 @@ def test_filter_jits(latent_states):
         INIT_MEAN,
         INIT_COV,
     )
-    assert jnp.allclose(state.filtered_means, reference.filtered_means, rtol=1e-5)
+    # jit fuses the float32 arithmetic differently: about 2 ulps of the largest mean
+    assert jnp.allclose(
+        state.filtered_means, reference.filtered_means, rtol=1e-5, atol=1e-6
+    )

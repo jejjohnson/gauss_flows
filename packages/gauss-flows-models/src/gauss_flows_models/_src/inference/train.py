@@ -1,4 +1,15 @@
-"""Training utilities for Gaussianization flows."""
+"""Training utilities for Gaussianization flows.
+
+`fit_gaussianization_flow` stays a thin wrapper over
+`flowjax.train.fit_to_data` rather than moving to pipekit-train (audited in
+gauss_flows#176). pipekit-train runs a training as a pipekit operator: the
+flow would have to be wrapped as an operator and its data as a hashed
+dataset, and its Equinox backend brings optax, Grain and Orbax, while one
+flow fitted by maximum likelihood with early stopping on a validation split
+is exactly what `fit_to_data` already does, with no dependency beyond
+flowjax. A pipeline that wants a flow's training recorded and swept can run
+pipekit-train over the flow from outside gauss_flows.
+"""
 
 from __future__ import annotations
 

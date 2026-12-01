@@ -4,7 +4,7 @@
 
 Every public name in `gauss_flows_maps` and `gauss_flows_models` (96 of them), each listed once at
 its public home and grouped by the module that defines it, with the
-first sentence of its docstring; then the public API of flowjax, equinox, paramax, functax, optimistix, diffrax, matfree. Search this page before
+first sentence of its docstring; then the public API of flowjax, equinox, paramax, functax, optimistix, diffrax. Search this page before
 writing a helper: if what you need is here, compose it; if it is almost
 here, extend it where it lives. Regenerate with `uv run poe capabilities`
 after changing a public API (`tests/test_capabilities.py` checks it is
@@ -436,7 +436,7 @@ current).
 
 <!-- upstream -->
 
-Listed at flowjax 19.1.0, equinox 0.13.6, paramax 0.0.5, functax 0.0.6, optimistix 0.1.0, diffrax 0.7.2, matfree 0.6.1.
+Listed at flowjax 19.1.0, equinox 0.13.8, paramax 0.0.5, functax 0.0.6, optimistix 0.1.0, diffrax 0.7.2.
 
 ## Upstream: `flowjax`
 
@@ -492,7 +492,7 @@ the bijection and distribution base classes every gauss_flows layer subclasses, 
 | `AbstractVar` | class | Re-exported from `equinox`. |
 | `Affine` | class | Elementwise affine transformation :math:`y = a \cdot x + b`. |
 | `Array` | class | Re-exported from `jax`. |
-| `ArrayLike` | function | Re-exported from `typing`. |
+| `ArrayLike` | constant | Re-exported from `types`. |
 | `Beta` | class | Beta distribution. |
 | `Callable` | class | Re-exported from `collections`. |
 | `Cauchy` | class | Cauchy distribution. |
@@ -882,7 +882,7 @@ ODE solvers, used by FFJORD
 | `ConstantStepSize` | class | Use a constant step size, equal to the `dt0` argument of `diffrax.diffeqsolve`. |
 | `ControlTerm` | class | A term representing the general case of $f(t, y(t), args) \mathrm{d}x(t)$, in which the vector field ($f$) - control ($\mathrm{d}x$) interaction is a matrix-... |
 | `CubicInterpolation` | class | Piecewise cubic spline interpolation over the interval $[t_0, t_1]$. |
-| `DenseInterpolation` | class | DenseInterpolation(ts: jaxtyping.Real[Array, 'times'], ts_size: Union[jaxtyping.Int[Array, ''], jaxtyping.Int[ndarray, ''], numpy.number, int, jaxtyping.Int[... |
+| `DenseInterpolation` | class | DenseInterpolation(ts: jaxtyping.Real[Array, 'times'], ts_size: Union[jaxtyping.Int[Array, ''], jaxtyping.Int[ndarray, ''], numpy.number, int], infos: dict[s... |
 | `DirectAdjoint` | class | A variant of `diffrax.RecursiveCheckpointAdjoint` that is also able to support forward-mode autodifferentiation, whilst being less computationally efficient.... |
 | `DiscreteTerminatingEvent` | class | DiscreteTerminatingEvent(cond_fn: collections.abc.Callable[..., typing.Union[jaxtyping.Bool[Array, ''], jaxtyping.Bool[ndarray, ''], numpy.bool, numpy.number... |
 | `Dopri5` | class | Dormand-Prince's 5/4 method. |
@@ -891,7 +891,7 @@ ODE solvers, used by FFJORD
 | `EulerHeun` | class | Euler-Heun method. |
 | `Event` | class | Can be used to terminate the solve early if a condition, or one of multiple conditions, is triggered. |
 | `ForwardMode` | class | Enables support for forward-mode automatic differentiation (like `jax.jvp` or `jax.jacfwd`) through `diffrax.diffeqsolve`. (As such this shouldn't really be... |
-| `FourthOrderPolynomialInterpolation` | class | FourthOrderPolynomialInterpolation(*, t0: Union[jaxtyping.Real[Array, ''], jaxtyping.Real[ndarray, ''], numpy.number, int, float, jaxtyping.Real[TypedNdArray... |
+| `FourthOrderPolynomialInterpolation` | class | FourthOrderPolynomialInterpolation(*, t0: Union[jaxtyping.Real[Array, ''], jaxtyping.Real[ndarray, ''], numpy.number, int, float], t1: Union[jaxtyping.Real[A... |
 | `GeneralShARK` | class | ShARK method for Stratonovich SDEs. |
 | `HalfSolver` | class | Wraps another solver, trading cost in order to provide error estimates. (That is, it means the solver can be used with an adaptive step size controller, rega... |
 | `Heun` | class | Heun's method. |
@@ -906,7 +906,7 @@ ODE solvers, used by FFJORD
 | `Kvaerno5` | class | Kvaerno's 5/4 method. |
 | `LeapfrogMidpoint` | class | Leapfrog/midpoint method. |
 | `LinearInterpolation` | class | Linearly interpolates some data `ys` over the interval $[t_0, t_1]$ with knots at `ts`. |
-| `LocalLinearInterpolation` | class | LocalLinearInterpolation(t0: Union[jaxtyping.Real[Array, ''], jaxtyping.Real[ndarray, ''], numpy.number, int, float, jaxtyping.Real[TypedNdArray, '']], t1: U... |
+| `LocalLinearInterpolation` | class | LocalLinearInterpolation(t0: Union[jaxtyping.Real[Array, ''], jaxtyping.Real[ndarray, ''], numpy.number, int, float], t1: Union[jaxtyping.Real[Array, ''], ja... |
 | `Midpoint` | class | Midpoint method. |
 | `MultiButcherTableau` | class | Wraps multiple `diffrax.ButcherTableau`s together. |
 | `MultiTerm` | class | Accumulates multiple terms into a single term. |
@@ -936,7 +936,7 @@ ODE solvers, used by FFJORD
 | `StratonovichMilstein` | class | Milstein's method; Stratonovich version. |
 | `SubSaveAt` | class | Used for finer-grained control over what is saved. |
 | `TextProgressMeter` | class | A text progress meter, printing out e.g.: ``` 0.00% 2.00% 5.30% ... 100.00% ``` |
-| `ThirdOrderHermitePolynomialInterpolation` | class | ThirdOrderHermitePolynomialInterpolation(*, t0: Union[jaxtyping.Real[Array, ''], jaxtyping.Real[ndarray, ''], numpy.number, int, float, jaxtyping.Real[TypedN... |
+| `ThirdOrderHermitePolynomialInterpolation` | class | ThirdOrderHermitePolynomialInterpolation(*, t0: Union[jaxtyping.Real[Array, ''], jaxtyping.Real[ndarray, ''], numpy.number, int, float], t1: Union[jaxtyping.... |
 | `TqdmProgressMeter` | class | Uses tqdm to display a progress bar for the solve. |
 | `Tsit5` | class | Tsitouras' 5/4 method. |
 | `UnderdampedLangevinDiffusionTerm` | class | Represents the diffusion term in the Underdamped Langevin Diffusion (ULD). |
@@ -957,29 +957,3 @@ ODE solvers, used by FFJORD
 | `rectilinear_interpolation` | function | Rectilinearly interpolates the input. |
 | `steady_state_event` | function | Create a condition function that terminates the solve once a steady state is achieved. |
 | `with_stepsize_controller_tols` | function | Wraps a root finding class to indicate that it should use the same tolerances as were provided to an adaptive stepsize controller. |
-
-## Upstream: `matfree`
-
-matrix-free stochastic trace estimators, used by FFJORD's divergence
-
-### `matfree.stochtrace`
-
-| Name | Kind | What it does |
-|---|---|---|
-| `Array` | class | Re-exported from `jax`. |
-| `Callable` | class | Re-exported from `collections`. |
-| `estimator_leave_one_out` | function | Construct a leave-one-out stochastic estimator. |
-| `estimator_leave_one_out_mean_and_sem` | function | Construct a LOO estimator that returns mean and standard error. |
-| `estimator_monte_carlo` | function | Construct a stochastic trace-/diagonal-estimator. |
-| `estimator_monte_carlo_mean_and_sem` | function | Construct a stochastic estimator that returns mean and standard error. |
-| `leave_one_out_xnystrace` | function | Construct an integrand for estimating the trace of a positive semi-definite operator using the XNysTrace algorithm (Epperly et al. 2024). |
-| `leave_one_out_xtrace` | function | Construct an integrand for estimating the trace using the XTrace algorithm (Epperly et al. 2024). |
-| `monte_carlo_diagonal` | function | Construct the integrand for estimating the diagonal. |
-| `monte_carlo_frobeniusnorm_squared` | function | Construct the integrand for estimating the squared Frobenius norm. |
-| `monte_carlo_trace` | function | Construct the integrand for estimating the trace. |
-| `monte_carlo_trace_and_diagonal` | function | Construct the integrand for estimating the trace and diagonal jointly. |
-| `nystrom_eigh` | function | Construct a Nystrom approximation of an operator using a Hermitian eigendecomposition. |
-| `nystrom_shifted_cholesky` | function | Construct a Nystrom approximation of a shifted operator using a Cholesky decomposition. |
-| `sampler_normal` | function | Construct a function that samples from a standard-normal distribution. |
-| `sampler_signs` | function | Construct a function that samples signs uniformly. |
-| `sampler_sphere` | function | Construct a function that samples from a unit sphere scaled to have identity covariance. |

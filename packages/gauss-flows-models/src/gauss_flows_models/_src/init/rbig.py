@@ -23,6 +23,9 @@ from __future__ import annotations
 import equinox as eqx
 import jax
 import jax.numpy as jnp
+import jax.random as jr
+import jax.scipy.special as jsp_special
+import jax.scipy.stats as jstats
 import numpy as np
 from flowjax.bijections import Chain, Flip, Invert
 from flowjax.distributions import Normal, Transformed
@@ -33,7 +36,6 @@ from gauss_flows_maps._src.transforms.bijections.coupling.mixture_cdf import (
 from gauss_flows_maps.bijections import FixedRotation, MixtureGaussianCDF
 from jaxtyping import ArrayLike, PRNGKeyArray
 from paramax.utils import inv_softplus
-from sklearn.mixture import GaussianMixture
 
 
 def _dim_seed(block_idx: int, dim_idx: int, random_state: int) -> int:
@@ -41,22 +43,110 @@ def _dim_seed(block_idx: int, dim_idx: int, random_state: int) -> int:
     return int(random_state) + int(block_idx) * 1000 + int(dim_idx)
 
 
+# EM settings of the per-dimension mixture fits, those of scikit-learn's
+# GaussianMixture, which these fits replaced (gauss_flows#176).
+_REG_COVAR = 1e-6
+_EM_TOL = 1e-3
+_EM_MAX_ITER = 100
+_KMEANS_ITER = 20
+
+
+def _kmeans_plus_plus(x: jax.Array, n_components: int, key: jax.Array) -> jax.Array:
+    """k-means++ seeds: each new centre drawn with probability ∝ D(x)².
+
+    Args:
+        x: One column of data, shape ``(n,)``.
+        n_components: Number of centres K.
+        key: PRNG key for the draws.
+
+    Returns:
+        The K initial centres, shape ``(K,)``.
+    """
+    keys = jr.split(key, n_components)
+    centres = [x[jr.randint(keys[0], (), 0, x.shape[0])]]
+    for draw_key in keys[1:]:
+        # D(xₙ)² = minₖ (xₙ - cₖ)², the squared distance to the nearest centre
+        nearest_sq = jnp.min((x[:, None] - jnp.stack(centres)[None, :]) ** 2, axis=1)
+        total = jnp.sum(nearest_sq)
+        # a constant column has D² ≡ 0: fall back to a uniform draw
+        probs = jnp.where(total > 0, nearest_sq / total, 1.0 / x.shape[0])
+        centres.append(x[jr.choice(draw_key, x.shape[0], p=probs)])
+    return jnp.stack(centres)
+
+
 def _fit_gmm_per_dim(
     col: np.ndarray, n_components: int, random_state: int
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Fit a 1-D diagonal GMM. Returns ``(weights, means, scales)``."""
-    col = np.asarray(col, dtype=np.float64).reshape(-1, 1)
-    gmm = GaussianMixture(
-        n_components=int(n_components),
-        covariance_type="diag",
-        random_state=int(random_state),
-        reg_covar=1e-6,
-    ).fit(col)
-    weights = gmm.weights_.astype(np.float64)
-    means = gmm.means_.reshape(-1).astype(np.float64)
-    variances = gmm.covariances_.reshape(-1).astype(np.float64)
-    scales = np.sqrt(np.maximum(variances, 1e-12))
-    return weights, means, scales
+    """Fit a 1-D Gaussian mixture by EM. Returns ``(weights, means, scales)``.
+
+    The fit follows scikit-learn's ``GaussianMixture(covariance_type="diag",
+    reg_covar=1e-6)``: k-means++ seeds (drawn from ``random_state``) refined by
+    Lloyd's k-means give hard responsibilities, then EM runs until the mean
+    log-likelihood ℓ = (1/n) ∑ₙ log ∑ₖ πₖ 𝒩(xₙ | μₖ, σₖ²) changes by less than
+    10⁻³, or for at most 100 iterations.
+
+    Args:
+        col: One column of data, shape ``(n,)``.
+        n_components: Number of mixture components K.
+        random_state: Seed of the k-means++ draws.
+
+    Returns:
+        ``(weights, means, scales)``, each of shape ``(K,)``, as float64.
+    """
+    x = jnp.asarray(col, dtype=jnp.float32).reshape(-1)
+    n = x.shape[0]
+
+    # --- k-means initialisation ---
+    def lloyd_step(_, centres):
+        # zₙ = argminₖ |xₙ - cₖ|, then cₖ = mean of the points assigned to k
+        labels = jnp.argmin(jnp.abs(x[:, None] - centres[None, :]), axis=1)
+        assigned = jax.nn.one_hot(labels, n_components, dtype=x.dtype)
+        counts = jnp.sum(assigned, axis=0)
+        sums = jnp.sum(assigned * x[:, None], axis=0)
+        # an empty cluster keeps its centre
+        return jnp.where(counts > 0, sums / jnp.maximum(counts, 1.0), centres)
+
+    centres = _kmeans_plus_plus(x, n_components, jr.key(random_state))
+    centres = jax.lax.fori_loop(0, _KMEANS_ITER, lloyd_step, centres)
+    labels = jnp.argmin(jnp.abs(x[:, None] - centres[None, :]), axis=1)
+    hard_resp = jax.nn.one_hot(labels, n_components, dtype=x.dtype)
+
+    # --- EM ---
+    def m_step(resp):
+        # Nₖ = ∑ₙ rₙₖ, πₖ = Nₖ / n, μₖ = ∑ₙ rₙₖ xₙ / Nₖ,
+        # σₖ² = ∑ₙ rₙₖ (xₙ - μₖ)² / Nₖ + ε
+        counts = jnp.sum(resp, axis=0) + 10 * jnp.finfo(x.dtype).eps
+        means = jnp.sum(resp * x[:, None], axis=0) / counts
+        variances = jnp.sum(resp * (x[:, None] - means) ** 2, axis=0) / counts
+        return counts / n, means, variances + _REG_COVAR
+
+    def e_step(params):
+        weights, means, variances = params
+        # log πₖ + log N(xₙ | μₖ, σₖ²), shape (n, K)
+        log_joint = jnp.log(weights) + jstats.norm.logpdf(
+            x[:, None], means, jnp.sqrt(variances)
+        )
+        log_marginal = jsp_special.logsumexp(log_joint, axis=1, keepdims=True)
+        # rₙₖ = πₖ N(xₙ | μₖ, σₖ²) / ∑ⱼ πⱼ N(xₙ | μⱼ, σⱼ²), and l
+        return jnp.exp(log_joint - log_marginal), jnp.mean(log_marginal)
+
+    def not_converged(state):
+        _, log_lik, previous, iteration = state
+        return (iteration < _EM_MAX_ITER) & (jnp.abs(log_lik - previous) >= _EM_TOL)
+
+    def em_step(state):
+        params, log_lik, _, iteration = state
+        resp, new_log_lik = e_step(params)
+        return m_step(resp), new_log_lik, log_lik, iteration + 1
+
+    start = (m_step(hard_resp), jnp.asarray(-jnp.inf), jnp.asarray(jnp.inf), 0)
+    (weights, means, variances), *_ = jax.lax.while_loop(not_converged, em_step, start)
+    scales = np.sqrt(np.maximum(np.asarray(variances, dtype=np.float64), 1e-12))
+    return (
+        np.asarray(weights, dtype=np.float64),
+        np.asarray(means, dtype=np.float64),
+        scales,
+    )
 
 
 def _fit_marginal(
@@ -67,7 +157,7 @@ def _fit_marginal(
 ) -> MixtureGaussianCDF:
     """Build a `MixtureGaussianCDF` with per-dim GMM-fitted params.
 
-    Translates sklearn's ``(weights, means, scales)`` into the
+    Translates the EM fit's ``(weights, means, scales)`` into the
     `MixtureGaussianCDF` convention, where the stored
     ``log_weights``, ``means``, ``log_scales`` are used as
     ``softmax(log_weights)`` and ``softplus(log_scales) + 5e-3`` at
@@ -118,8 +208,8 @@ def fit_rbig(
 
     Greedily walks ``n_layers`` blocks of ``[FixedRotation (PCA),
     MixtureGaussianCDF (GMM per-dim)]``, fitting each block directly from
-    the current data state — a per-dimension sklearn ``GaussianMixture``
-    EM fit, no gradient training — and propagating the data forward
+    the current data state — a per-dimension Gaussian-mixture EM fit in
+    JAX, no gradient training — and propagating the data forward
     before the next block. The result is a warm start: a
     `flowjax.distributions.Transformed` whose ``log_prob`` is
     already a reasonable density estimator and can be refined further by
@@ -131,7 +221,8 @@ def fit_rbig(
         n_layers: Number of ``(rotation, marginal)`` blocks. Defaults to 10.
         n_components: Mixture components ``K`` per marginal layer. Defaults
             to 8.
-        random_state: Base seed for per-dim GMM EM fits. Each fit uses
+        random_state: Base seed for the k-means++ draws of the per-dim GMM
+            EM fits. Each fit uses
             ``random_state + block_idx * 1000 + dim_idx``. Defaults to 0.
 
     Returns:
@@ -233,9 +324,6 @@ def _push_forward_b_half_diag(
         ``y_new`` with the ``b_idx`` columns replaced by the Gaussianized
         values and the rest unchanged.
     """
-    import jax.scipy.special as jsp_special
-    import jax.scipy.stats as jstats
-
     y_b = jnp.asarray(y[:, b_idx])  # (n, d_b)
     weights_j = jnp.asarray(weights)  # (d_b, K)
     means_j = jnp.asarray(means)
@@ -353,8 +441,8 @@ def fit_rbig_coupling(
 
     Each block is ``[FixedRotation (PCA), MixtureGaussianCDFCoupling]``.
     The coupling's conditioner is initialised in closed form — no gradient
-    training — with a zero kernel and a bias set from per-b-dim sklearn
-    ``GaussianMixture`` fits (via `_init_coupling_from_fits`), so
+    training — with a zero kernel and a bias set from per-b-dim Gaussian-mixture
+    EM fits (via `_init_coupling_from_fits`), so
     the layer starts as a constant-in-``x_a`` mixture-CDF transform on the
     ``x_b`` half — numerically equivalent to a diagonal marginal fit on
     the ``x_b`` dims. Gradient training (see
@@ -449,7 +537,7 @@ def fit_rbig_coupling(
             )
             bijections.append(bij)
 
-            flip = Flip(shape=(n_dims,))
+            flip = Flip(shape=(n_dims,))  # ty: ignore[missing-argument]
             bijections.append(flip)
             y = _push_forward(flip, y)
             current_perm = current_perm[::-1].copy()

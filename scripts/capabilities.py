@@ -71,7 +71,8 @@ PACKAGES = [
 # Libraries the package builds on, as {distribution: [public modules]}, with a
 # one-paragraph blurb each, e.g. {"numpy": ["numpy"]}.
 # The libraries gauss_flows builds on, at the modules it imports from. jax itself
-# is left out: its namespaces are too large to list and everyone knows them.
+# is left out: its namespaces are too large to list and everyone knows them, and so
+# is gaussx, whose flat namespace (FFJORD uses only gaussx.trace) is as large.
 UPSTREAM: dict[str, list[str]] = {
     "flowjax": [
         "flowjax.bijections",
@@ -84,7 +85,6 @@ UPSTREAM: dict[str, list[str]] = {
     "functax": ["functax.interp", "functax.geometry"],
     "optimistix": ["optimistix"],
     "diffrax": ["diffrax"],
-    "matfree": ["matfree.stochtrace"],
 }
 UPSTREAM_BLURB: dict[str, str] = {
     "flowjax": (
@@ -100,7 +100,6 @@ UPSTREAM_BLURB: dict[str, str] = {
         "deep-sigmoid couplings"
     ),
     "diffrax": "ODE solvers, used by FFJORD",
-    "matfree": "matrix-free stochastic trace estimators, used by FFJORD's divergence",
 }
 
 # Names two homes may bind to different objects, and why, e.g.

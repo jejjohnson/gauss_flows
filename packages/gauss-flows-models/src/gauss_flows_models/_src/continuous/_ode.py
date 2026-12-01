@@ -1,4 +1,17 @@
-"""ODE helpers for continuous-time bijections."""
+"""ODE helpers for continuous-time bijections: FFJORD's adaptive diffrax solve.
+
+The solve stays here rather than in integrix (audited in gauss_flows#176).
+integrix's adjoint specs do not fit one adaptive solve:
+`integrix.adjoint.to_diffrax_adjoint` refuses `Truncated` (truncation belongs
+to an outer rollout) and does not resolve `Checkpointed`, which integrix maps
+to ``diffrax.RecursiveCheckpointAdjoint(checkpoints=⌈N / k⌉)`` only inside
+`integrix.march.run`, where the step count N is known; FFJORD's
+``PIDController`` solve has no N. `integrix.march.run` takes constant steps
+only, and `integrix.march.DiffraxForwardModel` passes no ``args``, so neither
+carries FFJORD's packed condition. What does fit, passing a diffrax adjoint
+through, needs no integrix. integrix v0.0.13 also pins gaussx v0.6.12, which
+conflicts with the gaussx v0.8.4 that FFJORD's divergence uses.
+"""
 
 from __future__ import annotations
 

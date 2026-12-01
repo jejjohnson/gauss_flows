@@ -55,7 +55,7 @@ def _require_gaussx():
     try:
         # gaussx is deliberately not a declared dependency (see the
         # ImportError below), so it is absent from the typecheck environment.
-        import gaussx  # ty: ignore[unresolved-import]
+        import gaussx
     # Catching Exception, not ImportError: gaussx can be *present* yet fail
     # partway through its own import when its pins are unmet (seen in
     # practice as an AttributeError from a matfree version mismatch).

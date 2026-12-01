@@ -6,14 +6,15 @@ from collections.abc import Callable
 from typing import Literal
 
 import equinox as eqx
+import gaussx
 import jax.numpy as jnp
 import jax.random as jr
+import lineax as lx
 from flowjax.bijections import AbstractBijection
 from gauss_flows_maps.conditioning import time_control_cond_shape
 from jax import Array
 from jaxtyping import ArrayLike, PRNGKeyArray
 
-from gauss_flows_models._src._divergence import exact_divergence, hutchinson_divergence
 from gauss_flows_models._src.continuous._ode import (
     solve_augmented_dynamics,
 )
@@ -32,6 +33,11 @@ _ADJOINT_NAMES: tuple[_AdjointName, ...] = (
     "backsolve",
     "direct",
 )
+# FFJORD's probe names, mapped onto gaussx's sampler names.
+_GAUSSX_SAMPLERS: dict[_ProbeDistribution, Literal["signs", "normal"]] = {
+    "rademacher": "signs",
+    "normal": "normal",
+}
 
 
 class FFJORD(AbstractBijection):
@@ -42,10 +48,12 @@ class FFJORD(AbstractBijection):
     ``dx/dt = f(t, x, condition)``
     ``dlog|det J|/dt = tr(∂f/∂x)``
 
-    over a time span ``[t0, t1]`` using ``diffrax``. The trace term is computed
-    either exactly with ``jax.jacfwd`` (cost ``O(dim)`` per ODE step — use for
-    small ``dim`` or validation) or stochastically with Hutchinson's identity
-    via `matfree` (cost ``O(n_hutchinson_samples)`` per step).
+    over a time span ``[t0, t1]`` using ``diffrax``. The trace term is
+    `gaussx.trace` of the Jacobian operator ∂f/∂x, applied by forward-mode
+    JVPs: either exact, by materialising the Jacobian (cost ``O(dim)`` JVPs per
+    ODE step — use for small ``dim`` or validation), or stochastic, with
+    Hutchinson's estimator tr(A) ≈ (1/N) ∑ᵢ zᵢᵀ A zᵢ (cost
+    ``O(n_hutchinson_samples)`` JVPs per step).
 
     Hutchinson probes are **fixed per FFJORD instance**: the ``trace_key`` is
     stored once at construction and reused across every call to
@@ -258,16 +266,23 @@ class FFJORD(AbstractBijection):
         x: Array,
         condition: Array | None,
     ) -> Array:
+        # J = ∂f/∂x at (t, x), as a matrix-free operator applied by JVPs. gaussx owns
+        # both modes: functax.diffops.divergence gives the same exact value and
+        # gradients but has no stochastic estimator.
+        jacobian = lx.JacobianLinearOperator(
+            lambda x_, _: self.vector_field(ode_time, x_, condition), x, jac="fwd"
+        )
         if self.divergence_mode == "exact":
-            return exact_divergence(self.vector_field, ode_time, x, condition)
-        return hutchinson_divergence(
-            self.vector_field,
-            ode_time,
-            x,
-            condition,
+            # tr(J), from the materialised (dim, dim) Jacobian
+            return gaussx.trace(jacobian)
+        # tr(J) ≈ (1/N) ∑ᵢ zᵢᵀ J zᵢ, with the fixed probes of trace_key
+        return gaussx.trace(
+            jacobian,
+            stochastic=True,
+            num_probes=self.n_hutchinson_samples,
             key=self.trace_key,
-            n_samples=self.n_hutchinson_samples,
-            distribution=self.probe_distribution,
+            sampler=_GAUSSX_SAMPLERS[self.probe_distribution],
+            algorithm="hutchinson",
         )
 
 

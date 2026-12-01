@@ -18,7 +18,7 @@ gauss_flows is a uv workspace of two packages, cut along the stack's layers so t
 | `gauss-flows-maps` (`gauss_flows_maps`) | Core, tier 1 | `bijections`, `surjections`, `conditioning`, `sphere` |
 | `gauss-flows-models` (`gauss_flows_models`) | GeoML, tier 0 | `flows`, `filters`, `distributions`, `inference`, `info_theory` |
 
-`gauss-flows-maps` imports only functax among the stack's libraries; `gauss-flows-models` adds diffrax, matfree and scikit-learn and imports `gauss-flows-maps`, never the reverse. Every public name is reached through its module (`from gauss_flows_maps.bijections import AffineCoupling`); the implementation sits under each package's private `_src/`, which follows the SurVAE taxonomy (Nielsen et al. 2020): bijections, surjections and stochastic transforms, each split by technique.
+`gauss-flows-maps` imports only functax among the stack's libraries; `gauss-flows-models` adds diffrax and gaussx and imports `gauss-flows-maps`, never the reverse. Every public name is reached through its module (`from gauss_flows_maps.bijections import AffineCoupling`); the implementation sits under each package's private `_src/`, which follows the SurVAE taxonomy (Nielsen et al. 2020): bijections, surjections and stochastic transforms, each split by technique.
 
 ## Installation
 

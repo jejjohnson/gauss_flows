@@ -19,7 +19,7 @@ One concept per file, directly under `distributions/` (`mixture.py`, `pca.py`, `
 - Subclass `flowjax.distributions.AbstractDistribution`, an `eqx.Module`. Declare `shape: tuple[int, ...]` (the event shape) and `cond_shape` (`ClassVar[None] = None` when unconditional, as `GaussianMixture` does). Array fields are the trainable parameters; fixed configuration is `eqx.field(static=True)`.
 - Implement `_log_prob(self, x, condition=None)`, returning a scalar for one event, and `_sample(self, key, condition=None)`, returning one event. FlowJax's public `log_prob` and `sample` vmap them over sample and batch shapes and check shapes, so never handle a batch axis inside.
 - A constructor that draws random parameters takes `key` first and options keyword-only; invalid arguments raise `ValueError` naming the argument (`GaussianMixture` rejects `n_components <= 0` and non-1D event shapes).
-- Use `jax.scipy.special.logsumexp` for mixtures and `utils.stable_norm_logpdf` far in the tails; constrain parameters through `paramax` or an exp/softmax parameterisation, not by clipping.
+- Use `jax.scipy.special.logsumexp` for mixtures and `jax.scipy.stats.norm.logpdf` for a Gaussian log-density (it is exact far in the tails); constrain parameters through `paramax` or an exp/softmax parameterisation, not by clipping.
 - Docstring: the density in Unicode (`p(x) = ∑ₖ wₖ · N(x; locₖ, Σₖ)`), `Args:`, `Raises:`, `Shape:` (`log_prob: (D,) → scalar`, `sample: (key, sample_shape) → (*sample_shape, D)`) and an `Examples:` block. End the module with `__all__`.
 
 ## 3. Export it

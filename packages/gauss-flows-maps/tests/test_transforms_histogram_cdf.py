@@ -109,8 +109,15 @@ def test_forward_matches_interpax(reference, method, dtype, n_bins):
     tag = f"{method}_{dtype}_{n_bins}"
     with _precision(dtype):
         fitted = _fit(reference, method, dtype, n_bins)
-        np.testing.assert_array_equal(fitted.bin_edges, reference[f"{tag}_bin_edges"])
-        np.testing.assert_array_equal(fitted.cdf_edges, reference[f"{tag}_cdf_edges"])
+        # the edges and the CDF values agree with the reference to the last ulp only:
+        # XLA's float32 arithmetic for them changes between JAX releases
+        eps = np.finfo(np.dtype(dtype)).eps
+        np.testing.assert_allclose(
+            fitted.bin_edges, reference[f"{tag}_bin_edges"], rtol=2 * eps, atol=0.0
+        )
+        np.testing.assert_allclose(
+            fitted.cdf_edges, reference[f"{tag}_cdf_edges"], rtol=2 * eps, atol=0.0
+        )
         points = _forward_points(reference, fitted, dtype)
         y, log_det = jax.vmap(fitted.transform_and_log_det)(points)
         assert y.dtype == jnp.dtype(dtype)

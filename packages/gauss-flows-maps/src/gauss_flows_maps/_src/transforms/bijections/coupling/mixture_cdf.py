@@ -105,7 +105,7 @@ class _MixtureGaussianCDFTransformer(AbstractBijection):
             del _z_target  # fn returns cdf(x) - u; same root as ndtri(cdf) = z.
             return self._mixture_cdf(x) - u_target
 
-        solver = optx.Bisection(rtol=1e-6, atol=1e-6, expand_if_necessary=True)
+        solver = optx.Bisection(rtol=1e-6, atol=1e-6, expand_if_necessary=True)  # ty: ignore[missing-argument]
         sol = optx.root_find(
             residual,
             solver,
