@@ -34,6 +34,8 @@ For a covariance $\Sigma$ the differential entropy is
 $H = \tfrac12\log\!\big((2\pi e)^D\,|\Sigma|\big)$, and total correlation / mutual information
 follow from the log-determinant gap between the joint and its marginals.
 
+The four Gaussian forms are computed with [gaussx](https://github.com/jejjohnson/gaussx): `gaussian_entropy` and `gaussian_kl_divergence` call `gaussx.gaussian_entropy` and `gaussx.gaussian_kl`, and `gaussian_total_correlation` and `gaussian_mutual_information` are differences of `gaussx.gaussian_entropy` values. Every covariance argument accepts either a dense array of shape $(D, D)$, which is wrapped as a positive-semidefinite `lineax.MatrixLinearOperator`, or a lineax operator, so a diagonal, low-rank-plus-diagonal, Kronecker or banded covariance keeps its structure through the log-determinant and the solves. The marginal variances of total correlation are read with `gaussx.diag`. The diagonal blocks of mutual information keep the structure of a diagonal, tagged or low-rank-plus-diagonal covariance, and any other operator is densified to cut the blocks out.
+
 ::: gauss_flows_models.info_theory.gaussian_entropy
 
 ::: gauss_flows_models.info_theory.gaussian_total_correlation
