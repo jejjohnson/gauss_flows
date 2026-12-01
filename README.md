@@ -47,7 +47,7 @@ For development, see [Contributing](#contributing).
 | `gauss_flows_maps.monotone` | `monotone_inverse`, the bracketed inverse of an elementwise increasing function, and its `Chandrupatla` root finder |
 | `gauss_flows_maps.reparam` | `Reparametrised` (exp, softplus, sigmoid), `Composed`, `CholeskyFactor`, `Simplex`, each with `parameter()` for a `paramax` leaf |
 | `gauss_flows_maps.surjections` | `SimpleAbsSurjection`, `SimpleSortSurjection`, `SimpleMaxPoolSurjection2d`, `Augment`/`Slice`, `VAE`, `StochasticPermutation` |
-| `gauss_flows_models.distributions` | `GaussianPCA`, `GaussianMixture`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `VonMisesFisher`, `UniformOnSphere` |
+| `gauss_flows_models.distributions` | `GaussianPCA`, `GaussianMixture`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `VonMisesFisher`, `UniformOnSphere`, `GMRFBase` |
 | `gauss_flows_models.flows` | `SurVAEFlow`, `ClassCondFlow`, `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `FFJORD` (continuous) |
 | `gauss_flows_models.filters` | `normalizing_kalman_filter`, `TransformFilter`, `ConjugateTransformFilter`, `rbig_conjugate_filter` |
 | `gauss_flows_models.inference` | `fit_gaussianization_flow`, `fit_rbig`, `fit_rbig_coupling` |
