@@ -53,6 +53,7 @@ All implementation lives in `src/gauss_flows/`. The public API is re-exported th
 make install              # Install all deps (uv sync --all-groups) + pre-commit hooks
 make test                 # Run tests with coverage: uv run pytest -v
 make test-fast            # Skip slow-marked tests
+uv run pytest --shard=2/4 # One of CI's four test shards (tests/conftest.py)
 make format               # Auto-fix: ruff format . && ruff check --fix .
 make lint                 # Lint code: ruff check .
 make typecheck            # Type check: ty check src/gauss_flows
