@@ -51,10 +51,10 @@ Skip anything ruff, ty or the tests already enforce (formatting, import order, `
 
 ### 3. Public API and documentation
 
-- New names: in the subpackage `__init__.py` and in `src/gauss_flows/__init__.py` (import and `__all__`), with a `::: gauss_flows.<Name>` entry on the matching `docs/api/*.md` page (`tests/test_public_api.py`), and `docs/api/capabilities.md` regenerated (`uv run poe capabilities`).
+- New names: in the `_src` subpackage `__init__.py` and in the public module (e.g. `packages/gauss-flows-maps/src/gauss_flows_maps/bijections.py`: import and `__all__`), with a `::: <package>.<module>.<Name>` entry on the matching `docs/api/*.md` page (`tests/test_public_api.py`), and `docs/api/capabilities.md` regenerated (`uv run poe capabilities`).
 - Docstrings in the `python-style` layout: summary, the defining equation in Unicode (`eman-style-math`; `$…$` in a docstring is a finding), `Args:`, `Returns:` and `Raises:` matching the code, a `Shape:` section for every method under the single-event convention, and an `Examples:` block whose quoted results are what the code returns (the examples are not run as doctests, so check them by hand).
 - Maths in MyST and MkDocs pages uses the `eman-style-math` macros, defines every symbol with its shape, keeps each expression on one line and has no spacing macros (`\,`, `\quad`, …).
-- Prose pages: MyST directives, not MkDocs-Material syntax; API links by the top-level name (`xref:api#gauss_flows.<Name>`); a new page or notebook in the `docs/myst.yml` toc with a basename unique across `docs/`.
+- Prose pages: MyST directives, not MkDocs-Material syntax; API links by the public module path (`xref:api#<package>.<module>.<Name>`); a new page or notebook in the `docs/myst.yml` toc with a basename unique across `docs/`.
 - Notebooks committed executed, with no error outputs, and every number quoted in the prose matching the printed output.
 
 ### 4. Tests
@@ -118,7 +118,7 @@ assert log_det.shape == (3,)
 import jax
 import jax.numpy as jnp
 
-from gauss_flows import InverseGaussCDF
+from gauss_flows_maps.bijections import InverseGaussCDF
 
 
 layer = InverseGaussCDF(shape=(3,))
@@ -141,7 +141,7 @@ assert jnp.allclose(log_det_forward, log_abs_det, atol=1e-4)
 import jax
 import jax.random as jr
 
-from gauss_flows import InverseGaussCDF
+from gauss_flows_maps.bijections import InverseGaussCDF
 
 
 # One event per call; the caller (or SurVAEFlow) vmaps over the batch
@@ -155,7 +155,7 @@ assert log_dets.shape == (16,)
 ### SurVAE flags say what the likelihood is
 
 ```python
-from gauss_flows import Augment, Slice
+from gauss_flows_maps.surjections import Augment, Slice
 
 
 # Slice drops dimensions deterministically and samples them back: exact likelihood

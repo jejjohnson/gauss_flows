@@ -1,6 +1,6 @@
 ---
 name: add-bijection
-description: Add a bijection to gauss_flows — a FlowJax AbstractBijection under src/gauss_flows/_src/transforms/bijections/<technique>/ with single-event shapes, a scalar log-det in both directions, exports through the subpackage and package __init__.py, a docs/api entry, the capability index and round-trip, log-det and Jacobian tests. Use when asked to add a coupling, elementwise CDF, linear, normalization, periodic or other exactly invertible layer.
+description: Add a bijection to gauss-flows-maps — a FlowJax AbstractBijection under packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/bijections/<technique>/ with single-event shapes, a scalar log-det in both directions, exports through the _src subpackages and the public module gauss_flows_maps.bijections, a docs/api entry, the capability index and round-trip, log-det and Jacobian tests. Use when asked to add a coupling, elementwise CDF, linear, normalization, periodic or other exactly invertible layer.
 ---
 
 # Add a bijection
@@ -14,7 +14,7 @@ Read "1. Bijections" under "The contracts" in `AGENTS.md` first; this is the ste
 
 ## 2. Pick the file
 
-One concept per file, in the subpackage of its technique under `src/gauss_flows/_src/transforms/bijections/`:
+One concept per file, in the subpackage of its technique under `packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/bijections/`:
 
 | Technique | Subpackage | Exemplar |
 |---|---|---|
@@ -24,10 +24,9 @@ One concept per file, in the subpackage of its technique under `src/gauss_flows/
 | ActNorm, BatchNorm, GDN | `normalization/` | `normalization/actnorm.py` |
 | Wrap and shift on the torus | `periodic/` | `periodic/wrap.py` |
 | Squeeze-style shape rewriters | `reshape/` | `reshape/squeeze.py` |
-| ODE-defined continuous flows | `continuous/` | `continuous/ffjord.py` |
 | Low-expressivity VI-only flows | `classic/` | `classic/planar.py` |
 
-A wrapper that modulates a bijection by a context is `conditioner.py`, directly under `bijections/`.
+A wrapper that modulates a bijection by a context is `conditioner.py`, directly under `bijections/`, and is public in `gauss_flows_maps.conditioning`. An ODE-defined continuous flow belongs to gauss-flows-models, beside `FFJORD` in `packages/gauss-flows-models/src/gauss_flows_models/_src/continuous/ffjord.py`, and is public in `gauss_flows_models.flows`.
 
 ## 3. Write it
 
@@ -44,20 +43,20 @@ A wrapper that modulates a bijection by a context is `conditioner.py`, directly 
 
 Add the name to each of these, keeping the lists sorted (`ruff` RUF022 checks `__all__`):
 
-1. The technique subpackage, e.g. `src/gauss_flows/_src/transforms/bijections/elementwise/__init__.py` (import and `__all__`).
-2. `src/gauss_flows/_src/transforms/bijections/__init__.py` (import from the subpackage and `__all__`).
-3. `src/gauss_flows/_src/transforms/__init__.py` (the import list and `__all__`).
-4. `src/gauss_flows/__init__.py` (the import from `gauss_flows._src.transforms` and `__all__`).
+1. The technique subpackage, e.g. `packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/bijections/elementwise/__init__.py` (import and `__all__`).
+2. `packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/bijections/__init__.py` (import from the subpackage and `__all__`).
+3. `packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/__init__.py` (the import list and `__all__`).
+4. The public module `packages/gauss-flows-maps/src/gauss_flows_maps/bijections.py` (the import from `gauss_flows_maps._src.transforms.bijections` and `__all__`). The package root `packages/gauss-flows-maps/src/gauss_flows_maps/__init__.py` lists only the public modules and does not change.
 
 ## 5. Document it
 
-- Add `::: gauss_flows.<Name>` to the matching section of `docs/api/bijections.md` (Coupling layers, Marginal (elementwise) transforms, Linear & rotation layers, Normalisation layers, Periodic layers, Reshape layers, Classic residual flows, Continuous (FFJORD) flows or Conditional wrappers). `tests/test_public_api.py` fails if an exported name has no entry.
+- Add `::: gauss_flows_maps.bijections.<Name>` to the matching section of `docs/api/bijections.md` (Coupling layers, Marginal (elementwise) transforms, Linear & rotation layers, Normalisation layers, Periodic layers, Reshape layers, Classic residual flows, Continuous (FFJORD) flows or Conditional wrappers). `tests/test_public_api.py` fails if an exported name has no entry.
 - `uv run poe capabilities` to regenerate `docs/api/capabilities.md`; `tests/test_capabilities.py` fails when it is stale or when the name shadows an upstream one.
 - If the layer changes the picture (a new family), mention it in the prose of `docs/api/bijections.md` and the row in `docs/api/index.md`.
 
 ## 6. Tests
 
-Put them in the file for the technique, in the style of the existing ones: `tests/test_transforms_coupling.py` for couplings, `tests/test_transforms_marginal.py` for elementwise layers, `tests/test_transforms_rotation.py` for linear ones, `tests/test_transforms_normalization.py`, `tests/test_transforms_periodic.py`; a new family gets its own `tests/test_transforms_<family>.py`. Import from `gauss_flows`, use the `key` fixture from `tests/conftest.py`, and keep sizes small (`nn_width=16, nn_depth=1`).
+Put them in the file for the technique, in the style of the existing ones: `packages/gauss-flows-maps/tests/test_transforms_coupling.py` for couplings, `packages/gauss-flows-maps/tests/test_transforms_marginal.py` for elementwise layers, `packages/gauss-flows-maps/tests/test_transforms_matrix_exponential.py` and `packages/gauss-flows-maps/tests/test_transforms_conv.py` for linear ones, `packages/gauss-flows-maps/tests/test_transforms_normalization.py`, `packages/gauss-flows-maps/tests/test_transforms_periodic.py`; a new family gets its own `packages/gauss-flows-maps/tests/test_transforms_<family>.py`. A test that needs `SurVAEFlow` or another gauss-flows-models name goes under `packages/gauss-flows-models/tests/` instead, as the rotation tests in `packages/gauss-flows-models/tests/test_transforms_rotation.py` do, because gauss-flows-maps never imports gauss-flows-models. Import from the public module (`from gauss_flows_maps.bijections import ...`), use the `key` fixture from the root `conftest.py`, and keep sizes small (`nn_width=16, nn_depth=1`).
 
 - **Round trip and cancellation**, as `test_affine_coupling_forward_inverse`: `transform_and_log_det` then `inverse_and_log_det`, `jnp.allclose(x, x_rec)` and `jnp.allclose(log_det_f + log_det_i, 0.0)`.
 - **Shapes**, as `test_affine_coupling_shape`: `y.shape == shape` and `log_det.shape == ()`.
@@ -69,7 +68,7 @@ Put them in the file for the technique, in the style of the existing ones: `test
 ## 7. Verify
 
 ```bash
-uv run pytest --no-cov tests/test_transforms_marginal.py -k <name> -v
+uv run pytest --no-cov packages/gauss-flows-maps/tests/test_transforms_marginal.py -k <name> -v
 ```
 
 Replace the file with the one you added to. Then the export and docs gates:

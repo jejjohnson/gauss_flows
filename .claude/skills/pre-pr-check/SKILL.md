@@ -12,11 +12,11 @@ Run from the repo root and fix what fails before committing. Report results hone
 ```bash
 uv run --group lint ruff check .          # entire repo: tests/, scripts/, notebook cells
 uv run --group lint ruff format --check .
-uv run poe typecheck                            # ty on src/gauss_flows and scripts (what CI runs)
+uv run poe typecheck                            # ty on both packages' src/ and scripts (what CI runs)
 uv run poe test-cov                             # the fast tier (not slow, not integration) with the 80 % coverage floor
 ```
 
-CI runs the fast tier in four shards (`uv run pytest -m "not slow and not integration" --shard=1/4 -n auto`, and so on) and combines their coverage in a `coverage` job; `test-cov` is the same tier unsharded. `uv run poe test-fast` is it without coverage, for quick iterations, and `uv run poe test` adds the slow and integration tiers (minutes), which CI does not run: run the ones your change touches (`uv run pytest --no-cov -m slow tests/test_init_rbig.py`). For a part of the suite, pass `--no-cov` (a subset never reaches the floor): `uv run pytest --no-cov tests/<file>.py -k <name>`.
+CI runs the fast tier in four shards (`uv run pytest -m "not slow and not integration" --shard=1/4 -n auto`, and so on) and combines their coverage in a `coverage` job; `test-cov` is the same tier unsharded. `uv run poe test-fast` is it without coverage, for quick iterations, and `uv run poe test` adds the slow and integration tiers (minutes), which CI does not run: run the ones your change touches (`uv run pytest --no-cov -m slow packages/gauss-flows-models/tests/test_init_rbig.py`). For a part of the suite, pass `--no-cov` (a subset never reaches the floor): `uv run pytest --no-cov packages/<package>/tests/<file>.py -k <name>` (the workspace-level guards are in the root `tests/`).
 
 ## When the public API changed
 
@@ -25,7 +25,7 @@ uv run poe capabilities
 uv run pytest --no-cov tests/test_capabilities.py tests/test_public_api.py
 ```
 
-…plus the `::: gauss_flows.<Name>` entry on the matching page in `docs/api/` (a new page also needs a `nav` entry in `mkdocs.yml` and a row in `docs/api/index.md`), and the import and `__all__` in `src/gauss_flows/__init__.py`, which stays sorted. A renamed or removed public name goes through a deprecation first.
+…plus the `::: <package>.<module>.<Name>` entry on the matching page in `docs/api/` (a new page also needs a `nav` entry in `mkdocs.yml` and a row in `docs/api/index.md`), and the import and `__all__` in the public module (e.g. `packages/gauss-flows-maps/src/gauss_flows_maps/bijections.py`), which stays sorted. A renamed or removed public name goes through a deprecation first.
 
 ## When dependencies changed
 

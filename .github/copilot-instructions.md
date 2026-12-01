@@ -4,13 +4,13 @@ Read [`AGENTS.md`](../AGENTS.md) at the repository root first: it is the single 
 
 The essentials, in case you only read this file:
 
-- One package, `src/gauss_flows/`, a JAX library of normalizing flows on FlowJax. All code lives under `src/gauss_flows/_src/` (bijections, surjections and stochastic transforms under `transforms/`, then `distributions/`, `flows/`, `init/`, `inference/`, `info_theory.py`, `nn/`) and is re-exported from `src/gauss_flows/__init__.py`. Search [`docs/api/capabilities.md`](../docs/api/capabilities.md) before writing a helper; it also lists the public API of FlowJax and the other libraries gauss_flows builds on.
+- A uv workspace of two packages, a JAX library of normalizing flows on FlowJax. `packages/gauss-flows-maps/` (`gauss_flows_maps`, public modules `bijections`, `surjections`, `conditioning`, `sphere`) holds the maps and never imports `packages/gauss-flows-models/` (`gauss_flows_models`, public modules `flows`, `filters`, `distributions`, `inference`, `info_theory`), which holds the flows built from them. All code lives under each package's private `src/<package>/_src/` and is re-exported from its public modules; every public name is imported through its module (`from gauss_flows_maps.bijections import AffineCoupling`). Search [`docs/api/capabilities.md`](../docs/api/capabilities.md) before writing a helper; it also lists the public API of FlowJax and the other libraries gauss_flows builds on.
 - Keep the contracts in `AGENTS.md`:
   - **single event**: a transform or distribution method sees one event (`x.shape == self.shape`) and returns a scalar `log_det`; callers and `SurVAEFlow` vmap over batches;
   - **bijections** subclass FlowJax's `AbstractBijection`; `transform_and_log_det` and `inverse_and_log_det` return log-dets that cancel at matching points and equal `slogdet` of the Jacobian;
   - **surjections** subclass `AbstractSurjection` and set `stochastic_forward`, `stochastic_inverse` and `lower_bound`;
   - **base distributions** subclass FlowJax's `AbstractDistribution` and implement `_log_prob` and `_sample` for one event;
-  - public docstrings carry a `Shape:` section and an `Examples:` block; every exported name has a `::: gauss_flows.<Name>` entry in `docs/api/`.
+  - public docstrings carry a `Shape:` section and an `Examples:` block; every exported name has a `::: <package>.<module>.<Name>` entry in `docs/api/`.
 
 The rules for every project:
 

@@ -1,5 +1,5 @@
 ---
-applyTo: "src/**/*.py,tests/**/*.py,scripts/**/*.py"
+applyTo: "packages/**/*.py,tests/**/*.py,scripts/**/*.py,conftest.py"
 ---
 
 # Python Coding Standards

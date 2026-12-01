@@ -1,11 +1,11 @@
 ---
 name: add-surjection
-description: Add a SurVAE surjection or stochastic transform to gauss_flows — an AbstractSurjection or AbstractStochastic subclass under src/gauss_flows/_src/transforms/surjections/ or stochastic/ with the three class flags, keyed forward_and_log_det and inverse_and_log_det, exports, a docs/api/surjections.md entry, the capability index and tests. Use when asked to add a many-to-one, dimension-changing or stochastic layer that goes in a SurVAEFlow.
+description: Add a SurVAE surjection or stochastic transform to gauss-flows-maps — an AbstractSurjection or AbstractStochastic subclass under packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/surjections/ or stochastic/ with the three class flags, keyed forward_and_log_det and inverse_and_log_det, exports, a docs/api/surjections.md entry, the capability index and tests. Use when asked to add a many-to-one, dimension-changing or stochastic layer that goes in a SurVAEFlow.
 ---
 
 # Add a surjection or stochastic transform
 
-Read "2. Surjections and stochastic transforms" under "The contracts" in `AGENTS.md` and `src/gauss_flows/_src/transforms/base.py` first; this is the step-by-step.
+Read "2. Surjections and stochastic transforms" under "The contracts" in `AGENTS.md` and `packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/base.py` first; this is the step-by-step.
 
 ## 1. Make sure it needs to be one
 
@@ -20,7 +20,7 @@ Read "2. Surjections and stochastic transforms" under "The contracts" in `AGENTS
 | Samples forward and is deterministic in the inverse (a generative surjection) | `AbstractSurjection` | `stochastic_forward = True`, `stochastic_inverse = False`, `lower_bound = True` | same |
 | Samples in both directions | `AbstractStochastic`, which sets all three flags to `True` | inherited | `_src/transforms/stochastic/` (`vae.py`, `permutation.py`) |
 
-`SurVAEFlow` reads the flags to know whether `log_prob` is exact or a lower bound, so set all three class flags explicitly as `ClassVar[bool]` (as `SimpleAbsSurjection` does) and say in the docstring why the bound is exact or not. Import the base with `from gauss_flows._src.transforms.base import AbstractSurjection`.
+`SurVAEFlow` reads the flags to know whether `log_prob` is exact or a lower bound, so set all three class flags explicitly as `ClassVar[bool]` (as `SimpleAbsSurjection` does) and say in the docstring why the bound is exact or not. Import the base with `from gauss_flows_maps._src.transforms.base import AbstractSurjection` (it is public as `gauss_flows_maps.surjections.AbstractSurjection`).
 
 ## 3. Write it
 
@@ -35,18 +35,18 @@ Read "2. Surjections and stochastic transforms" under "The contracts" in `AGENTS
 
 Keep the lists sorted:
 
-1. `src/gauss_flows/_src/transforms/surjections/__init__.py` (or `.../surjections/dimension/__init__.py` and then the former, or `.../stochastic/__init__.py`): import and `__all__`.
-2. `src/gauss_flows/_src/transforms/__init__.py`: the import list and `__all__`.
-3. `src/gauss_flows/__init__.py`: the import from `gauss_flows._src.transforms` and `__all__`.
+1. `packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/surjections/__init__.py` (or `.../surjections/dimension/__init__.py` and then the former, or `.../stochastic/__init__.py`): import and `__all__`.
+2. `packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/__init__.py`: the import list and `__all__`.
+3. The public module `packages/gauss-flows-maps/src/gauss_flows_maps/surjections.py`: the import from `gauss_flows_maps._src.transforms.surjections` (or `.stochastic`) and `__all__`. The package root lists only the public modules and does not change.
 
 ## 5. Document it
 
-- Add `::: gauss_flows.<Name>` to `docs/api/surjections.md`, under "Surjections" or "Stochastic transforms".
+- Add `::: gauss_flows_maps.surjections.<Name>` to `docs/api/surjections.md`, under "Surjections" or "Stochastic transforms".
 - `uv run poe capabilities`.
 
 ## 6. Tests
 
-Surjection and stochastic tests live in `tests/test_transforms_surjections.py` (it covers `StochasticPermutation` too); the flags and `SurVAEFlow`'s exact and lower-bound `log_prob` are in `tests/test_survae_base.py`; `VAE` is in `tests/test_transforms_stochastic.py`. Use the `key` fixture and split it with `jr.fold_in`.
+Surjection and stochastic tests need `SurVAEFlow`, so they live in the gauss-flows-models package's tests: `packages/gauss-flows-models/tests/test_transforms_surjections.py` (it covers `StochasticPermutation` too); the flags and `SurVAEFlow`'s exact and lower-bound `log_prob` are in `packages/gauss-flows-models/tests/test_survae_base.py`; `VAE` is in `packages/gauss-flows-models/tests/test_transforms_stochastic.py`. Use the `key` fixture and split it with `jr.fold_in`.
 
 - **Single-event round trip and log-dets**, as `test_simple_abs_single_event_forward_inverse`: output shapes, both `log_det`s have `shape == ()` and equal the expected constant or bound.
 - **Distribution check** when the inverse samples, as `test_simple_abs_distribution_roundtrip`: vmap forward then inverse over a few thousand draws and check the result against the known distribution (`_assert_gaussian_ks`).
@@ -58,13 +58,13 @@ Surjection and stochastic tests live in `tests/test_transforms_surjections.py` (
 ## 7. Verify
 
 ```bash
-uv run pytest --no-cov tests/test_transforms_surjections.py -k <name> -v
+uv run pytest --no-cov packages/gauss-flows-models/tests/test_transforms_surjections.py -k <name> -v
 ```
 
 Then the export and docs gates:
 
 ```bash
-uv run pytest --no-cov tests/test_public_api.py tests/test_capabilities.py tests/test_docstrings_render.py tests/test_survae_base.py
+uv run pytest --no-cov tests/test_public_api.py tests/test_capabilities.py tests/test_docstrings_render.py packages/gauss-flows-models/tests/test_survae_base.py
 ```
 
 then the `pre-pr-check` skill.
