@@ -11,48 +11,28 @@
 
 ## Package layout
 
-The implementation follows the SurVAE Flows taxonomy (Nielsen et al. 2020).
-Every transform is classified as a bijection, surjection, or stochastic
-transform; each category is further split by technique:
+gauss_flows is a uv workspace of two packages, cut along the stack's layers so that libraries which only need invertible maps can import them without the flows and their dependencies:
 
-```text
-_src/
-├── transforms/
-│   ├── base.py                        # AbstractSurjection / AbstractStochastic / _IdentitySurjection
-│   ├── bijections/
-│   │   ├── coupling/                  # Affine / Spline / CircularSpline / DeepSigmoid
-│   │   ├── elementwise/               # Histogram / InverseGauss / MixtureCDFs / (Circular)Spline
-│   │   ├── linear/                    # Rotation / LU / Conv1x1 / ConvExp / Haar
-│   │   ├── normalization/             # ActNorm(2D+1D) / BatchNorm
-│   │   ├── reshape/                   # Squeeze
-│   │   ├── periodic/                  # PeriodicShift / PeriodicWrap (+ shared _utils)
-│   │   └── classic/                   # PlanarFlow / SylvesterFlow
-│   ├── surjections/
-│   │   ├── dimension/                 # Augment / Slice
-│   │   ├── abs.py / sort.py / pool.py
-│   └── stochastic/
-│       └── vae.py / permutation.py
-├── flows/
-│   ├── survae.py                      # SurVAEFlow container
-│   ├── gaussianization.py             # gaussianization_flow, coupling_gaussianization_flow
-│   └── rbig.py                        # iterative_rbig
-├── inference/
-│   └── train.py                       # fit_gaussianization_flow
-└── nn/                                # reserved placeholder for future NN building blocks
-```
+| Package (import) | Layer | Public modules |
+| --- | --- | --- |
+| `gauss-flows-maps` (`gauss_flows_maps`) | Core, tier 1 | `bijections`, `surjections`, `conditioning`, `sphere` |
+| `gauss-flows-models` (`gauss_flows_models`) | GeoML, tier 0 | `flows`, `filters`, `distributions`, `inference`, `info_theory` |
 
-The public `gauss_flows.*` surface re-exports every leaf class; import
-from `gauss_flows` directly rather than the `_src/` paths.
+`gauss-flows-maps` imports only functax among the stack's libraries; `gauss-flows-models` adds diffrax, matfree and scikit-learn and imports `gauss-flows-maps`, never the reverse. Every public name is reached through its module (`from gauss_flows_maps.bijections import AffineCoupling`); the implementation sits under each package's private `_src/`, which follows the SurVAE taxonomy (Nielsen et al. 2020): bijections, surjections and stochastic transforms, each split by technique.
 
 ## Installation
 
-Not yet on PyPI — install from source:
+Not yet on PyPI. Install the package you need from source:
 
 ```bash
-pip install git+https://github.com/jejjohnson/gauss_flows
+pip install "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows#subdirectory=packages/gauss-flows-maps"
 ```
 
-Or for development, clone and `uv sync`:
+```bash
+pip install "gauss-flows-models @ git+https://github.com/jejjohnson/gauss_flows#subdirectory=packages/gauss-flows-models"
+```
+
+`gauss-flows-models` needs `gauss-flows-maps`; outside the workspace, install both. For development, clone and `uv sync`:
 
 ```bash
 git clone https://github.com/jejjohnson/gauss_flows && cd gauss_flows
@@ -63,7 +43,8 @@ uv sync --all-groups
 
 ```python
 import jax
-from gauss_flows import gaussianization_flow, fit_gaussianization_flow, entropy
+from gauss_flows_models.flows import gaussianization_flow
+from gauss_flows_models.info_theory import entropy
 
 key = jax.random.key(0)
 flow = gaussianization_flow(key, n_dims=4, n_layers=8, n_components=8)
@@ -87,6 +68,6 @@ H = entropy(flow, n_samples=10_000, key=key)
 
 ## Links
 
-- [API reference](xref:api#gauss_flows), with a capability index of every public name
+- [API reference](xref:api#gauss_flows_maps), with a capability index of every public name
 - [Changelog](changelog.md)
 - [GitHub](https://github.com/jejjohnson/gauss_flows)

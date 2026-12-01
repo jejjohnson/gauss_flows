@@ -134,7 +134,7 @@ fail_under = 80
 #   uv run poe            # list every task with its help text
 #   uv run poe install    # first run: `uv run` syncs the dev group, so poe exists
 # Extra arguments are passed through to the underlying command, e.g.
-#   uv run poe test-fast tests/test_flows.py -k sample
+#   uv run poe test-fast packages/gauss-flows-models/tests/test_flows.py -k sample
 # ---------------------------------------------------------------------------
 [tool.poe]
 # Tasks call `uv run --group …` themselves, exactly as CI does, so poe must not

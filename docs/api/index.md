@@ -5,18 +5,18 @@ toolkit for **Gaussianization flows** — normalizing flows that iteratively map
 standard normal by alternating marginal CDF transforms with learned rotations (the RBIG
 pattern), together with the [SurVAE](https://arxiv.org/abs/2007.02731) hierarchy of
 bijections, surjections, and stochastic transforms, and the information-theoretic measures
-those flows unlock. The reference is organised by theme rather than dumped as one flat page,
+those flows unlock. It ships as two packages of one uv workspace: `gauss-flows-maps` (import `gauss_flows_maps`), the invertible and conditioned maps, and `gauss-flows-models` (import `gauss_flows_models`), the flows, filters, distributions and measures built on them. The reference is organised by theme rather than dumped as one flat page,
 and the [capability index](capabilities.md) lists every public name on one page, with a
 one-line summary each, followed by the public API of the libraries gauss_flows builds on:
 
 | Section | What's inside |
 |---------|---------------|
-| [Bijections](bijections.md) | Exactly-invertible transforms — coupling, marginal CDFs, linear/rotation, normalisation, periodic, classic residual, and continuous (FFJORD) layers |
-| [Surjections & Stochastic](surjections.md) | Deterministic surjections (abs, sort, max-pool, augment/slice) and stochastic transforms (VAE, permutation) with lower-bound likelihoods |
-| [Base Distributions](distributions.md) | Latent distributions for the flow base — Gaussian mixtures, low-rank PCA Gaussian, conditional/class-conditional diagonals, and manifold (sphere) distributions |
-| [Flows & RBIG](flows.md) | Flow containers (`SurVAEFlow`) and one-call factories — `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, plus the `fit_rbig` warm-start |
-| [Training](inference.md) | The `fit_gaussianization_flow` training loop (the NumPyro bridges live in pyrox-flows) |
-| [Information Theory](info_theory.md) | Entropy, total correlation, mutual information, KL, negentropy — Monte-Carlo (flow-based), analytical Gaussian closed forms, and RBIG-way reductions |
+| [Bijections](bijections.md) | `gauss_flows_maps.bijections` and `.conditioning`: exactly-invertible transforms — coupling, marginal CDFs, linear/rotation, normalisation, periodic and classic residual layers — and the conditioner; FFJORD is in `gauss_flows_models.flows` |
+| [Surjections & Stochastic](surjections.md) | `gauss_flows_maps.surjections`: deterministic surjections (abs, sort, max-pool, augment/slice) and stochastic transforms (VAE, permutation) with lower-bound likelihoods |
+| [Base Distributions](distributions.md) | `gauss_flows_models.distributions`: latent distributions for the flow base — Gaussian mixtures, low-rank PCA Gaussian, conditional/class-conditional diagonals, and manifold (sphere) distributions |
+| [Flows & RBIG](flows.md) | `gauss_flows_models.flows` and `.filters`: flow containers (`SurVAEFlow`) and one-call factories — `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, plus the `fit_rbig` warm-start |
+| [Training](inference.md) | `gauss_flows_models.inference`: the `fit_gaussianization_flow` training loop (the NumPyro bridges live in pyrox-flows) |
+| [Information Theory](info_theory.md) | `gauss_flows_models.info_theory`: entropy, total correlation, mutual information, KL, negentropy — Monte-Carlo (flow-based), analytical Gaussian closed forms, and RBIG-way reductions |
 
 ## Conventions
 
@@ -39,7 +39,7 @@ A few patterns hold across the whole package:
 
     ```python
     import jax, jax.numpy as jnp, jax.random as jr
-    from gauss_flows import MixtureGaussianCDF
+    from gauss_flows_maps.bijections import MixtureGaussianCDF
 
     t = MixtureGaussianCDF(n_components=8, shape=(4,))
     x = jr.normal(jr.key(0), (4,))          # one event, shape == t.shape
@@ -60,12 +60,17 @@ A few patterns hold across the whole package:
   transforms and distributions document a **Shape:** section (per-method input/output
   shapes, single-event convention) and a runnable **Example:** block.
 
-The public `gauss_flows.*` surface re-exports every leaf — import from `gauss_flows`
-directly rather than the internal `_src/` paths.
+Every public name is reached through its module (`gauss_flows_maps.bijections.AffineCoupling`, `gauss_flows_models.flows.gaussianization_flow`); never import from the internal `_src/` paths.
 
 ## Package overview
 
-::: gauss_flows
+::: gauss_flows_maps
+    options:
+      members: false
+      show_root_heading: false
+      show_source: false
+
+::: gauss_flows_models
     options:
       members: false
       show_root_heading: false
