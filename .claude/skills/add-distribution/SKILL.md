@@ -9,12 +9,12 @@ Read "3. Base distributions" under "The contracts" in `AGENTS.md` first; this is
 
 ## 1. Make sure it does not exist yet
 
-- Search `docs/api/capabilities.md`: `GaussianMixture`, `GaussianPCA`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `UniformOnSphere`, `VonMisesFisher`.
+- Search `docs/api/capabilities.md`: `GaussianMixture`, `LowRankGaussian`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `UniformOnSphere`, `VonMisesFisher`.
 - A NumPyro distribution used as a base is `pyrox_flows.NumpyroBase` (gauss_flows does not import numpyro); a plain Gaussian, Laplace or Student-t is already in `flowjax.distributions`.
 
 ## 2. Write it (`packages/gauss-flows-models/src/gauss_flows_models/_src/distributions/<name>.py`)
 
-One concept per file, directly under `distributions/` (`mixture.py`, `pca.py`, `sphere.py`).
+One concept per file, directly under `distributions/` (`mixture.py`, `low_rank.py`, `sphere.py`).
 
 - Subclass `flowjax.distributions.AbstractDistribution`, an `eqx.Module`. Declare `shape: tuple[int, ...]` (the event shape) and `cond_shape` (`ClassVar[None] = None` when unconditional, as `GaussianMixture` does). Array fields are the trainable parameters; fixed configuration is `eqx.field(static=True)`.
 - Implement `_log_prob(self, x, condition=None)`, returning a scalar for one event, and `_sample(self, key, condition=None)`, returning one event. FlowJax's public `log_prob` and `sample` vmap them over sample and batch shapes and check shapes, so never handle a batch axis inside.

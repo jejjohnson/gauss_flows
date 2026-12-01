@@ -10,10 +10,12 @@ from __future__ import annotations
 from typing import ClassVar
 
 import equinox as eqx
+import gaussx as gx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
 import jax.scipy.stats as jstats
+import lineax as lx
 from flowjax.distributions import AbstractDistribution
 from jax import Array
 from jax.scipy.special import logsumexp
@@ -135,12 +137,14 @@ class GaussianMixture(AbstractDistribution):
             L = self._build_L()
 
             def _component_logpdf(loc_k: Array, L_k: Array) -> Array:
-                diff = x - loc_k
-                z = jax.scipy.linalg.solve_triangular(L_k, diff, lower=True)
-                d = diff.shape[0]
-                log_det = jnp.sum(jnp.log(jnp.diag(L_k)))
-                return -0.5 * d * jnp.log(2.0 * jnp.pi) - log_det - 0.5 * jnp.sum(z**2)
+                # Σₖ = Lₖ Lₖᵀ, tagged PSD so gaussx factors it once
+                covariance = lx.MatrixLinearOperator(
+                    L_k @ L_k.T, lx.positive_semidefinite_tag
+                )
+                # log N(x; μₖ, Σₖ)
+                return gx.gaussian_log_prob(loc_k, covariance, x)
 
+            # (K, D), (K, D, D) → (K,)
             log_pdfs = jax.vmap(_component_logpdf)(self.loc, L)
         return logsumexp(log_weights + log_pdfs)
 

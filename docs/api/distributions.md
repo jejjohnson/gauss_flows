@@ -9,12 +9,20 @@ container as the `base_dist` argument.
 
 ## Euclidean bases
 
-`GaussianPCA` is a low-rank-plus-diagonal Gaussian, $\Sigma = W W^\top + \sigma^2 I$, whose
-`log_prob` uses the Woodbury identity to avoid forming the full $D\times D$ covariance.
+`LowRankGaussian` is $\mathcal{N}(\gvect{\mu}, \mat{W} \mat{W}^\top + \gmat{\Psi})$ with a loading $\mat{W} \in \mathbb{R}^{D \times K}$ and a noise covariance $\gmat{\Psi} = \mathrm{diag}(\gvect{\psi})$: isotropic noise ($\gvect{\psi} = \sigma^2 \vect{1}$, `noise="isotropic"`) is probabilistic PCA, and a free diagonal (`noise="diagonal"`) is factor analysis. Its covariance is a `gaussx.LowRankUpdate`, so gaussx evaluates the density by the Woodbury identity and the matrix-determinant lemma with the $K \times K$ capacitance $\mat{M} = \mat{I} + \mat{W}^\top \gmat{\Psi}^{-1} \mat{W}$,
+
+$$
+\gmat{\Sigma}^{-1} = \gmat{\Psi}^{-1} - \gmat{\Psi}^{-1} \mat{W} \mat{M}^{-1} \mat{W}^\top \gmat{\Psi}^{-1}, \text{ and } \log \det \gmat{\Sigma} = \sum_{i=1}^{D} \log \psi_i + \log \det \mat{M},
+$$
+
+at $O(DK^2 + K^3)$ cost, without forming the $D \times D$ covariance. It replaces `GaussianPCA` (`GaussianPCA(key, event_shape, latent_dim, log_sigma_init=…)` is now `LowRankGaussian(key, event_shape, rank, log_noise_scale_init=…)`). `AbstractOperatorGaussian` is its base: a subclass builds the covariance operator $\gmat{\Sigma}$, and the base takes the log-density from `gaussx.gaussian_log_prob` and the draws from `gaussx.sample_mvn`, both dispatched on the structure of $\gmat{\Sigma}$.
+
 `GaussianMixture` is a 1-D mixture used as a marginal target. The conditional variants emit
 mean/scale from a context vector for amortised inference and class-conditional flows.
 
-::: gauss_flows_models.distributions.GaussianPCA
+::: gauss_flows_models.distributions.LowRankGaussian
+
+::: gauss_flows_models.distributions.AbstractOperatorGaussian
 
 ::: gauss_flows_models.distributions.GaussianMixture
 

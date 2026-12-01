@@ -19,7 +19,7 @@ The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit r
    - a grep of `packages/*/src/` for the key operation (`slogdet`, `ndtri`, `logsumexp`, `root_find`, `diffeqsolve`, `jr.split`, the error-message text).
 3. Also flag, wherever they appear in the diff:
    - a hand-written affine, permutation, Householder, planar, spline or masked-autoregressive layer, or a wrapper that inverts or stacks bijections → FlowJax's `Affine`, `Permute`, `Householder`, `Planar`, `RationalQuadraticSpline`, `MaskedAutoregressive`, `Coupling`, `Invert`, `Chain`, `Scan`, `Vmap`, `Stack`;
-   - a hand-written Normal, multivariate normal, uniform or mixture base → FlowJax's `StandardNormal`, `Normal`, `MultivariateNormal`, `Uniform`, `VmapMixture`, or gauss_flows's `GaussianMixture`, `GaussianPCA`, `NumpyroBase`;
+   - a hand-written Normal, multivariate normal, uniform or mixture base → FlowJax's `StandardNormal`, `Normal`, `MultivariateNormal`, `Uniform`, `VmapMixture`, or gauss_flows's `GaussianMixture`, `LowRankGaussian`, `NumpyroBase`;
    - a loop that accumulates `log_det` over layers, or a change-of-variables `log_prob` → FlowJax `Transformed`, or `SurVAEFlow` when surjections are involved;
    - a training loop with optax → `fit_gaussianization_flow` or `flowjax.train.fit_to_data`; a data-driven RBIG initialisation → `fit_rbig`, `fit_rbig_coupling`, `iterative_rbig`;
    - a bisection or Newton inverse → `utils.bisection_inverse` or `optimistix.root_find` with `optimistix.Bisection`; FlowJax's `NumericalInverse` for a bijection without a closed-form inverse;
