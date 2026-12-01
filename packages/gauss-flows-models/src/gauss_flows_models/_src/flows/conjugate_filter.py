@@ -43,14 +43,9 @@ from flowjax.bijections import AbstractBijection
 from jax import Array
 from jaxtyping import PRNGKeyArray
 
-# The lazy gaussx import and the warp / EnKF / unwarp plumbing are shared
-# with `TransformFilter` -- this class is its observation-warp special case.
-# `_require_gaussx` is re-exported here because this module's tests exercise
-# the import-failure path through it.
-from gauss_flows_models._src.flows.transform_filter import (
-    _require_gaussx as _require_gaussx,
-    _warped_enkf_analysis,
-)
+# The warp / EnKF / unwarp plumbing is shared with `TransformFilter` -- this
+# class is its observation-warp special case.
+from gauss_flows_models._src.flows.transform_filter import _warped_enkf_analysis
 from gauss_flows_models._src.init.rbig import fit_rbig
 
 
@@ -166,7 +161,6 @@ class ConjugateTransformFilter(eqx.Module):
             Posterior ensemble in physical state space, shape ``(J, N)``.
 
         Raises:
-            ImportError: If ``gaussx`` is not installed.
             ValueError: If the observation-space warp's event shape does not
                 match ``obs_particles``, or if neither or both of ``key`` /
                 ``perturbed_obs`` are given (the latter raised by

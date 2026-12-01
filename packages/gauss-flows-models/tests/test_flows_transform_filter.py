@@ -10,29 +10,14 @@ NLPD 0.24 vs 1.35; ensemble negatives 0/8000 vs 743/8000.
 """
 
 import equinox as eqx
+import gaussx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import lineax as lx
 import pytest
 from flowjax.bijections import AbstractBijection, Affine, Chain, Exp
 from gauss_flows_models.filters import ConjugateTransformFilter, TransformFilter
-
-
-# `pytest.importorskip` only catches ImportError. A gaussx whose own pins are
-# unmet can fail partway through its import with other exception types (seen
-# in practice as an AttributeError from a matfree version mismatch). Skip on
-# any import failure so the reason is reported rather than collapsing the
-# whole collection.
-try:
-    import gaussx
-    import lineax as lx
-except Exception as exc:  # gaussx import can fail in several ways here
-    pytest.skip(
-        f"gaussx is not importable here ({type(exc).__name__}: {exc}); "
-        "install it into an environment where its pins are resolved to run "
-        "the TransformFilter tests.",
-        allow_module_level=True,
-    )
 
 
 N = 2

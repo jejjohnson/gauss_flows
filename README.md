@@ -31,6 +31,8 @@ Not yet on PyPI. Install from source:
 pip install "gauss-flows-models @ git+https://github.com/jejjohnson/gauss_flows#subdirectory=packages/gauss-flows-models" "gauss-flows-maps @ git+https://github.com/jejjohnson/gauss_flows#subdirectory=packages/gauss-flows-maps"
 ```
 
+`gauss-flows-models` depends on [gaussx](https://github.com/jejjohnson/gaussx), pinned by git tag, so `pip` fetches it from GitHub along with the other dependencies.
+
 For development, see [Contributing](#contributing).
 
 ## What's inside

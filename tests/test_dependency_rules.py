@@ -126,12 +126,7 @@ FORBIDDEN_INSIDE: dict[str, dict[str, str]] = {
 
 #: imports left undeclared on purpose, kept in step with geostack:
 #: distribution -> reason
-UNDECLARED_OK: dict[str, str] = {
-    "gaussx": (
-        "the transform filters import gaussx lazily; gauss_flows#183"
-        " declares it, and geostack#343 then removes this entry"
-    ),
-}
+UNDECLARED_OK: dict[str, str] = {}
 
 #: directories that hold no import root
 SKIP_DIRS = {

@@ -33,7 +33,7 @@ uv run pytest --no-cov tests/test_capabilities.py tests/test_public_api.py
 
 ## When docs or docstrings changed
 
-- Docstring examples are not collected as doctests (three of them import `gaussx`, which is not a dependency); `tests/test_docstrings_render.py` checks that they render, so run the example yourself and check the expected output is what the code prints.
+- Docstring examples are not collected as doctests (three of them import `gaussx`, and the whole set takes about a minute); `tests/test_docstrings_render.py` checks that they render, so run the example yourself and check the expected output is what the code prints.
 - Docstring maths is Unicode, never `$…$`. When the `eman-style-math` skill is installed, check each changed page: `uv run --with cyclopts --with loguru --with pyyaml python ~/.claude/skills/eman-style-math/scripts/check_math.py <file> --target myst`.
 - `uv run poe docs-api` (Zensical, strict) for docstrings and `docs/api/`, and `uv run poe docs-check` (strict validation of both halves, no themed render) for prose and notebooks. Run `uv run poe docs` too when your mystmd is current; an old local mystmd can hang at the theme step, and then local verification stops at `docs-check` while CI's docs job (`docs.yml`) builds and link-checks everything: say in the PR which one you ran.
 
