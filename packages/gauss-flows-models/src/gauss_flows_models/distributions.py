@@ -8,8 +8,10 @@ from __future__ import annotations
 from gauss_flows_models._src.distributions import (
     ClassCondDiagGaussian,
     ConditionalDiagGaussian,
+    GaussianFieldLike,
     GaussianMixture,
     GaussianPCA,
+    GMRFBase,
     LinearGaussianSSM,
     UniformOnSphere,
     VonMisesFisher,
@@ -19,6 +21,8 @@ from gauss_flows_models._src.distributions import (
 __all__ = [
     "ClassCondDiagGaussian",
     "ConditionalDiagGaussian",
+    "GMRFBase",
+    "GaussianFieldLike",
     "GaussianMixture",
     "GaussianPCA",
     "LinearGaussianSSM",

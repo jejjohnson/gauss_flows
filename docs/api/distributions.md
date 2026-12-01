@@ -28,6 +28,36 @@ mean/scale from a context vector for amortised inference and class-conditional f
 
 ::: gauss_flows_models.distributions.LinearGaussianSSM
 
+## Gaussian Markov random fields
+
+`GMRFBase` wraps one of gaussx's Gaussian Markov random fields (`GaussianMRF`, `IntrinsicGMRF`, `BYM2GMRF` or `ConstrainedGMRF`), $x \sim \mathcal{N}(\mu, \Lambda^{-1})$ with a sparse or structured precision $\Lambda$, so that a flow over a gridded field starts from a Matérn or AR(1) field and its bijections only learn what the Gaussian field cannot express. `log_prob` and `sample` are the field's, so they use whatever structure the precision has; the field's array leaves ($\mu$ and the arrays inside $\Lambda$, such as $\kappa$ and $\tau$) are trainable like any other flow parameter. An intrinsic field is improper and is a valid base only on its constrained subspace, so `GMRFBase` raises `ValueError` for an `IntrinsicGMRF` or `BYM2GMRF` with `constraint="none"`. `GaussianFieldLike` is the `Protocol` that says what the wrapper uses: an `event_shape`, `log_prob` and `sample`.
+
+A Matérn field on a regular grid solves $(\kappa^2 - \Delta)^{\alpha/2}\, \tau\, x = \mathcal{W}$ (Lindgren, Rue and Lindström, 2011), and gaussx's `spde_precision_grid` builds its precision; an AR(1) chain comes from `ar1_precision`. Here the field is a Matérn field on a 64 × 64 grid ($\alpha = 2$, $\kappa = 0.2$ per cell, $\tau = 1$), the base of a flow over the flattened grid:
+
+```python
+import gaussx as gx
+import jax.numpy as jnp
+import jax.random as jr
+from flowjax.bijections import Affine
+from flowjax.distributions import Transformed
+from gauss_flows_models.distributions import GMRFBase
+
+# Λ: Matérn SPDE precision on the grid, as an operator on the 4096 cells
+precision = gx.spde_precision_grid((64, 64), kappa=0.2, tau=1.0, alpha=2)
+
+# x ~ 𝒩(0, Λ⁻¹), the base of a flow over the grid; event shape (4096,)
+base = GMRFBase(gx.GaussianMRF(jnp.zeros(64 * 64), precision))
+
+# a flow whose bijections learn what the Gaussian field cannot express
+flow = Transformed(base, Affine(jnp.zeros(64 * 64), jnp.ones(64 * 64)))
+samples = flow.sample(jr.key(0), (4,))  # (4, 4096)
+log_prob = flow.log_prob(samples)  # (4,)
+```
+
+::: gauss_flows_models.distributions.GMRFBase
+
+::: gauss_flows_models.distributions.GaussianFieldLike
+
 ## Manifold (sphere) distributions
 
 Distributions on the unit sphere $\mathbb{S}^{d}\subset\mathbb{R}^{d+1}$ for directional data
