@@ -8,7 +8,7 @@ The rules for every agent live in `AGENTS.md`; this file adds only what is speci
 
 - **Reuse first.** Search `docs/api/capabilities.md` (every public name in gauss_flows, then the public API of the libraries it builds on) before writing a helper; the "Reuse before you write" table in `AGENTS.md` maps the usual hand-rolled code to what already exists.
 - **Skills** in `.claude/skills/` load on their own when a task matches their description (or run them as `/<name>`):
-  - building: `add-bijection`, `add-surjection`, `add-distribution`, `add-guide-page`, `add-notebook`;
+  - building: `add-bijection`, `add-surjection`, `add-distribution`, `add-conditioner`, `add-guide-page`, `add-notebook`;
   - shipping: `pre-pr-check`, `gauss_flows-review`, `squash-commit`;
   - GitHub housekeeping: `create-gh-issue`, `link-gh-issues`.
 - **Personal skills** from [jejagents](https://github.com/jejjohnson/jejagents), when installed in `~/.claude/skills/`, set the house style: `python-style` for any Python, `eman-style-math` for any maths, `code-sketch` for pseudocode, `eman-prose-tech` for prose in the maintainer's voice, `report` before `create-gh-issue`. The "House style" and "Personal skills" sections of `AGENTS.md` say which covers what; where a skill and `AGENTS.md` disagree, gauss_flows's documented departures in `AGENTS.md` win.

@@ -87,6 +87,10 @@ ignore = ["E402", "E721", "E731", "E741", "RUF002"]
 # allow longer lines, skip zip(strict=...) / closure-capture pedantry,
 # and accept Greek letters in math-heavy markdown.
 "docs/notebooks/*.ipynb" = ["E501", "B023", "B905", "F541", "RUF003", "I001"]
+# The conditioners moved unchanged from geonnax, with its jaxtyping shape strings
+# (`Float[Array, " C"]`, which trip F722 and which UP037 must not unquote) and
+# Greek letters in comments.
+"packages/gauss-flows-maps/src/gauss_flows_maps/_src/conditioners.py" = ["F722", "UP037", "RUF003"]
 
 [tool.ruff.lint.isort]
 combine-as-imports = true
