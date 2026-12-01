@@ -10,6 +10,6 @@ from __future__ import annotations
 from gauss_flows_maps import bijections, conditioning, sphere, surjections
 
 
-__version__ = "0.1.9"  # x-release-please-version
+__version__ = "0.2.0"  # x-release-please-version
 
 __all__ = ["bijections", "conditioning", "sphere", "surjections"]
