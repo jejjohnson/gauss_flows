@@ -10,7 +10,9 @@ on them (and of ``log_det`` in ``"exp"`` mode). The file was written by a script
 that imported geonnax's ``_conditioners.py`` at ``91efd7c`` under this workspace's
 locked JAX (0.9.2); these tests do not import geonnax. In one environment the two
 copies agree bit for bit; geonnax's own environment (JAX 0.10.1) moves the outputs
-by at most 2.4e-7, the last bit, so a JAX upgrade here may need the file rewritten.
+by at most 2.4e-7, the last bit, and so does another CPU's matrix-multiply kernel
+(1.2e-7 on CI), so the outputs are compared to 1e-6 while the parameters, which come
+from the random number generator alone, are compared bit for bit.
 """
 
 from __future__ import annotations
@@ -90,7 +92,7 @@ def test_init_matches_geonnax(case: str, reference: dict[str, np.ndarray]) -> No
 
 @pytest.mark.parametrize("case", CASES)
 def test_call_matches_geonnax(case: str, reference: dict[str, np.ndarray]) -> None:
-    """Given geonnax's parameters, it returns geonnax's outputs, to 0 in float32."""
+    """Given geonnax's parameters, it returns geonnax's outputs, to 1e-6."""
     layer = _build(case)
     name = _linear_name(case)
     prefix = f"{case}/{name}"
@@ -106,11 +108,15 @@ def test_call_matches_geonnax(case: str, reference: dict[str, np.ndarray]) -> No
     z = jnp.asarray(reference[f"{case}/z"])
     y = jax.vmap(layer)(h, z)
     assert y.dtype == jnp.float32
-    np.testing.assert_array_equal(np.asarray(y), reference[f"{case}/y"])
+    np.testing.assert_allclose(
+        np.asarray(y), reference[f"{case}/y"], rtol=1e-6, atol=1e-6
+    )
     if case == "affine_exp":
         assert isinstance(layer, AffineModulation)
         log_det = jax.vmap(layer.log_det)(z)
-        np.testing.assert_array_equal(np.asarray(log_det), reference[f"{case}/log_det"])
+        np.testing.assert_allclose(
+            np.asarray(log_det), reference[f"{case}/log_det"], rtol=1e-6, atol=1e-6
+        )
 
 
 # ---- ported from geonnax's "Tier B: conditioning" ---------------------------
