@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import doctest
+
 import equinox as eqx
+import gaussx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -21,7 +24,7 @@ from flowjax.bijections import (
     Stack,
     Vmap,
 )
-from flowjax.distributions import AbstractDistribution, Normal, Transformed
+from flowjax.distributions import Normal, Transformed
 from gauss_flows_maps._src.transforms.bijections.linear.rotation import (
     HouseholderRotation,
     OrthogonalRotation,
@@ -33,11 +36,13 @@ from gauss_flows_maps.bijections import (
     MixtureLogisticCDF,
     RQSplineMarginal,
 )
+from gauss_flows_models._src.flows import kalman
 from gauss_flows_models._src.flows.kalman import (
     _N_PROBE_POINTS,
     _mixes_channels,
     _probe_mixes_channels,
 )
+from gauss_flows_models.distributions import LinearGaussianSSM
 from gauss_flows_models.filters import normalizing_kalman_filter
 
 
@@ -76,46 +81,38 @@ def _coupling_warp(key, n_channels=N_CHANNELS, cond_dim=None):
     )
 
 
-def _unconditional_base(n_steps=N_STEPS, n_channels=N_CHANNELS):
-    """Stands in for a linear-Gaussian state-space base: event shape (T, M)."""
-    return Normal(jnp.zeros((n_steps, n_channels)))
+def _white_noise_ssm(n_steps=N_STEPS, n_channels=N_CHANNELS, *, masked=False):
+    """A standard normal over (T, M), written as a linear-Gaussian SSM.
 
-
-class _MaskedStandardNormal(AbstractDistribution):
-    """A standard normal over (T, M) that consumes an observation mask.
-
-    With ``marginalise=True`` its log density sums over the observed entries
-    only, as a state-space base that marginalises the missing ones would; with
-    ``marginalise=False`` it ignores the mask and only carries a ``cond_shape``.
+    With A = 0, Q = 0, H = I and R = I every innovation covariance is I, so the
+    density is ∑ log 𝒩(y_t; 0, I) exactly, and the masked form sums it over the
+    observed entries only. That keeps the closed-form references below simple
+    while the tests run through the real `LinearGaussianSSM` base.
     """
+    return LinearGaussianSSM(
+        transition=jnp.zeros((n_channels, n_channels)),
+        obs_model=jnp.eye(n_channels),
+        process_noise=jnp.zeros((n_channels, n_channels)),
+        obs_noise=jnp.eye(n_channels),
+        init_mean=jnp.zeros(n_channels),
+        init_cov=jnp.eye(n_channels),
+        n_steps=n_steps,
+        masked=masked,
+    )
 
-    shape: tuple[int, ...]
-    cond_shape: tuple[int, ...]
-    marginalise: bool = eqx.field(static=True)
 
-    def __init__(self, n_steps, n_channels, *, marginalise):
-        self.shape = (n_steps, n_channels)
-        self.cond_shape = (n_steps, n_channels)
-        self.marginalise = marginalise
-
-    def _log_prob(self, x, condition=None):
-        logp = jax.scipy.stats.norm.logpdf(x)  # (T, M)
-        if self.marginalise:
-            logp = jnp.where(condition, logp, 0.0)
-        return jnp.sum(logp)
-
-    def _sample(self, key, condition=None):
-        return jr.normal(key, self.shape)
+def _unconditional_base(n_steps=N_STEPS, n_channels=N_CHANNELS):
+    """A linear-Gaussian state-space base: event shape (T, M)."""
+    return _white_noise_ssm(n_steps, n_channels)
 
 
 def _conditional_base(n_steps=N_STEPS, n_channels=N_CHANNELS):
     """A base that consumes a condition, i.e. the masked case.
 
     The guard keys on ``cond_shape``, not on the concrete type, so any
-    conditional base exercises the same code path a masked state-space base
-    would.
+    conditional base exercises the same code path.
     """
-    return _MaskedStandardNormal(n_steps, n_channels, marginalise=False)
+    return _white_noise_ssm(n_steps, n_channels, masked=True)
 
 
 # ---------------------------------------------------------------------------
@@ -211,9 +208,9 @@ def test_guard_allows_unmasked_base_with_coupling():
 
 
 def test_guard_is_duck_typed_not_isinstance_based():
-    """Any base with a non-None cond_shape trips the guard, gaussx or not.
+    """Any base with a non-None cond_shape trips the guard, whatever its type.
 
-    The stub below is not a `gaussx.MaskedLGSSM` and shares no base class with
+    The stub below is not a `LinearGaussianSSM` and shares no base class with
     one, so this asserts the guard reads `cond_shape` rather than a type.
     """
 
@@ -389,7 +386,7 @@ def test_returns_a_transformed():
 
 def _masking_base(n_steps=N_STEPS, n_channels=N_CHANNELS):
     """A base that genuinely marginalises the unobserved entries."""
-    return _MaskedStandardNormal(n_steps, n_channels, marginalise=True)
+    return _white_noise_ssm(n_steps, n_channels, masked=True)
 
 
 def _reference_masked_log_prob(warp, y, mask):
@@ -1056,3 +1053,63 @@ def test_sampling_under_a_partial_mask_keeps_the_imputation_draws():
     assert spread[~mask].mean() > 0.5 * spread[mask].mean()
     # ... and are not pinned to the substitution reference.
     assert not jnp.allclose(samples[:, ~mask], warp.transform(jnp.zeros(N_CHANNELS))[0])
+
+
+# ---------------------------------------------------------------------------
+# Gate G-G4: a LinearGaussianSSM base under an identity warp is the Kalman filter
+# ---------------------------------------------------------------------------
+
+
+def _correlated_ssm(*, masked=False):
+    """A state-space base whose channels share a state, so the filter does work."""
+    keys = jr.split(jr.key(60), 3)
+    state_size = 3
+    return LinearGaussianSSM(
+        transition=0.9 * jnp.eye(state_size)
+        + 0.05 * jr.normal(keys[0], (state_size, state_size)),
+        obs_model=jr.normal(keys[1], (N_CHANNELS, state_size)),
+        process_noise=0.1 * jnp.eye(state_size),
+        obs_noise=0.2 * jnp.eye(N_CHANNELS),
+        init_mean=jr.normal(keys[2], (state_size,)),
+        init_cov=jnp.eye(state_size),
+        n_steps=N_STEPS,
+        masked=masked,
+    )
+
+
+def _kalman_log_likelihood(ssm, y, mask=None):
+    state = gaussx.kalman_filter(
+        ssm.transition,
+        ssm.obs_model,
+        ssm.process_noise,
+        ssm.obs_noise,
+        y,
+        ssm.init_mean,
+        ssm.init_cov,
+        mask=mask,
+    )
+    return state.log_likelihood
+
+
+def test_identity_warp_over_a_state_space_base_is_the_kalman_likelihood():
+    base = _correlated_ssm()
+    nkf = normalizing_kalman_filter(base, Identity((N_CHANNELS,)))
+    y = jr.normal(jr.key(61), (N_STEPS, N_CHANNELS))
+    assert jnp.abs(nkf.log_prob(y) - _kalman_log_likelihood(base, y)) < 1e-5
+
+
+def test_identity_warp_over_a_masked_state_space_base_is_the_kalman_likelihood():
+    base = _correlated_ssm(masked=True)
+    nkf = normalizing_kalman_filter(base, Identity((N_CHANNELS,)))
+    y = jr.normal(jr.key(62), (N_STEPS, N_CHANNELS))
+    mask = jr.bernoulli(jr.key(63), 0.6, (N_STEPS, N_CHANNELS))
+    assert not jnp.all(mask)
+    got = nkf.log_prob(y, condition=mask)
+    assert jnp.abs(got - _kalman_log_likelihood(base, y, mask)) < 1e-5
+
+
+def test_docstring_examples_run():
+    """The documented example builds and scores a normalizing Kalman filter."""
+    results = doctest.testmod(kalman, optionflags=doctest.NORMALIZE_WHITESPACE)
+    assert results.attempted > 0
+    assert results.failed == 0

@@ -65,6 +65,8 @@ density over the latent series and the warp maps each timestep into observation
 space, so the Markov structure survives and the Kalman recursion still applies in
 latent space.
 
+The base is typically a [`LinearGaussianSSM`](distributions.md#state-space-bases), whose `log_prob` is the Kalman filter's marginal likelihood; build it with `masked=True` for partially observed series, or with `LinearGaussianSSM.from_sde` for a Gaussian-process prior over irregular observation times. The example below uses it.
+
 Two things it exists to get right. First, the construction needs **two nested**
 `Vmap`s — one over channels, one over time — and skipping the channel one raises a
 shape error that mentions neither `Vmap` nor the axis at fault. The constructor
