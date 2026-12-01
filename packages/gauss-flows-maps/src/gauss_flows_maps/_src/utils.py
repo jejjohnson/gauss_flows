@@ -6,19 +6,6 @@ from jax import Array
 from jaxtyping import ArrayLike
 
 
-def stable_norm_logpdf(x: ArrayLike) -> Array:
-    """Compute log PDF of standard normal in a numerically stable way.
-
-    Args:
-        x: Input values.
-
-    Returns:
-        Log PDF values.
-    """
-    x = jnp.asarray(x, dtype=float)
-    return -0.5 * (jnp.log(2 * jnp.pi) + x**2)
-
-
 def bisection_inverse(
     fn,
     y: ArrayLike,

@@ -81,7 +81,6 @@ Before writing a bijection, a log-density, an inverse or a measure, find out whe
 | A stack of identical layers | `eqx.filter_vmap` over the constructor, then FlowJax `Scan` |
 | A training loop | `fit_gaussianization_flow`, or `flowjax.train.fit_to_data` |
 | A data-driven initialisation of a Gaussianization flow | `fit_rbig`, `fit_rbig_coupling`, `iterative_rbig` |
-| `jax.scipy.stats.norm.logpdf` far in the tails | `utils.stable_norm_logpdf` |
 | A bisection or Newton loop to invert a monotone map | `utils.bisection_inverse` (correct gradients), or `optimistix.root_find` with `optimistix.Bisection` |
 | The divergence of a vector field | `gaussx.trace` of `lineax.JacobianLinearOperator(f, x, jac="fwd")`, exact or with `stochastic=True` (as `FFJORD._divergence` does) |
 | A Gaussian entropy, total correlation, mutual information or KL in closed form | `gaussian_entropy`, `gaussian_total_correlation`, `gaussian_mutual_information`, `gaussian_kl_divergence` |

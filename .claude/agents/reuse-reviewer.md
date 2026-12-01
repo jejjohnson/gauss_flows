@@ -15,7 +15,7 @@ The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit r
 1. List every function, class, method and module the diff **adds**, with file:line, and say in a few words what it computes (the map, the density or the estimator, not the name).
 2. For each, search for an existing equivalent:
    - `docs/api/capabilities.md` — every public gauss_flows name, grouped by the module that defines it, then the public API of flowjax (`bijections`, `distributions`, `flows`, `train`), equinox, paramax, functax (`interp`, `geometry`), optimistix, diffrax, matfree (`stochtrace`) and numpyro;
-   - the private helpers in the "Reuse before you write" table of `AGENTS.md` (`utils.stable_norm_logpdf`, `utils.bisection_inverse`, the histogram entropies in `info_theory`);
+   - the private helpers in the "Reuse before you write" table of `AGENTS.md` (`utils.bisection_inverse`, the histogram entropies in `info_theory`);
    - a grep of `packages/*/src/` for the key operation (`slogdet`, `ndtri`, `logsumexp`, `root_find`, `diffeqsolve`, `jr.split`, the error-message text).
 3. Also flag, wherever they appear in the diff:
    - a hand-written affine, permutation, Householder, planar, spline or masked-autoregressive layer, or a wrapper that inverts or stacks bijections → FlowJax's `Affine`, `Permute`, `Householder`, `Planar`, `RationalQuadraticSpline`, `MaskedAutoregressive`, `Coupling`, `Invert`, `Chain`, `Scan`, `Vmap`, `Stack`;
