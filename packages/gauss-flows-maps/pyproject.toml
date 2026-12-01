@@ -1,7 +1,7 @@
 [project]
 name = "gauss-flows-maps"
 description = "Invertible and conditioned maps for normalizing flows in JAX: bijections, surjections and conditioning"
-version = "0.1.9"
+version = "0.2.0"
 authors = [
     { name = "Juan Emmanuel Johnson", email = "jemanjohnson34@gmail.com" },
 ]
