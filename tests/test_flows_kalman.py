@@ -6,7 +6,6 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
-import numpyro.distributions as ndist
 import pytest
 from flowjax.bijections import (
     Affine,
@@ -22,14 +21,13 @@ from flowjax.bijections import (
     Stack,
     Vmap,
 )
-from flowjax.distributions import Normal, Transformed
+from flowjax.distributions import AbstractDistribution, Normal, Transformed
 
 from gauss_flows import (
     InverseGaussCDF,
     MixtureGaussianCDF,
     MixtureGaussianCDFCoupling,
     MixtureLogisticCDF,
-    NumpyroBase,
     RQSplineMarginal,
     normalizing_kalman_filter,
 )
@@ -80,24 +78,45 @@ def _coupling_warp(key, n_channels=N_CHANNELS, cond_dim=None):
 
 
 def _unconditional_base(n_steps=N_STEPS, n_channels=N_CHANNELS):
-    """Stands in for `NumpyroBase(dist=gaussx.LGSSM(...))`: event shape (T, M)."""
+    """Stands in for a linear-Gaussian state-space base: event shape (T, M)."""
     return Normal(jnp.zeros((n_steps, n_channels)))
 
 
+class _MaskedStandardNormal(AbstractDistribution):
+    """A standard normal over (T, M) that consumes an observation mask.
+
+    With ``marginalise=True`` its log density sums over the observed entries
+    only, as a state-space base that marginalises the missing ones would; with
+    ``marginalise=False`` it ignores the mask and only carries a ``cond_shape``.
+    """
+
+    shape: tuple[int, ...]
+    cond_shape: tuple[int, ...]
+    marginalise: bool = eqx.field(static=True)
+
+    def __init__(self, n_steps, n_channels, *, marginalise):
+        self.shape = (n_steps, n_channels)
+        self.cond_shape = (n_steps, n_channels)
+        self.marginalise = marginalise
+
+    def _log_prob(self, x, condition=None):
+        logp = jax.scipy.stats.norm.logpdf(x)  # (T, M)
+        if self.marginalise:
+            logp = jnp.where(condition, logp, 0.0)
+        return jnp.sum(logp)
+
+    def _sample(self, key, condition=None):
+        return jr.normal(key, self.shape)
+
+
 def _conditional_base(n_steps=N_STEPS, n_channels=N_CHANNELS):
-    """A base that consumes a condition, i.e. the masked case, without gaussx.
+    """A base that consumes a condition, i.e. the masked case.
 
     The guard keys on ``cond_shape``, not on the concrete type, so any
-    conditional base exercises the same code path a `gaussx.LGSSMFactory`
+    conditional base exercises the same code path a masked state-space base
     would.
     """
-    return NumpyroBase(
-        dist_factory=lambda mask: (
-            ndist.Normal(0.0, 1.0).expand((n_steps, n_channels)).to_event(2)
-        ),
-        event_shape=(n_steps, n_channels),
-        cond_shape=(n_steps, n_channels),
-    )
+    return _MaskedStandardNormal(n_steps, n_channels, marginalise=False)
 
 
 # ---------------------------------------------------------------------------
@@ -365,63 +384,13 @@ def test_returns_a_transformed():
 
 
 # ---------------------------------------------------------------------------
-# Against a real gaussx state-space base
-# ---------------------------------------------------------------------------
-
-
-def _gaussx_or_skip():
-    """Import gaussx, skipping on ANY failure.
-
-    `pytest.importorskip` only catches ImportError, and a gaussx whose own pins
-    are unmet can fail partway through its import with other exception types
-    (seen in practice as an AttributeError from a matfree version mismatch).
-    """
-    try:
-        import gaussx
-    except Exception as exc:  # gaussx import can fail in several ways here
-        pytest.skip(f"gaussx is not importable here ({type(exc).__name__}: {exc})")
-    return gaussx
-
-
-def test_with_a_gaussx_lgssm_base():
-    gaussx = _gaussx_or_skip()
-
-    n_state = N_CHANNELS
-    base = NumpyroBase(
-        dist=gaussx.LGSSM(
-            0.9 * jnp.eye(n_state),
-            jnp.eye(N_CHANNELS),
-            0.1 * jnp.eye(n_state),
-            0.1 * jnp.eye(N_CHANNELS),
-            jnp.zeros(n_state),
-            jnp.eye(n_state),
-            n_steps=N_STEPS,
-        )
-    )
-    warp = _elementwise_warp()
-    nkf = normalizing_kalman_filter(base, warp)
-    assert nkf.shape == (N_STEPS, N_CHANNELS)
-
-    y = 0.3 * jr.normal(jr.key(17), (N_STEPS, N_CHANNELS))
-    z, log_det = jax.vmap(warp.inverse_and_log_det)(y)
-    expected = base.log_prob(z) + log_det.sum()
-    assert jnp.abs(nkf.log_prob(y) - expected) < 1e-13
-
-
-# ---------------------------------------------------------------------------
 # Masked change of variables: the log-det counts observed channels only
 # ---------------------------------------------------------------------------
 
 
 def _masking_base(n_steps=N_STEPS, n_channels=N_CHANNELS):
     """A base that genuinely marginalises the unobserved entries."""
-    return NumpyroBase(
-        dist_factory=lambda mask: (
-            ndist.Normal(0.0, 1.0).expand((n_steps, n_channels)).mask(mask).to_event(2)
-        ),
-        event_shape=(n_steps, n_channels),
-        cond_shape=(n_steps, n_channels),
-    )
+    return _MaskedStandardNormal(n_steps, n_channels, marginalise=True)
 
 
 def _reference_masked_log_prob(warp, y, mask):

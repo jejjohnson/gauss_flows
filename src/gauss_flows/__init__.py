@@ -15,7 +15,6 @@ from gauss_flows._src.distributions import (
     ConditionalDiagGaussian,
     GaussianMixture,
     GaussianPCA,
-    NumpyroBase,
     UniformOnSphere,
     VonMisesFisher,
 )
@@ -30,7 +29,7 @@ from gauss_flows._src.flows import (
     normalizing_kalman_filter,
     rbig_conjugate_filter,
 )
-from gauss_flows._src.inference import FlowDist, FlowGuide, fit_gaussianization_flow
+from gauss_flows._src.inference import fit_gaussianization_flow
 from gauss_flows._src.info_theory import (
     entropy,
     entropy_reduction,
@@ -125,8 +124,6 @@ __all__ = [
     "DiffeqConcat",
     "DiffeqMLP",
     "FixedRotation",
-    "FlowDist",
-    "FlowGuide",
     "GINCoupling",
     "GaussianMixture",
     "GaussianPCA",
@@ -142,7 +139,6 @@ __all__ = [
     "MixtureGaussianCDF",
     "MixtureGaussianCDFCoupling",
     "MixtureLogisticCDF",
-    "NumpyroBase",
     "Orthogonal1x1Conv",
     "OrthogonalConvExponential",
     "OrthogonalRotation",

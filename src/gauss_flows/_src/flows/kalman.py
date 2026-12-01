@@ -479,9 +479,11 @@ def normalizing_kalman_filter(
     masked base restricts which warps are allowed.
 
     Args:
-        base: Any distribution with event shape ``(T, M)`` — typically
-            ``NumpyroBase(dist=gaussx.LGSSM(...))``, or the ``dist_factory``
-            form wrapping ``gaussx.LGSSMFactory`` for the masked case. A
+        base: Any distribution with event shape ``(T, M)`` — typically a
+            linear-Gaussian state-space distribution, such as
+            ``pyrox_gauss.LGSSM`` wrapped by ``pyrox_flows.NumpyroBase``, or
+            ``pyrox_gauss.LGSSMFactory`` in ``dist_factory`` form for the
+            masked case. A
             non-``None`` ``cond_shape`` is taken to mean the base consumes an
             observation mask.
         warp: Bijection with event shape ``(M,)``, mapping base values to
@@ -517,10 +519,10 @@ def normalizing_kalman_filter(
         - ``sample(key, (S,))``: ``(S, T, M)``
 
     Examples:
-        >>> import gaussx
         >>> import jax.numpy as jnp
         >>> from flowjax.bijections import Affine, Chain, RationalQuadraticSpline, Vmap
-        >>> from gauss_flows import NumpyroBase, normalizing_kalman_filter
+        >>> from flowjax.distributions import Normal
+        >>> from gauss_flows import normalizing_kalman_filter
         >>> M, T = 4, 8
         >>> # 1. Channel axis: lift the scalar spline to an M-vector, THEN chain.
         >>> warp = Chain([
@@ -528,10 +530,8 @@ def normalizing_kalman_filter(
         ...          in_axes=None, axis_size=M),
         ...     Affine(loc=jnp.zeros(M), scale=jnp.ones(M)),
         ... ])
-        >>> base = NumpyroBase(dist=gaussx.LGSSM(
-        ...     0.9 * jnp.eye(M), jnp.eye(M), 0.1 * jnp.eye(M), 0.1 * jnp.eye(M),
-        ...     jnp.zeros(M), jnp.eye(M), n_steps=T,
-        ... ))
+        >>> # Any (T, M) base; a state-space base keeps the Kalman recursion.
+        >>> base = Normal(jnp.zeros((T, M)))
         >>> nkf = normalizing_kalman_filter(base, warp)   # 2. Time axis, for you.
         >>> nkf.shape
         (8, 4)
@@ -589,7 +589,8 @@ def normalizing_kalman_filter(
                 f"warp consumes a condition of shape {warp.cond_shape} but base "
                 "does not consume one at all. A conditional warp needs a base "
                 "that takes the same per-timestep condition (the observation "
-                "mask), e.g. NumpyroBase(dist_factory=gaussx.LGSSMFactory(...))."
+                "mask), e.g. pyrox_flows.NumpyroBase(dist_factory="
+                "pyrox_gauss.LGSSMFactory(...))."
             )
         if tuple(base.cond_shape) != (n_base_steps, *warp.cond_shape):
             raise ValueError(
