@@ -22,7 +22,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 API_DOCS = ROOT / "docs" / "api"
 PACKAGES = {
-    "gauss_flows_maps": {"bijections", "conditioning", "sphere", "surjections"},
+    "gauss_flows_maps": {
+        "bijections",
+        "conditioning",
+        "monotone",
+        "sphere",
+        "surjections",
+    },
     "gauss_flows_models": {
         "distributions",
         "filters",

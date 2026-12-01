@@ -74,6 +74,7 @@ nav:
   - Capability index: capabilities.md
   - Bijections: bijections.md
   - Surjections & Stochastic: surjections.md
+  - Monotone inverses: monotone.md
   - Base Distributions: distributions.md
   - Flows & RBIG: flows.md
   - Training: inference.md
