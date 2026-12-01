@@ -26,6 +26,7 @@ PACKAGES = {
         "bijections",
         "conditioning",
         "monotone",
+        "reparam",
         "sphere",
         "surjections",
     },
