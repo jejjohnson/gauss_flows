@@ -46,6 +46,9 @@ dev = [
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.5.0",
     "pre-commit>=4.5.1",
+    "poethepoet>=0.49.0",
+    "cyclopts>=5.3.3",
+    "loguru>=0.7.3",
     "scipy>=1.13",
     "optax>=0.1",
 ]
@@ -56,14 +59,27 @@ typecheck = [
     "ty>=0.0.29",
 ]
 docs = [
-    "mkdocs>=1.6.1",
-    "mkdocs-material>=9.5",
-    "mkdocstrings[python]>=0.25",
-    "mkdocs-jupyter>=0.24",
-    "jupytext>=1.19.1",
-    "ipykernel>=6.29",
-    "matplotlib>=3.10.8",
+    # The prose half of the site is built by mystmd, a Node CLI installed with
+    # `npm install -g mystmd` rather than through uv. See docs/README.md.
+    # Zensical (the successor to Material for MkDocs, which reached end of life
+    # on 2026-11-05) builds only the API reference from mkdocs.yml; its
+    # `objects.inv` is what lets the MyST prose cross-reference into it.
+    "zensical>=0.0.74",
+    "mkdocstrings[python]>=1.0.6",
+    "jupytext>=1.19.6",
+    "ipykernel>=7.3.0",
+    "nbconvert>=7.17.2",
+    # matplotlib, seaborn and watermark are needed only to re-execute the
+    # notebooks (the add-notebook skill); the docs build renders their stored
+    # outputs and never runs them.
+    "matplotlib>=3.11.2",
     "seaborn>=0.13",
+    "watermark>=2.6.0",
+    # pygments 2.20.0 dropped the None -> '' coercion for HtmlFormatter(filename=...),
+    # but pymdownx.highlight 10.21.x still passes the untitled-code-block title
+    # through as None. Pin until a fixed pymdown-extensions release ships
+    # (jejjohnson/pypackage_template#38).
+    "pygments>=2.21.0,<2.22",
 ]
 
 [build-system]
@@ -112,7 +128,10 @@ unresolved-attribute = "ignore"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers --tb=short --cov=src/gauss_flows --cov-report=term-missing --cov-report=xml:coverage.xml"
+# `--cov` takes its source from [tool.coverage.run], so the package path is
+# written once. Test tiers: see "Test tiers" in AGENTS.md; CI runs the fast tier
+# (`-m "not slow and not integration"`) in four shards (`--shard`, tests/conftest.py).
+addopts = "-ra --strict-markers --tb=short --cov --cov-report=term-missing --cov-report=xml:coverage.xml"
 markers = [
     "slow: marks tests as slow — training loops, large-sample convergence checks (deselect with '-m \"not slow\"')",
     "integration: marks end-to-end integration tests — build model → fit → evaluate",
@@ -125,3 +144,180 @@ omit = ["tests/*"]
 [tool.coverage.report]
 show_missing = true
 fail_under = 80
+
+# ---------------------------------------------------------------------------
+# Task runner (Poe the Poet) — replaces the old Makefile.
+#   uv run poe            # list every task with its help text
+#   uv run poe install    # first run: `uv run` syncs the dev group, so poe exists
+# Extra arguments are passed through to the underlying command, e.g.
+#   uv run poe test-fast tests/test_flows.py -k sample
+# ---------------------------------------------------------------------------
+[tool.poe]
+# Tasks call `uv run --group …` themselves, exactly as CI does, so poe must not
+# wrap them in a second `uv run`.
+executor = { type = "simple" }
+# Load .env when present (see .env.example); a missing file is fine.
+envfile = { optional = ".env" }
+
+[tool.poe.env]
+# Overridable from .env or the shell.
+PKGROOT.default = "src/gauss_flows"
+TYPECHECK_EXTRA.default = "scripts"
+
+# --- Meta -------------------------------------------------------------------
+
+[tool.poe.tasks.version]
+verbosity = -1  # don't echo the inline script
+help = "Display package version and git hash"
+interpreter = "python"
+shell = """
+import subprocess, tomllib
+with open("pyproject.toml", "rb") as f:
+    version = tomllib.load(f)["project"]["version"]
+git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+print(f"Package : {version}")
+print(f"Git hash: {git.stdout.strip() or 'unknown'}")
+"""
+
+# --- Setup ------------------------------------------------------------------
+
+[tool.poe.tasks.install]
+help = "Install all dependency groups via uv + pre-commit hooks"
+sequence = [
+    { cmd = "uv sync --all-groups" },
+    { cmd = "uv run pre-commit install" },
+]
+
+[tool.poe.tasks.init]
+verbosity = -1  # don't echo the inline script
+help = "Bootstrap .env from .env.example (skip if .env already exists)"
+interpreter = "python"
+shell = """
+import pathlib, shutil
+if pathlib.Path(".env").exists():
+    print(".env already exists — skipping.")
+else:
+    shutil.copy(".env.example", ".env")
+    print(".env created from .env.example")
+"""
+
+# --- Quality ----------------------------------------------------------------
+
+[tool.poe.tasks.lint]
+help = "Lint with ruff (no auto-fix) — entire repo"
+cmd = "uv run --group lint ruff check ."
+
+[tool.poe.tasks.format]
+help = "Format with ruff (format + auto-fix) — entire repo"
+sequence = [
+    { cmd = "uv run --group lint ruff format ." },
+    { cmd = "uv run --group lint ruff check --fix ." },
+]
+
+[tool.poe.tasks.format-check]
+help = "Check formatting without changing files (what CI runs)"
+cmd = "uv run --group lint ruff format --check ."
+
+[tool.poe.tasks.typecheck]
+help = "Type-check with ty ($PKGROOT and $TYPECHECK_EXTRA)"
+cmd = "uv run --group typecheck ty check ${PKGROOT} ${TYPECHECK_EXTRA}"
+
+# --- Testing ----------------------------------------------------------------
+
+[tool.poe.tasks.test]
+help = "Run every tier, slow and integration included (no coverage)"
+cmd = "uv run pytest -v -n auto -o addopts=--strict-markers"
+
+[tool.poe.tasks.test-fast]
+help = "Run the fast tier CI runs (not slow, not integration), no coverage"
+cmd = "uv run pytest -q -n auto -m 'not slow and not integration' -o addopts=--strict-markers"
+
+[tool.poe.tasks.test-cov]
+help = "Run the fast tier with coverage and the 80 % floor (CI's tier, unsharded)"
+cmd = "uv run pytest -n auto -m 'not slow and not integration'"
+
+[tool.poe.tasks.check]
+help = "Everything CI checks: lint, format-check, typecheck, test-cov"
+sequence = ["lint", "format-check", "typecheck", "test-cov"]
+
+# --- Pre-commit -------------------------------------------------------------
+
+[tool.poe.tasks.precommit]
+help = "Run pre-commit hooks on all files"
+cmd = "uv run pre-commit run --all-files"
+
+# --- Build ------------------------------------------------------------------
+
+[tool.poe.tasks.build]
+help = "Build wheel and sdist into dist/"
+cmd = "uv build"
+
+[tool.poe.tasks.clean]
+verbosity = -1  # don't echo the inline script
+help = "Remove build artefacts and cache directories"
+interpreter = "python"
+shell = """
+import pathlib, shutil
+root = pathlib.Path(".")
+targets = [
+    "dist", "build", ".eggs", ".pytest_cache", ".ruff_cache", ".mypy_cache",
+    "site", "public", "docs/_build", ".coverage", "coverage.xml",
+]
+paths = [root / t for t in targets] + list(root.glob("*.egg-info"))
+paths += [p for p in root.rglob("__pycache__") if ".venv" not in p.parts]
+for p in paths:
+    if p.is_dir():
+        shutil.rmtree(p, ignore_errors=True)
+    elif p.exists():
+        p.unlink()
+print("Clean complete.")
+"""
+
+# --- Docs -------------------------------------------------------------------
+
+[tool.poe.tasks.docs]
+help = "Build the full site (MyST prose + Zensical API) into public/"
+cmd = "uv run python scripts/build_docs.py"
+
+[tool.poe.tasks.docs-check]
+help = "Validate docs sources without rendering the MyST theme"
+cmd = "uv run python scripts/build_docs.py --check"
+
+[tool.poe.tasks.docs-api]
+help = "Build only the Zensical API reference into site/"
+cmd = "uv run --group docs zensical build --strict"
+
+[tool.poe.tasks.docs-serve]
+help = "Build, then serve the assembled site at http://127.0.0.1:8000"
+sequence = ["docs", { cmd = "uv run python -m http.server 8000 --directory public" }]
+
+[tool.poe.tasks.capabilities]
+help = "Regenerate docs/api/capabilities.md (every public name, for reuse)"
+cmd = "uv run python scripts/capabilities.py"
+
+# --- GitHub housekeeping ----------------------------------------------------
+
+[tool.poe.tasks.gh-labels]
+help = "Bootstrap the GitHub label taxonomy (idempotent)"
+cmd = "bash .github/scripts/create-labels.sh"
+
+[tool.poe.tasks.gh-sub]
+help = "Link CHILDREN as sub-issues of PARENT (e.g. poe gh-sub 7 42 43 44)"
+cmd = "bash .github/scripts/link-issues.sh sub ${parent} ${children}"
+args = [
+    { name = "parent", positional = true, required = true, help = "Parent issue number" },
+    { name = "children", positional = true, multiple = true, required = true, help = "Child issue numbers" },
+]
+
+[tool.poe.tasks.gh-block]
+help = "Mark ISSUE as blocked by BLOCKED_BY (e.g. poe gh-block 44 43)"
+cmd = "bash .github/scripts/link-issues.sh block ${issue} ${blocked_by}"
+args = [
+    { name = "issue", positional = true, required = true, help = "The blocked issue" },
+    { name = "blocked_by", positional = true, required = true, help = "The blocking issue" },
+]
+
+[tool.poe.tasks.gh-show]
+help = "Show parent / sub-issues / blocking / blocked-by for ISSUE"
+cmd = "bash .github/scripts/link-issues.sh show ${issue}"
+args = [{ name = "issue", positional = true, required = true, help = "Issue number" }]

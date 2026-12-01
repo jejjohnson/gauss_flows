@@ -80,21 +80,15 @@ H = entropy(flow, n_samples=10_000, key=key)
 
 ## What's inside
 
-- **[Bijections](api/bijections.md)** — coupling, marginal CDFs, linear/rotation,
-  normalisation, periodic, classic residual, and continuous (FFJORD) layers.
-- **[Surjections & Stochastic](api/surjections.md)** — dimension-changing surjections and
-  VAE-style stochastic transforms with lower-bound likelihoods.
-- **[Base Distributions](api/distributions.md)** — Gaussian mixtures, low-rank PCA Gaussian,
-  conditional diagonals, and sphere distributions.
-- **[Flows & RBIG](api/flows.md)** — `SurVAEFlow`, the `gaussianization_flow` /
-  `coupling_gaussianization_flow` / `iterative_rbig` factories, and the `fit_rbig` warm-start.
-- **[NumPyro Inference](api/inference.md)** — `FlowDist`, `FlowGuide`, and
-  `fit_gaussianization_flow`.
-- **[Information Theory](api/info_theory.md)** — entropy, total correlation, mutual
-  information, KL, and negentropy (Monte-Carlo, analytical, and RBIG-way).
+- **Bijections** — coupling, marginal CDFs, linear/rotation, normalisation, periodic, classic residual, and continuous (FFJORD) layers, e.g. [`AffineCoupling`](xref:api#gauss_flows.AffineCoupling), [`MixtureGaussianCDF`](xref:api#gauss_flows.MixtureGaussianCDF), [`HouseholderRotation`](xref:api#gauss_flows.HouseholderRotation) and [`FFJORD`](xref:api#gauss_flows.FFJORD).
+- **Surjections & Stochastic** — dimension-changing surjections and VAE-style stochastic transforms with lower-bound likelihoods, e.g. [`Slice`](xref:api#gauss_flows.Slice), [`SimpleAbsSurjection`](xref:api#gauss_flows.SimpleAbsSurjection) and [`VAE`](xref:api#gauss_flows.VAE).
+- **Base Distributions** — Gaussian mixtures, low-rank PCA Gaussian, conditional diagonals, and sphere distributions, e.g. [`GaussianMixture`](xref:api#gauss_flows.GaussianMixture) and [`VonMisesFisher`](xref:api#gauss_flows.VonMisesFisher).
+- **Flows & RBIG** — [`SurVAEFlow`](xref:api#gauss_flows.SurVAEFlow), the [`gaussianization_flow`](xref:api#gauss_flows.gaussianization_flow) / [`coupling_gaussianization_flow`](xref:api#gauss_flows.coupling_gaussianization_flow) / [`iterative_rbig`](xref:api#gauss_flows.iterative_rbig) factories, and the [`fit_rbig`](xref:api#gauss_flows.fit_rbig) warm-start.
+- **NumPyro Inference** — [`FlowDist`](xref:api#gauss_flows.FlowDist), [`FlowGuide`](xref:api#gauss_flows.FlowGuide), and [`fit_gaussianization_flow`](xref:api#gauss_flows.fit_gaussianization_flow).
+- **Information Theory** — [`entropy`](xref:api#gauss_flows.entropy), [`total_correlation`](xref:api#gauss_flows.total_correlation), [`mutual_information`](xref:api#gauss_flows.mutual_information), [`kl_divergence`](xref:api#gauss_flows.kl_divergence) and [`negentropy`](xref:api#gauss_flows.negentropy) (Monte-Carlo, analytical, and RBIG-way).
 
 ## Links
 
-- [API Reference](api/index.md)
-- [Changelog](https://github.com/jejjohnson/gauss_flows/blob/main/CHANGELOG.md)
+- [API reference](xref:api#gauss_flows), with a capability index of every public name
+- [Changelog](changelog.md)
 - [GitHub](https://github.com/jejjohnson/gauss_flows)

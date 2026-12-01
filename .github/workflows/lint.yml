@@ -3,8 +3,8 @@ name: Lint & Format
 on:
   push:
     branches: [main]
+  # Every PR, stacked ones included (as in ci.yml).
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read

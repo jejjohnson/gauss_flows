@@ -6,10 +6,12 @@ applyTo: "**"
 
 When performing code review, use `/CODE_REVIEW.md` as the source of truth for:
 
-- Review checklist (style, idioms, packaging, docs, error handling, testing, performance, security)
-- Python-specific checks (type hints, modern syntax, dataclasses, path handling, exceptions)
+- Review checklist (reuse and boundaries, the package's contracts, public API and documentation, tests, modern Python and dependencies, security)
+- Package-specific checks (the single-event convention, log-det sign and direction, inverse round trips, the SurVAE flags, the `Shape:` and `Examples:` docstring sections)
 - Output format and priority levels
 - Suggestion type emojis and review tone
+
+Read "Reuse before you write" and "The contracts" in `/AGENTS.md` first, and check every function, class or module the diff adds against `docs/api/capabilities.md`.
 
 Key principles:
 - Sacrifice *cleverness* for *clarity*. Sacrifice *brevity* for *explicitness*.

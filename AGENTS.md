@@ -1,179 +1,340 @@
-# Agent Guidelines
+# AGENTS.md
 
-This file contains standing instructions for **all** coding agents working on this repository (Copilot, Claude, Gemini, etc.).
+Standing instructions for **every** coding agent working in this repository (Claude Code, Copilot, Codex, Gemini, …). This is the single source of truth: `CLAUDE.md` and `.github/copilot-instructions.md` point here.
 
----
+The house style (Python, maths notation, prose, pseudocode, reports) comes from the maintainer's personal skills in [jejagents](https://github.com/jejjohnson/jejagents); "House style" and "Personal skills" below say which skill covers what and carry the essentials, so an agent without those skills installed can still follow them.
 
-## Karpathy Coding Principles
+## What this repo is
 
-Four behavioral principles to reduce the most common LLM coding mistakes. These bias toward caution over speed — for trivial tasks, use judgment.
+`gauss_flows` is a JAX library of normalizing flows built on [FlowJax](https://github.com/danielward27/flowjax): Gaussianization flows (alternating marginal CDF transforms with rotations, the RBIG pattern), the SurVAE hierarchy of bijections, surjections and stochastic transforms (Nielsen et al. 2020), base distributions, flow factories and filters, NumPyro integration, and the information-theoretic measures those flows unlock (entropy, total correlation, mutual information, KL divergence, negentropy).
 
-### 1. Think Before Coding
+People build on it (it sits in tier 0 of GeoML, "layers and flows", in geostack's dependency graph), so **the package is a library of primitives**: new code composes what is here and in FlowJax, and anything genuinely new lands where the next person will find and reuse it.
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+It is one package, `src/gauss_flows/`. Every implementation lives under the private `src/gauss_flows/_src/`; the public API is `gauss_flows.__all__`, re-exported from `src/gauss_flows/__init__.py`, and there are no public submodules. The layout follows the SurVAE taxonomy:
 
-Before implementing:
+| `_src/` module | Owns |
+|---|---|
+| `transforms/base.py` | `AbstractSurjection` (the three class flags `stochastic_forward`, `stochastic_inverse`, `lower_bound`) and `AbstractStochastic` |
+| `transforms/bijections/` | FlowJax `AbstractBijection` subclasses, one subpackage per technique: `coupling/` (`AffineCoupling`, `GINCoupling`, `RQSplineCoupling`, `CircularRQSplineCoupling`, `DeepSigmoidCoupling`, `MixtureGaussianCDFCoupling`, `ContinuousAffineCoupling`), `elementwise/` (`MixtureGaussianCDF`, `MixtureLogisticCDF`, `RQSplineMarginal`, `CircularRationalQuadraticSpline`, `HistogramCDF`, `InverseGaussCDF`), `linear/` (rotations, `LULinearPermute`, the 1×1 and exponential convolutions, `MatrixExponential`, `HaarWavelet`), `normalization/` (`ActNorm`, `ActNorm1D`, `BatchNorm`, the GDN layers), `periodic/`, `reshape/` (`Squeeze`), `classic/` (`PlanarFlow`, `SylvesterFlow`), `continuous/` (`FFJORD`), and `conditioner.py` (`Conditioner`) |
+| `transforms/surjections/` | `SimpleAbsSurjection`, `SimpleSortSurjection`, `SimpleMaxPoolSurjection2d`, and `dimension/` (`Augment`, `Slice`) |
+| `transforms/stochastic/` | `VAE`, `StochasticPermutation` |
+| `transforms/_sphere_utils.py` | `tangent_basis`, `expmap_sphere`, `logmap_sphere` |
+| `distributions/` | FlowJax `AbstractDistribution` bases: `GaussianMixture`, `GaussianPCA`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `NumpyroBase`, `UniformOnSphere`, `VonMisesFisher` |
+| `flows/` | The `SurVAEFlow` container, the factories `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `ClassCondFlow`, and the filters `TransformFilter`, `ConjugateTransformFilter`, `normalizing_kalman_filter`, `rbig_conjugate_filter` |
+| `init/rbig.py` | The RBIG warm starts `fit_rbig`, `fit_rbig_coupling` |
+| `inference/` | `FlowDist` (a NumPyro distribution), `FlowGuide` (an `AutoContinuous` guide), `fit_gaussianization_flow` |
+| `info_theory.py` | The flow-based measures (`entropy`, `total_correlation`, `mutual_information`, `kl_divergence`, `negentropy`), their Gaussian closed forms (`gaussian_*`) and the RBIG-way reductions (`*_reduction`, `information_reduction`) |
+| `nn/` | Vector fields and time gates for continuous flows: `DiffeqMLP`, `DiffeqConcat`, `TimeFourier`, `TimeIdentity`, `TimeTanh` |
+| `conditioning.py` | `pack_time_control`, `unpack_time_control`, `time_control_cond_shape` |
+| `utils.py`, `_divergence.py`, `_protocols.py` | Private helpers (see "Reuse before you write") |
 
-- State assumptions explicitly. If uncertain, ask before writing code.
-- If multiple interpretations exist, present them — don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+### Boundaries
 
-### 2. Simplicity First
+- **Runtime dependencies** are the ones in `[project] dependencies` of `pyproject.toml` (jax, flowjax, equinox, numpyro, paramax, jaxtyping, einops, optimistix, scikit-learn, diffrax, matfree, functax). A new one needs discussion.
+- **Stack position.** `tests/test_dependency_rules.py` is generated by geostack (`scripts/dependency_graph.py --guard gauss_flows` there) and must stay byte-identical: change the rules in geostack and regenerate it, never edit it here. It forbids imports of the stack libraries that sit above or beside gauss_flows (filterax, geonnax, kernellib, optax_bayes, plumax, pyrox, radtrax, somax, vardax, xtremax) and requires every stack import to be a declared dependency.
+- **The workspace split.** #173 turns the repository into a uv workspace of two packages (`packages/gauss-flows-maps`, `packages/gauss-flows-models`); until then everything is the one package above.
 
-**Minimum code that solves the problem. Nothing speculative.**
+Whatever the package, dependencies point one way. gauss_flows has no users outside the stack, so a rename or removal of a public name lands without a deprecation window (owner's decision, 1 Dec 2026): the PR body lists every old and new import path, and the commit is marked breaking (`!` and a `BREAKING CHANGE:` footer).
 
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If 200 lines could be 50, rewrite it.
+## What it is built on
 
-Test: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+Each foundation brings a rule. Breaking one runs fine on your example and fails in someone else's pipeline or in CI.
 
-### 3. Surgical Changes
+| Foundation | The package uses it for | The rule it brings |
+|---|---|---|
+| **FlowJax** | `AbstractBijection` (every bijection), `AbstractDistribution` (every base distribution), `Transformed`, `Chain`, `Scan`, `fit_to_data` | **Single event.** A method sees one event, `x.shape == self.shape`, and returns a scalar `log_det`; FlowJax enforces the shape at run time and vmaps over batches itself. `transform` is the sampling direction (base → data) and `inverse` the density direction (data → base). |
+| **Equinox** | Every transform, distribution and flow is an `eqx.Module` | Modules are immutable pytrees: array leaves are the trainable parameters, `eqx.filter` / `eqx.filter_vmap` / `eqx.tree_at` handle them, and no `jax.jit` sits inside the library (the caller compiles once). |
+| **paramax** | Constrained and frozen parameters (`paramax.Parameterize`, `paramax.NonTrainable`, `paramax.unwrap`) | Constrain a parameter through paramax, not by clipping in the forward pass. |
+| **NumPyro** | `FlowDist`, `FlowGuide`, `NumpyroBase` | NumPyro's batch and event shapes are its own; the adapters in `inference/` translate between them and the single-event convention. |
+| **diffrax, matfree** | `FFJORD`'s ODE solve and its divergence estimate | The solver and the trace estimator are chosen in the constructor; never hand-roll an integrator. |
+| **optimistix** | Bisection inverses of the mixture-CDF and deep-sigmoid couplings | Root finds go through optimistix or `utils.bisection_inverse`, so gradients follow the implicit function theorem. |
+| **functax** | The interpolants behind `HistogramCDF` | Interpolation and axes come from `functax.interp` and `functax.geometry`. |
 
-**Touch only what you must. Clean up only your own mess.**
+## Reuse before you write
 
-When editing existing code:
+Before writing a bijection, a log-density, an inverse or a measure, find out whether it exists:
 
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it — don't delete it.
+1. **Search the capability index.** [`docs/api/capabilities.md`](docs/api/capabilities.md) lists every public name once, grouped by the module that defines it, with a one-line summary, followed by the public API of flowjax, equinox, paramax, functax, optimistix, diffrax, matfree and numpyro. It is generated (`uv run poe capabilities`) and checked by `tests/test_capabilities.py`, so it is current.
+2. **Search the private helpers** in the table below: several invariants live in exactly one place each.
+3. **If it is missing, add it to the module that owns the concept**, at the lowest layer every caller can reach, not inline in the one caller you have today; a helper two modules need goes into `_src/utils.py`.
+4. **One object, one name.** A name means one thing across the package and the libraries it builds on (`tests/test_capabilities.py` fails when a gauss_flows name shadows an upstream one); a deliberate exception is listed with its reason in `ALLOWED_SHARED_NAMES` in `scripts/capabilities.py`.
 
-When your changes create orphans:
+| You are about to write… | Use instead |
+|---|---|
+| A loop over layers that accumulates `log_det`, a change-of-variables `log_prob` | FlowJax `Chain` / `Scan` inside `Transformed`; `SurVAEFlow` when the chain holds surjections or stochastic steps |
+| A stack of identical layers | `eqx.filter_vmap` over the constructor, then FlowJax `Scan` |
+| A training loop | `fit_gaussianization_flow`, or `flowjax.train.fit_to_data` |
+| A data-driven initialisation of a Gaussianization flow | `fit_rbig`, `fit_rbig_coupling`, `iterative_rbig` |
+| `jax.scipy.stats.norm.logpdf` far in the tails | `utils.stable_norm_logpdf` |
+| A bisection or Newton loop to invert a monotone map | `utils.bisection_inverse` (correct gradients), or `optimistix.root_find` with `optimistix.Bisection` |
+| The divergence of a vector field | `_divergence.exact_divergence`, `_divergence.hutchinson_divergence` |
+| A Gaussian entropy, total correlation, mutual information or KL in closed form | `gaussian_entropy`, `gaussian_total_correlation`, `gaussian_mutual_information`, `gaussian_kl_divergence` |
+| A histogram marginal-entropy estimate | `info_theory._marginal_entropy_hist`, `_marginal_entropy_sum` |
+| An empirical CDF with interpolation | `HistogramCDF` (built on `functax.interp`) |
+| Concatenating time and a control into a FlowJax `condition` | `pack_time_control`, `unpack_time_control`, `time_control_cond_shape` |
+| Sphere tangent bases, exponential or log maps | `tangent_basis`, `expmap_sphere`, `logmap_sphere` |
+| A NumPyro distribution used as a flow base | `NumpyroBase` |
+| A flow as a NumPyro distribution or guide | `FlowDist`, `FlowGuide` |
+| A wrapper that modulates a bijection by a context | `Conditioner` |
 
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
+## The contracts
 
-Test: Every changed line should trace directly to the user's request.
+Everything composes because it keeps these contracts; the tests in "What enforces them" check most of them.
 
-### 4. Goal-Driven Execution
+### 1. Bijections
 
-**Define success criteria. Loop until verified.**
+- Subclass `flowjax.bijections.AbstractBijection`; declare `shape: tuple[int, ...]` and `cond_shape` (`ClassVar[None] = None` when unconditional).
+- `transform_and_log_det(x, condition=None)` and `inverse_and_log_det(y, condition=None)` each return `(output, log_det)`, where `log_det` is the scalar `log |det ∂output/∂input|` of **that** direction. At matching points the two log-dets sum to zero, and `log_det` equals `slogdet` of the autodiff Jacobian.
+- **Single event.** Inputs have `x.shape == self.shape`; never add internal `vmap`, flatten or reshape machinery for a leading batch axis.
+- A generative-only layer (`PlanarFlow`, `SylvesterFlow`) raises `NotImplementedError` from the direction it cannot compute, with a message that says what to use instead.
 
-Transform imperative tasks into declarative goals with verification:
+### 2. Surjections and stochastic transforms
 
-- "Add validation" → Write tests for invalid inputs, then make them pass
-- "Fix the bug" → Write a test that reproduces it, then make it pass
-- "Optimize X" → Write the naive correct version first, then optimize while preserving correctness
+- Subclass `AbstractSurjection` (or `AbstractStochastic` when both directions sample) and set the three class flags: `stochastic_forward`, `stochastic_inverse`, `lower_bound`. `SurVAEFlow` reads them to know whether `log_prob` is exact or a lower bound.
+- `forward_and_log_det(x, key, cond=None)` and `inverse_and_log_det(z, key, cond=None)` return `(output, log_det)`; a deterministic direction ignores `key`, a stochastic one draws from it. `log_det` is the likelihood contribution (exact, or a bound when `lower_bound` is true), a scalar, for one event.
 
-For multi-step tasks, state a brief plan:
+### 3. Base distributions
 
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
+- Subclass `flowjax.distributions.AbstractDistribution`; declare `shape` and `cond_shape`; implement `_log_prob(x, condition)` (scalar) and `_sample(key, condition)` (one event). FlowJax vmaps them over sample and batch shapes.
 
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+### 4. Public functions and modules
 
----
+- Constructors that draw random weights take a PRNG key as their first argument (`AffineCoupling(key, shape, ...)`), as FlowJax does; options after it are keyword-only.
+- Invalid arguments raise `ValueError` (the package has no base exception) with a message that names the argument.
+- **Documented.** Google-style docstring: a one-line summary, the defining equation in Unicode (`eman-style-math`, no `$…$` in docstrings), `Args:`, `Returns:`, `Raises:`, a **`Shape:`** section (each method's input and output shapes under the single-event convention), and an `Examples:` block (plural) with `>>>` lines or a fenced block: the standalone single-event call and, where relevant, the layer inside `SurVAEFlow`. No reStructuredText (`tests/test_docstrings_render.py`).
 
-## Before Every Commit
+### The public API
 
-**All agents must** verify that every one of the following passes before creating a commit or reporting progress. No exceptions.
+- Export a public name from its subpackage `__init__.py` and from `src/gauss_flows/__init__.py` (import and `__all__`, which ruff's `RUF022` keeps sorted).
+- Give it a `::: gauss_flows.<Name>` entry on the matching page in `docs/api/` (`tests/test_public_api.py` checks every exported name has one, and no entry names something unexported).
+- Run `uv run poe capabilities` after any public API change.
+- Link prose to the API by the **top-level** name (``[`SurVAEFlow`](xref:api#gauss_flows.SurVAEFlow)``), see "Documentation".
 
-1. **Tests** – `uv run pytest -v` (or `make test`) must have 0 failures.
-2. **Lint** – `uv run --group lint ruff check .` (or `make lint`) must report no issues.
-3. **Format** – `uv run --group lint ruff format --check .` must report no files to reformat.
-4. **Type checks** – `uv run --group typecheck ty check src/gauss_flows` (or `make typecheck`) must report no errors in changed files.
+## What enforces them
 
-> **Common pitfall**: Running `ruff check src/gauss_flows/` instead of `ruff check .` misses lint errors in `tests/` and `scripts/`. CI runs `ruff check .` on the entire repo — always use `.` (repo root), not a subdirectory.
+Most rules here are tests, so CI tells you when one breaks. Read a test's docstring before changing what it checks.
 
-## Development Environment
+| Test | Enforces |
+|---|---|
+| `tests/test_public_api.py` | `__all__` is unique and importable; `_src` is the only submodule; every exported name has a `docs/api` entry and every entry is exported |
+| `tests/test_capabilities.py` | `docs/api/capabilities.md` is current; no name is bound to two different objects, or shadows an upstream name |
+| `tests/test_docstrings_render.py` | No reStructuredText in docstrings; `Examples:` (plural) with `>>>` or fenced code, so mkdocstrings renders them |
+| `tests/test_dependency_rules.py` | geostack's dependency rules (generated; never edit) |
+| `tests/test_transforms_*.py`, `tests/test_continuous_affine_coupling.py`, `tests/test_ffjord.py` | Round trips (`x → y → x`), log-dets that cancel between directions and match `slogdet` of the Jacobian, shapes, `jit` and `vmap` |
+| `tests/test_survae_base.py`, `tests/test_flows*.py` | The SurVAE flags and `SurVAEFlow`'s exact and lower-bound `log_prob`, the factories and the filters |
+| `tests/test_build_docs.py` | The two-tool docs pipeline: inventory parsing, anchor repair, link checking, the inventory port and the absolute nav URL in `docs/myst.yml` |
+| `[tool.coverage.report] fail_under = 80` | Coverage of `src/gauss_flows`, combined over CI's four shards in the `coverage` job (and `uv run poe test-cov`) |
+| `--strict-markers` (`addopts`) | Only the registered tier markers (`slow`, `integration`) exist |
+| ruff (`select = E, F, I, UP, B, SIM, RUF`), ty | Lint (the whole repo, notebook code cells included), format, types on `src/gauss_flows` and `scripts` (with the `[tool.ty.rules]` suppressions tracked in #19) |
 
-**IMPORTANT**: Always use `uv run` when running Python tools or scripts (e.g., `pytest`, `python`, `ruff`, `ty`, `mkdocs`, `pre-commit`) so they run in the project environment. You do **not** need `uv run` for non-Python shell commands (e.g., `git`, `ls`, `cat`). Do NOT use the system Python directly.
+Docstring examples are not collected as doctests: three of them import `gaussx`, which is not a dependency, and the whole set takes about a minute. `tests/test_docstrings_render.py` checks that they render.
 
-## Pull Request Descriptions
+## Recipes
 
-**Never replace or remove an existing PR title or description.** When reporting progress on a PR that already has a title and description, only append new checklist items or update the status of existing ones. The original content must be preserved in full.
+Step-by-step recipes for the common jobs live as plain Markdown in `.claude/skills/<name>/SKILL.md` (Claude Code loads them automatically; any agent can read and follow them), and two read-only review checklists in `.claude/agents/`:
 
-This is a common failure mode: an agent called to make a small follow-up change will supply a fresh description scoped only to its own work, silently discarding all prior context. Always read the existing description first and treat it as the base.
+| Job | Recipe |
+|---|---|
+| Add a bijection (coupling, elementwise, linear, …) | `add-bijection` |
+| Add a surjection or stochastic transform | `add-surjection` |
+| Add a base distribution | `add-distribution` |
+| Add or update a guide page (MyST prose) | `add-guide-page` |
+| Add or update an example notebook | `add-notebook` |
+| Verify before a PR | `pre-pr-check` |
+| Review a change | `gauss_flows-review` (+ the read-only `.claude/agents/reuse-reviewer.md` and `numerics-reviewer.md`) |
+| Write a squash commit message | `squash-commit` |
+| Open or link GitHub issues | `create-gh-issue`, `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `uv run poe gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
 
-## PR Title & Description Rules
+There is no downstream plugin (a Claude Code skill for projects that use gauss_flows) yet: it is written after the workspace split (#173), when the package names are final.
 
-**Do not change** the PR title or description between sessions except to:
-- Correct a conventional-commits format violation in the title.
-- Append new items to the description checklist.
+## Working in the repo
 
-Never rewrite the existing description; only add to it.
-
-## Pull Request Review Comments
-
-When addressing PR review comments, **resolve each review thread** after fixing it. Use the GitHub GraphQL API to list threads and resolve them:
+Always run Python tools through `uv run` (never the system Python); `git`, `ls` and other non-Python commands need no `uv run`.
 
 ```bash
-# 1. List all review threads and their IDs for a PR
+uv run poe                  # list every task (they live in [tool.poe.tasks] in pyproject.toml)
+uv run poe install          # uv sync --all-groups + pre-commit hooks
+uv run poe test-fast        # the tier CI runs (not slow, not integration), no coverage
+uv run poe test-cov         # the same with coverage and the 80 % floor
+uv run poe test             # every tier, slow and integration included (minutes)
+uv run poe lint             # ruff check .   (entire repo)
+uv run poe format           # ruff format . && ruff check --fix .
+uv run poe typecheck        # ty check src/gauss_flows scripts (what CI runs)
+uv run poe check            # lint + format-check + typecheck + test-cov
+uv run poe capabilities     # regenerate docs/api/capabilities.md
+uv run poe docs             # build both docs halves into public/ and check every link
+uv run poe docs-check       # strict validation of both halves, no themed render
+uv run poe docs-api         # Zensical API reference only (zensical build --strict)
+uv run poe docs-serve       # build, then serve public/ at :8000
+uv run poe precommit        # every pre-commit hook on every file
+uv run poe build            # wheel + sdist into dist/
+```
+
+Extra arguments after a task name are passed to its command (`uv run poe test-fast tests/test_flows.py -k sample`).
+
+`addopts` turns coverage on, and a partial run never reaches the 80 % floor, so pass `--no-cov` when running part of the suite:
+
+```bash
+uv run pytest --no-cov tests/test_transforms_coupling.py -k affine -v
+```
+
+### Test tiers
+
+The markers are registered in `pyproject.toml` (`--strict-markers`):
+
+- **Unmarked (fast):** unit tests, each well under a second.
+- **`@pytest.mark.slow`:** training loops and large-sample convergence checks. For a parametrised test, mark only the expensive cases (`pytest.param(..., marks=pytest.mark.slow)`).
+- **`@pytest.mark.integration`:** end-to-end workflows (build a model, fit it, evaluate it).
+
+CI ("Tests", `ci.yml`) runs the fast tier on every PR, stacked ones included, in four shards: `uv run pytest -m "not slow and not integration" --shard=i/4 -n auto`, where `--shard` (in `tests/conftest.py`) keeps the tests whose node id hashes to shard `i`. A `coverage` job combines the shards' data and applies the floor. PRs run Python 3.12; pushes to `main` run 3.12 and 3.13. The slow and integration tiers do not run in CI, so run the ones your change touches locally (`uv run pytest --no-cov -m slow tests/test_init_rbig.py`).
+
+### Tests that assert on random draws
+
+`tests/conftest.py` gives every test the fixed keys `key` (`jr.key(42)`) and `key2` (`jr.key(123)`) and the small datasets `data_2d` and `data_4d` drawn from them.
+
+- **Incidental randomness** (any draw would do): use a fixed key, so a failure reproduces.
+- **Sampling behaviour under test** (a Monte Carlo estimate, a statistical property): bound the statistic by its own sampling distribution (a number of standard errors, a test's p-value floor), not by a tolerance tuned on one draw, and say in a comment where the bound comes from.
+
+### Before every commit
+
+All of these must pass, from the repo root:
+
+1. `uv run poe test-fast`: zero failures, plus the slow tests of the modules you changed.
+2. `uv run --group lint ruff check .`: the **entire** repo, which includes `tests/`, `scripts/` and the code cells of `docs/notebooks/*.ipynb`. Never lint a subdirectory: `ruff check src/gauss_flows/` misses errors CI catches.
+3. `uv run --group lint ruff format --check .`
+4. `uv run poe typecheck` (`ty check src/gauss_flows scripts`, as CI runs it).
+5. After changing a public API: `uv run poe capabilities`, and the `docs/api` page.
+6. After changing docs, docstrings, `mkdocs.yml` or `docs/myst.yml`: `uv run poe docs` (or `uv run poe docs-check`, or at least `uv run poe docs-api` when only docstrings changed).
+7. After changing a dependency: `uv lock`, and commit `uv.lock`.
+
+## Coding principles
+
+1. **Think before coding.** State assumptions; if a request has several readings, name them instead of picking one silently; if something is unclear, stop and ask; push back when a simpler approach exists.
+2. **Simplicity first.** The minimum code that solves the problem: no speculative features, no single-use abstractions, no configurability nobody asked for, no error handling for impossible cases.
+3. **Surgical changes.** Touch only what the task needs; match the existing style; don't refactor or add docstrings to code you didn't change; remove only what your change made unused, and mention (don't delete) unrelated dead code.
+4. **Goal-driven.** Turn the task into a check (a failing test, a reproduced bug, a closed form to match) and loop until it passes; for multi-step work, state the plan with a check per step.
+
+These are the `karpathy-coding-principles` skill in four lines. When you suggest a change, propose the code; when you fix a bug or add a feature, add the test that checks it.
+
+## House style
+
+### Python
+
+`python-style` is the house style. Its general rules:
+
+- Python 3.12+, `from __future__ import annotations` in every module, type hints on every public function, `X | None` over `Optional`, specific exceptions with `raise … from …`, pure functions with side effects isolated and explicit.
+- Every module opens with a docstring saying what it holds, in one or two sentences.
+- Docstrings follow the layout in "The contracts" above; `Examples:` gives two or three cases (typical, edge, composition), each building its own small data, and `References:` names the paper when one defines the method.
+- Comments go above the line, never beside it. A mathematical line has its Unicode equation above it (`# x̄ = (1/N) ∑ᵢ xᵢ`), a long function is split into stages with step headers (`# --- whiten ---`), and every other comment says why, not what.
+- Names are descriptive (`posterior_precision`, not `Lam`); the symbol lives only in the equation comment.
+- One operation per line, no nested calls that hide an intermediate result, 88 columns.
+- Extract only real duplicates (code that must change together); code that merely looks alike stays separate.
+
+### JAX and Equinox
+
+gauss_flows uses JAX, so the JAX/Equinox rules of `python-style` apply, with the departures listed after them:
+
+- **Layout.** Logic lives only under `gauss_flows/_src/`; the top-level package only re-exports. One concept per file, grouped by the SurVAE taxonomy (see "What this repo is").
+- **Imports.** Modules under fixed aliases: `import equinox as eqx`, `import jax`, `import jax.numpy as jnp`, `import jax.random as jr`; jaxtyping names (`from jaxtyping import Array, ArrayLike, PRNGKeyArray`) and FlowJax base classes are imported by name.
+- **Modules.** Arrays live in `eqx.Module`s as leaves; fixed configuration (`shape`, `cond_shape`, class flags) is a field or a `ClassVar`. Updates go through `eqx.tree_at`. `vmap` sits outside `jacrev`.
+- **No `jax.jit` inside the library.** The caller compiles once at the top (around a training step or a whole `log_prob`); tests may jit, as callers do.
+- **Precision.** The caller decides: preserve the input dtype and never cast silently. The suite runs in float32 by default (no `jax_enable_x64`), the precision users get.
+
+gauss_flows departs from `python-style` in four places, on purpose, because it follows FlowJax's conventions so that its layers mix with FlowJax's:
+
+- **Shapes** are the single-event convention of FlowJax, documented in each public docstring's `Shape:` section; inside a function, a non-trivial reshape, `vmap`, `rearrange` or `take_along_axis` carries a shape comment above it (`# x: (H, W, C) -> z: (H/2, W/2, C)`). Arrays are annotated `Array` / `ArrayLike`, not with jaxtyping dims.
+- **PRNG keys** come first in constructors that draw random weights (`AffineCoupling(key, shape, ...)`), and second (after the event) in a surjection's `forward_and_log_det(x, key, cond=None)`, as in FlowJax, rather than keyword-only and last.
+- **Errors** are plain `ValueError`s with a message naming the argument; there is no package base exception.
+- **Rearranges** use einops where they are needed (`surjections/sort.py`, `surjections/pool.py`) rather than einx, and linear algebra uses `jnp.linalg` directly.
+
+**CLIs and scripts** use `cyclopts` for arguments and `loguru` for output; never argparse, click, typer, progress `print`s or stdlib `logging`. For a repo script they are in the `dev` group already (`scripts/build_docs.py` and `scripts/capabilities.py` show the pattern: a `cyclopts.App` with `@app.default`, and `loguru` for every message).
+
+### Maths notation
+
+Maths follows `eman-style-math` in every format: the letter says what kind of object a symbol is, the subscript says which variable it belongs to, and every symbol is defined, with its shape, before it is used.
+
+- **Code and docstrings:** Unicode only (x̄, σ², Σ⁻¹, ∑, 𝔼, ⊙), never `$…$`; identifiers stay ASCII.
+- **MyST prose and MkDocs pages:** `$…$` and `$$…$$` with the kind-named macros (`\vect{x}`, `\gvect{\mu}`, `\mat{K}`, `\gmat{\Sigma}`). The macros are installed in `docs/myst.yml` (`math:`) and `docs/api/javascripts/mathjax.js`; regenerate both with the skill's `scripts/emit_macros.py` when the macros change.
+- **GitHub issues and PRs:** expand the macros first (`scripts/expand_macros.py`), display maths in a `math` fence.
+- **Everywhere:** each `$…$` expression on one source line; no spacing or sizing macros (`\,`, `\;`, `\quad`, `\qquad`, `\big`, `\tfrac`, `\boxed`, `\cdots`, `\operatorname`). Check a page with `uv run --with cyclopts --with loguru --with pyyaml python ~/.claude/skills/eman-style-math/scripts/check_math.py <file> --target myst` (the skill's scripts need those three packages, which this repo does not install).
+
+### Prose and diagrams
+
+- Markdown prose is never hard-wrapped: one line per paragraph or list item in docs, skills and agent instructions; issue bodies follow `report` (one sentence per line); PR text, one line per paragraph. Don't rewrap untouched text in a file you edit.
+- Docs, READMEs and release notes written in the maintainer's voice follow `eman-prose-tech` (the docs register): plain words, "we" for the maintainers, parentheses rather than em dashes.
+- Pseudocode in design pages, issues and READMEs follows `code-sketch`: a shapes header, the equation above each line, an aligned shape column and a status marker (`today (pkg)`, `proposed (X)`, `user`) on every call into the stack.
+- Never draw ASCII box-and-arrow diagrams; use Mermaid (both docs halves render it). Directory trees stay plain text.
+
+## Personal skills
+
+The maintainer's skills live in [jejagents](https://github.com/jejjohnson/jejagents) and install into `~/.claude/skills/` with its `install.sh`. Use them when they are installed; the sections above carry what an agent without them needs. Where a skill and this file disagree, this file wins: it records gauss_flows's deliberate departures.
+
+| Job | Skill |
+|---|---|
+| Write, review or refactor Python | `python-style` |
+| Maths in docstrings, docs pages, issues or PRs | `eman-style-math` |
+| Pseudocode in a design page, issue or README | `code-sketch` |
+| Prose in the maintainer's voice (docs, README, release notes, PR descriptions) | `eman-prose-tech` |
+| Write up a research, feature, bug, design, epic or chore report | `report`, then file it here with `create-gh-issue` |
+| File or link issues in another of the maintainer's repos | `gh-issue` (in this repo, `create-gh-issue` and `link-gh-issues` follow it) |
+| A derivation walkthrough for the docs | `derivation`, with `derivation-myst` for a page in `docs/` |
+| A learning explainer page | `explainer` |
+| General coding discipline | `karpathy-coding-principles` ("Coding principles" above) |
+
+## Git, commits and pull requests
+
+- **Never** push to or merge into `main` unless explicitly told to ("push to main", "merge to main"). Work on a feature branch and commit locally; never run `git push` unless asked. "Merge the branch" means push the feature branch, not merge into `main`. Confirm before any action that affects a shared branch.
+- Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/) with a lowercase subject (`feat(bijections): add …`); CI validates PR titles (`conventional-commits.yml`). Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Breaking changes use `!` and a `BREAKING CHANGE:` footer.
+- **No AI attribution.** No `Co-Authored-By:` trailer for an AI on any commit and no "Generated with …" line in a PR description, unless the maintainer asks for one; keep human co-authors' trailers.
+- **PR descriptions are for a human who did not watch the work:** why first, a small before/after table, what stays the same, one or two bullets on how it was tested. Label behaviour as "Today (bug): …" and "After this PR: …". Link review comments rather than naming reviewers.
+- Write one `Closes #N` line per issue.
+- Releases are cut by release-please (`release-please-config.json`): it bumps the version and writes `CHANGELOG.md` from the `feat`, `fix`, `perf` and `revert` commits; don't bump versions by hand.
+- **Never replace or remove an existing PR title or description.** An agent called for a small follow-up tends to write a fresh description scoped to its own work and silently discard the rest: read the existing description first and only append checklist items or update their status. Change the title only to fix a Conventional Commits violation.
+- Code review follows [`CODE_REVIEW.md`](CODE_REVIEW.md); issues follow the label taxonomy and epic model in [`docs/contributing.md`](docs/contributing.md).
+
+### Pull Request Review Comments
+
+Fix a review comment in code, push the fix to the PR branch, then resolve its thread; don't post a reply comment. Don't resolve threads you didn't address.
+
+```bash
+# 1. List the review threads and their IDs
 gh api graphql -f query='
   query($owner: String!, $repo: String!, $pr: Int!) {
     repository(owner: $owner, name: $repo) {
       pullRequest(number: $pr) {
         reviewThreads(first: 100) {
-          nodes {
-            id
-            isResolved
-            comments(first: 1) {
-              nodes { body path line }
-            }
-          }
+          nodes { id isResolved comments(first: 1) { nodes { body path line } } }
         }
       }
     }
   }' -f owner=OWNER -f repo=REPO -F pr=PR_NUMBER
 
-# 2. Resolve a review thread by its node ID
-gh api graphql -f query='mutation($threadId: ID!) { resolveReviewThread(input: {threadId: $threadId}) { thread { isResolved } } }' -f threadId=THREAD_ID
+# 2. Resolve an addressed thread
+gh api graphql -f query='mutation($threadId: ID!) {
+  resolveReviewThread(input: {threadId: $threadId}) { thread { isResolved } } }' \
+  -f threadId=THREAD_ID
 ```
 
-Workflow:
-1. List review threads via the GraphQL query above to get thread node IDs
-2. Address each thread with code changes
-3. After pushing the fix, resolve each addressed review thread via the `resolveReviewThread` mutation
-4. Do **not** resolve threads you haven't addressed
-
-## Plans
-
-Plans and design documents go in `.plans/` (gitignored, never committed). If a plan needs to be tracked long-term, create a GitHub issue with the same detail instead. **Never commit plan files to the repository.**
-
-## GIT Safety Rules
-
-- **NEVER** push to `main` or merge into `main` unless the user explicitly says "push to main" or "merge to main".
-- **NEVER** push to any remote branch or run `git push` unless the user explicitly asks you to push. Only commit locally.
-- Always work on feature branches.
-- When the user says "merge the changes" or "merge the branch", they mean push the local branch to the remote — NOT merge into main.
-- Always confirm before any action that affects shared branches (main, production, etc.).
+GraphQL is blocked in Claude sessions; there, and whenever the `gh` CLI is unavailable, use the GitHub MCP tools for the same operations (they can resolve review threads).
 
 ## Documentation
 
-This repo uses **MkDocs + Material + mkdocstrings + mkdocs-jupyter** for documentation.
+The docs are built by **two tools** and deployed as one site (`docs/README.md` has the rationale); `docs.yml` builds them on every PR and push to `main`, and `pages.yml` deploys `public/` to GitHub Pages from `main`.
 
-- **Build locally**: `make docs-serve` (or `uv run --group docs mkdocs serve`)
-- **Build static site**: `make docs` (or `uv run --group docs mkdocs build`)
-- **Deploy to GitHub Pages**: `make docs-deploy` (or `uv run --group docs mkdocs gh-deploy --force`)
-- **Auto-deploy**: the `pages.yml` workflow deploys automatically on every push to `main`
+| Half | Tool | Source | Deployed at |
+|---|---|---|---|
+| Prose — home, example notebooks, contributing, changelog | mystmd | `docs/*.md`, `docs/notebooks/` (toc in `docs/myst.yml`) | `/` |
+| API reference | Zensical + mkdocstrings | `docs/api/` (`docs_dir` in `mkdocs.yml`) | `/reference/` |
 
-When writing docstrings, use **Google style** (enforced by `mkdocstrings` config).
+`uv run poe docs` runs `scripts/build_docs.py`: it builds the API with `zensical build --strict` (Zensical reads `mkdocs.yml`), serves `site/` on port 8910 so mystmd can read its `objects.inv` (mystmd loads inventories only over http), runs `myst build --html --strict`, rewrites the localhost API URLs to `/reference/`, repairs anchors lowercased by mystmd's `$`-expansion bug, and fails if any internal link in the assembled `public/` site does not resolve. mystmd is a Node CLI (`npm install -g mystmd`), not a uv dependency; an old local mystmd may hang at the theme step, in which case `uv run poe docs-check` still validates both halves. If the theme download is blocked, `docs/README.md` says how to build against a local clone of the theme.
 
-Notebooks in `docs/notebooks/` are committed as **executed `.ipynb` files only** — no jupytext `.py` pairs. The `.ipynb` carries the inline outputs that `mkdocs-jupyter` renders with `execute: false`.
+- **Prose is MyST Markdown**, not MkDocs-Material syntax: `:::{note}`, `:::{tab-set}`, `:::{dropdown}` directives, not `!!!` / `===` / `???`.
+- **Link to the API** with the `xref:` protocol and the **top-level** exported name: ``[`SurVAEFlow`](xref:api#gauss_flows.SurVAEFlow)``, never a `gauss_flows._src` path (mystmd lowercases `$`-abbreviated anchors; see `docs/README.md`). A missing target fails `myst build --strict`.
+- **URLs are flat**: a page's URL is its basename, with `_` turned into `-` (`notebooks/05_ffjord_2d.ipynb` → `/05-ffjord-2d/`), so keep basenames unique across `docs/` and `docs/notebooks/`; frontmatter `slug:` is ignored.
+- **Site-nav URLs stay absolute** (`site.nav` in `docs/myst.yml`): the theme prefixes root-relative ones with `BASE_URL` a second time (`tests/test_build_docs.py` checks it).
+- **API pages** (`docs/api/*.md`) are MkDocs-format pages, built by Zensical (which runs only the plugins it supports and ignores the rest silently; check its plugin list before adding one): prose plus `:::` blocks, `!!!` admonitions, listed in the `nav` of `mkdocs.yml`; docstrings are Google style (`docstring_style: google`) with Unicode maths; maths in the API pages themselves goes through MathJax (`pymdownx.arithmatex`), with the `eman-style-math` macros loaded by `docs/api/javascripts/mathjax.js`.
+- **Notebooks** in `docs/notebooks/` are committed as executed `.ipynb` files, with no jupytext `.py` pair; mystmd renders the stored outputs and never re-executes them, so each must be listed in the `docs/myst.yml` toc, and a notebook is re-executed by hand when its code changes (`add-notebook`). Figures render inline with `plt.show()`: no `savefig`, no committed PNGs. Full standards: `.github/instructions/docs-examples.instructions.md`.
 
-## Commit Messages
+## Plans
 
-All commit messages **must** follow the [Conventional Commits](https://www.conventionalcommits.org/) specification:
-
-```
-<type>[optional scope]: <description>
-
-[optional body]
-
-[optional footer(s)]
-```
-
-Valid types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-
-Examples:
-- `feat: add SurVAE Slice surjection`
-- `fix: correct log-det sign in HouseholderRotation`
-- `docs: add 2D toy flow example notebook`
-- `chore: bump ruff to 0.15.10`
+Plans and scratch design notes go in `.plans/` (gitignored, never committed); track work in GitHub issues. Draft a whole wave of issues from `docs/templates/wave-backlog.md` (see `docs/contributing.md`).

@@ -1,17 +1,38 @@
-site_name: gauss_flows
-site_description: JAX/FlowJax-based Gaussianization flows, SurVAE transforms, and information-theoretic utilities.
+# ---------------------------------------------------------------------------
+# Zensical builds ONLY the API reference from this file (it reads mkdocs.yml
+# as is), and it is deployed as the `/reference/` subtree of the MyST site. Prose, guides, and notebooks are built by mystmd
+# from `docs/myst.yml`. See `docs/README.md` for the split and the rationale.
+#
+# mkdocstrings publishes a Sphinx-compatible `objects.inv` into `site/`, and
+# that inventory is what lets the MyST prose cross-reference into these pages.
+# ---------------------------------------------------------------------------
+site_name: gauss_flows API reference
+site_description: API reference for gauss_flows — generated from Google-style docstrings.
 site_author: J. Emmanuel Johnson
 repo_url: https://github.com/jejjohnson/gauss_flows
 repo_name: jejjohnson/gauss_flows
 
+docs_dir: docs/api
+site_dir: site
+
+# The guide pages live in the MyST half of the site, so links to them point
+# outside `docs_dir` by design. The assembled-site link checker in
+# `scripts/build_docs.py` validates them instead — across both halves, which
+# neither tool can do on its own.
+validation:
+  links:
+    unrecognized_links: ignore
+    absolute_links: ignore
+
 theme:
   name: material
+  # Zensical's Material-compatible look; `modern` is its newer default.
+  variant: classic
   features:
-    - navigation.tabs
     - navigation.sections
     - navigation.top
     - content.code.copy
-    - content.code.annotate
+    - toc.follow
   palette:
     - scheme: default
       primary: indigo
@@ -40,41 +61,23 @@ plugins:
             show_root_full_path: false
             show_symbol_type_heading: true
             show_symbol_type_toc: true
-            members_order: source
-            heading_level: 3
             show_signature_annotations: true
             signature_crossrefs: true
+            separate_signature: true
+            members_order: source
             merge_init_into_class: false
+            heading_level: 3
             filters: ["!^_"]
-  - mkdocs-jupyter:
-      execute: false
-      ignore_h1_titles: true
-      include: ["*.ipynb"]
 
 nav:
-  - Home: index.md
-  - Examples:
-      - Gaussianization Flow (2D): notebooks/01_gaussianization_flow_2d.ipynb
-      - Coupling Flow (2D): notebooks/02_coupling_flow_2d.ipynb
-      - RBIG Warm-Start: notebooks/03_rbig_warmstart.ipynb
-      - Zero-Kernel Coupling ≡ Diagonal: notebooks/04_coupling_equivalence.ipynb
-      - Toroidal Circular Flow: notebooks/torus_circular_flow.ipynb
-      - FFJORD on Two Moons: notebooks/05_ffjord_2d.ipynb
-      - Matrix-Exponential Neural Flow: notebooks/06_matrix_exponential_neural_flow.ipynb
-      - Global Flow on the Sphere: notebooks/07_global_flow_sphere.ipynb
-      - Conditional Flow Three Ways: notebooks/08_conditional_flow_three_ways.ipynb
-      - Latent ODE on Spirals: notebooks/09_latent_ode_spirals.ipynb
-      - Information-Theory Measures: notebooks/10_information_theory.ipynb
-  - API Reference:
-      - Overview: api/index.md
-      - Bijections: api/bijections.md
-      - Surjections & Stochastic: api/surjections.md
-      - Base Distributions: api/distributions.md
-      - Flows & RBIG: api/flows.md
-      - NumPyro Inference: api/inference.md
-      - Information Theory: api/info_theory.md
-  - Contributing: contributing.md
-  - Changelog: https://github.com/jejjohnson/gauss_flows/blob/main/CHANGELOG.md
+  - Overview: index.md
+  - Capability index: capabilities.md
+  - Bijections: bijections.md
+  - Surjections & Stochastic: surjections.md
+  - Base Distributions: distributions.md
+  - Flows & RBIG: flows.md
+  - NumPyro Inference: inference.md
+  - Information Theory: info_theory.md
 
 markdown_extensions:
   - admonition
@@ -82,12 +85,16 @@ markdown_extensions:
       generic: true
   - pymdownx.highlight:
       anchor_linenums: true
-  - pymdownx.superfences
-  - pymdownx.tabbed:
-      alternate_style: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.details
   - attr_list
   - md_in_html
+  - tables
   - toc:
       permalink: true
 

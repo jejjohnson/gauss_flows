@@ -74,8 +74,13 @@ dmypy.json
 .AppleDouble
 .LSOverride
 
-# mkdocs site
+# Documentation build outputs (Zensical API, assembled site, MyST)
 /site
+/public
+docs/_build/
+
+# Large outputs live outside the checkout
+scratch/
 
 # Plans (tracked via GitHub issues, not committed)
 .plans/
