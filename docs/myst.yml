@@ -33,6 +33,7 @@ project:
     '\op': '\mathrm{#1}'
   toc:
     - file: index.md
+    - file: quickstart.md
     - title: Examples
       children:
         - file: notebooks/01_gaussianization_flow_2d.ipynb

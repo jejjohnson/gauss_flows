@@ -211,7 +211,7 @@ uv run poe check                                                  # lint, format
 - Laparra, Camps-Valls and Malo (2011). [Iterative Gaussianization: from ICA to Random Rotations](https://arxiv.org/abs/1602.00229). *IEEE Transactions on Neural Networks*.
 - Meng, Song, Song and Ermon (2020). [Gaussianization Flows](https://arxiv.org/abs/2003.01941). *AISTATS*.
 - Nielsen, Jaini, Hoogeboom, Winther and Welling (2020). [SurVAE Flows: Surjections to Bridge the Gap between VAEs and Flows](https://arxiv.org/abs/2007.02731). *NeurIPS*.
-- de Bézenac, Rangapuram, Benidis, Bohlke-Schneider, Kurle, Stella, Hasson, Gallinari and Januschowski (2020). [Normalizing Kalman Filters for Multivariate Time Series Analysis](https://arxiv.org/abs/2006.01910). *NeurIPS*.
+- de Bézenac et al. (2020). Normalizing Kalman Filters for Multivariate Time Series Analysis. *NeurIPS*.
 
 ## 📄 License
 

@@ -82,7 +82,7 @@ The workspace is cut along the equation above. `gauss-flows-maps` holds everythi
 A Gaussianization flow writes the map as $`L`$ blocks,
 
 ```math
-T = R_L \circ G_L \circ \cdots \circ R_1 \circ G_1
+T = R_L \circ G_L \circ \ldots \circ R_1 \circ G_1
 ```
 
 where each $`G_\ell`$ Gaussianizes every coordinate on its own, $`G_\ell(\mathbf{x})_d = \Phi^{-1}(F_{\ell d}(x_d))`$ with $`F_{\ell d}`$ a Gaussian-mixture CDF and $`\Phi`$ the standard normal CDF, and each $`R_\ell \in \mathbb{R}^{D \times D}`$ is a rotation, whose log-determinant is zero. The log-determinant of $`T`$ is then a sum of one-dimensional terms, which is what makes the flow cheap to evaluate (Meng et al., 2020).
@@ -242,7 +242,7 @@ uv run poe docs        # the MyST prose and the Zensical API reference, assemble
 - Laparra, Camps-Valls and Malo (2011). [Iterative Gaussianization: from ICA to Random Rotations](https://arxiv.org/abs/1602.00229). *IEEE Transactions on Neural Networks*.
 - Meng, Song, Song and Ermon (2020). [Gaussianization Flows](https://arxiv.org/abs/2003.01941). *AISTATS*.
 - Nielsen, Jaini, Hoogeboom, Winther and Welling (2020). [SurVAE Flows: Surjections to Bridge the Gap between VAEs and Flows](https://arxiv.org/abs/2007.02731). *NeurIPS*.
-- de Bézenac, Rangapuram, Benidis, Bohlke-Schneider, Kurle, Stella, Hasson, Gallinari and Januschowski (2020). [Normalizing Kalman Filters for Multivariate Time Series Analysis](https://arxiv.org/abs/2006.01910). *NeurIPS*.
+- de Bézenac et al. (2020). Normalizing Kalman Filters for Multivariate Time Series Analysis. *NeurIPS*.
 
 ## 📄 License
 

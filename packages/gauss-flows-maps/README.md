@@ -88,7 +88,7 @@ and sets the scale to $`\boldsymbol{\gamma} = \sigma(\mathbf{r})`$, where $`\sig
 \frac{\partial x_\tau}{\partial \theta} = -\frac{\partial_\theta f(x_\tau; \theta)}{f'(x_\tau; \theta)}
 ```
 
-with $`f' = \partial_x f`$, one Jacobian-vector product whatever the number of iterations.
+with $`f'`$ the derivative of $`f`$ in $`x`$, one Jacobian-vector product whatever the number of iterations.
 
 ## 📥 Install
 
