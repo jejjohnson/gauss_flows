@@ -7,7 +7,10 @@ each class built by geonnax's ``_conditioners.py`` at ``91efd7c`` with a fixed k
 its generator (or projection) parameters, a batch of five inputs ``(h, z)`` drawn
 from ``numpy.random.default_rng(0)``, and the outputs of ``jax.vmap`` of the layer
 on them (and of ``log_det`` in ``"exp"`` mode). `HyperLinear`'s initialisation has
-changed since (gauss_flows#179), so for it only the forward pass is compared. The
+changed since (gauss_flows#179), and `ConcatConditioner` and `AffineModulation` now
+start as the identity (gauss_flows#177), so only the draws that are still geonnax's
+are compared (see `test_init_matches_geonnax`), and the identity at initialisation
+has its own gate, B-G1. The
 file was written by a script that imported geonnax's ``_conditioners.py`` at
 ``91efd7c`` under this workspace's locked JAX (0.9.2); these tests do not import
 geonnax. In one environment the two
@@ -32,6 +35,7 @@ from gauss_flows_maps.conditioning import (
     AffineModulation,
     ConcatConditioner,
     HyperLinear,
+    zero_readout,
 )
 
 
@@ -40,15 +44,22 @@ GAMMA_ACTIVATIONS = ("one_plus_tanh", "exp", "softplus", "identity")
 
 
 def _build(case: str) -> AbstractConditioner:
-    """Build the layer of a reference case with the key and sizes the script used."""
+    """Build the layer of a reference case with the key and sizes the script used.
+
+    `ConcatConditioner` takes geonnax's default init and `AffineModulation` keeps
+    the generator's full default weight, so that their draws stay geonnax's.
+    """
     if case == "concat":
-        return ConcatConditioner.init(num_features=8, cond_dim=4, key=jr.key(0))
+        return ConcatConditioner.init(
+            num_features=8, cond_dim=4, key=jr.key(0), init="default"
+        )
     if case.startswith("affine_"):
         return AffineModulation.init(
             num_features=6,
             cond_dim=3,
             key=jr.key(1),
             gamma_activation=case.removeprefix("affine_"),  # ty: ignore[invalid-argument-type]
+            readout_scale=1.0,
         )
     if case == "hyper":
         return HyperLinear.init(target_in=4, target_out=8, cond_dim=3, key=jr.key(2))
@@ -80,21 +91,27 @@ def reference() -> dict[str, np.ndarray]:
 # ---- gate: the same output as geonnax at 91efd7c ---------------------------
 
 
-# HyperLinear's initialisation changed on purpose (gauss_flows#179), so only the
-# forward pass of its cases is compared with geonnax.
+# HyperLinear's initialisation changed on purpose (gauss_flows#179), and so did the
+# default inits of the other two (gauss_flows#177, identity for every code; gate
+# B-G1 below), so only the draws that are still geonnax's are compared: all of
+# ConcatConditioner's with init="default", and AffineModulation's weight with
+# readout_scale=1 (its bias is now (0, r₀)).
 INIT_CASES = [case for case in CASES if not case.startswith("hyper")]
 
 
 @pytest.mark.parametrize("case", INIT_CASES)
 def test_init_matches_geonnax(case: str, reference: dict[str, np.ndarray]) -> None:
-    """The same key draws the same parameters as geonnax, bit for bit."""
+    """The same key draws the same weights as geonnax, bit for bit."""
     layer = _build(case)
     linear = getattr(layer, _linear_name(case))
     prefix = f"{case}/{_linear_name(case)}"
     np.testing.assert_array_equal(
         np.asarray(linear.weight), reference[f"{prefix}/weight"]
     )
-    np.testing.assert_array_equal(np.asarray(linear.bias), reference[f"{prefix}/bias"])
+    if case == "concat":
+        np.testing.assert_array_equal(
+            np.asarray(linear.bias), reference[f"{prefix}/bias"]
+        )
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -141,12 +158,83 @@ def test_concat_conditioner_vmap_over_batch() -> None:
     assert out.shape == (5, 8)
 
 
-def test_affine_modulation_identity_at_init() -> None:
-    """With a zero context, raw_γ = 0, so γ = 1 + tanh(0) = 1 and β = 0."""
-    cond = AffineModulation.init(num_features=6, cond_dim=3, key=jr.key(0))
-    h = jnp.arange(6.0)
-    out = cond(h, jnp.zeros(3))
-    assert jnp.allclose(out, h, atol=1e-6)
+# ---- B-G1: the identity at initialisation for every code (#177) --------------
+
+
+IDENTITY_CASES = ["concat", *(f"affine_{act}" for act in GAMMA_ACTIVATIONS)]
+
+
+def _build_identity(case: str, *, readout_scale: float = 0.0) -> AbstractConditioner:
+    """A conditioner with C = 8 features and K = 4 context features, default init."""
+    if case == "concat":
+        return ConcatConditioner.init(num_features=8, cond_dim=4, key=jr.key(0))
+    return AffineModulation.init(
+        num_features=8,
+        cond_dim=4,
+        key=jr.key(0),
+        gamma_activation=case.removeprefix("affine_"),  # ty: ignore[invalid-argument-type]
+        readout_scale=readout_scale,
+    )
+
+
+def _pairs(num: int = 64) -> tuple[jax.Array, jax.Array]:
+    """64 pairs (h, c) with h ~ 𝒩(0, I) and c ~ 𝒩(0, 4I), in float32."""
+    key_h, key_c = jr.split(jr.key(7))
+    h = jr.normal(key_h, (num, 8))
+    # c = 2ε, so Cov[c] = 4I
+    c = 2.0 * jr.normal(key_c, (num, 4))
+    return h, c
+
+
+@pytest.mark.parametrize("case", IDENTITY_CASES)
+def test_identity_at_init_for_every_code(case: str) -> None:
+    """B-G1: for 64 random (h, c), the conditioner returns h exactly."""
+    layer = _build_identity(case)
+    h, c = _pairs()
+    y = jax.vmap(layer)(h, c)
+    np.testing.assert_array_equal(np.asarray(y), np.asarray(h))
+
+
+@pytest.mark.parametrize("act", ("one_plus_tanh", "exp", "softplus"))
+def test_small_readout_scale_starts_near_identity_and_learns(act: str) -> None:
+    """With readout_scale=1e-2, max |y − h| ≤ 0.1 and ∂L/∂W ≠ 0 at step 0."""
+    layer = _build_identity(f"affine_{act}", readout_scale=1e-2)
+    h, c = _pairs()
+    y = jax.vmap(layer)(h, c)
+    assert float(jnp.max(jnp.abs(y - h))) <= 0.1
+
+    def loss(model: AbstractConditioner) -> jax.Array:
+        return jnp.sum(jax.vmap(model)(h, c) ** 2)
+
+    grads = eqx.filter_grad(loss)(layer)
+    assert isinstance(grads, AffineModulation)
+    assert float(jnp.max(jnp.abs(grads.generator.weight))) > 0.0
+
+
+def test_zero_readout_linear_returns_its_bias() -> None:
+    readout = zero_readout(eqx.nn.Linear(3, 4, key=jr.key(0)), bias=jnp.arange(4.0))
+    x = jr.normal(jr.key(1), (5, 3))
+    y = jax.vmap(readout)(x)
+    np.testing.assert_array_equal(np.asarray(y), np.tile(np.arange(4.0), (5, 1)))
+
+
+def test_zero_readout_mlp_changes_only_the_last_layer() -> None:
+    mlp = eqx.nn.MLP(3, 2, width_size=8, depth=2, key=jr.key(0))
+    new = zero_readout(mlp, bias=0.5, scale=1e-2)
+    for old_layer, new_layer in zip(mlp.layers[:-1], new.layers[:-1], strict=True):
+        np.testing.assert_array_equal(
+            np.asarray(new_layer.weight), np.asarray(old_layer.weight)
+        )
+    np.testing.assert_array_equal(
+        np.asarray(new.layers[-1].weight), np.asarray(1e-2 * mlp.layers[-1].weight)
+    )
+    np.testing.assert_array_equal(np.asarray(new.layers[-1].bias), 0.5)
+
+
+def test_zero_readout_rejects_a_readout_without_bias() -> None:
+    linear = eqx.nn.Linear(3, 2, use_bias=False, key=jr.key(0))
+    with pytest.raises(ValueError, match="use_bias=False"):
+        zero_readout(linear)
 
 
 def test_affine_modulation_log_det_exp_only() -> None:
@@ -257,6 +345,16 @@ def test_init_rejects_non_positive_sizes(
 ) -> None:
     with pytest.raises(ValueError, match="must be positive"):
         cls.init(num_features=num_features, cond_dim=cond_dim, key=jr.key(0))
+
+
+def test_concat_conditioner_rejects_unknown_init() -> None:
+    with pytest.raises(ValueError, match="init must be"):
+        ConcatConditioner.init(
+            num_features=4,
+            cond_dim=2,
+            key=jr.key(0),
+            init="zeros",  # ty: ignore[invalid-argument-type]
+        )
 
 
 def test_affine_modulation_rejects_unknown_gamma_activation() -> None:

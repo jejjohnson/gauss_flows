@@ -1,8 +1,10 @@
 """Conditioning layers `c(h, z) → y` that transform an inner activation `h`.
 
 Each layer draws on a context or latent code `z`. The concrete conditioners are
-`ConcatConditioner`, `AffineModulation` and `HyperLinear`, moved unchanged from
-geonnax (`geonnax/_src/conditioning/_conditioners.py` at `91efd7c`).
+`ConcatConditioner`, `AffineModulation` and `HyperLinear`, moved from geonnax
+(`geonnax/_src/conditioning/_conditioners.py` at `91efd7c`); `ConcatConditioner` and
+`AffineModulation` start as the identity in `h` for every code, and `zero_readout`
+gives the same start to any readout layer.
 """
 
 from __future__ import annotations
@@ -15,13 +17,26 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
-from jaxtyping import Array, Float, PRNGKeyArray
+from jaxtyping import Array, ArrayLike, Float, PRNGKeyArray
 
 
 GammaActivation = Literal["one_plus_tanh", "exp", "softplus", "identity"]
 
 
 _GAMMA_ACTIVATIONS: tuple[str, ...] = ("one_plus_tanh", "exp", "softplus", "identity")
+
+
+# r₀ = σ⁻¹(1) for each scale map σ, the raw scale at which γ = 1
+_GAMMA_IDENTITY_RAW: dict[str, float] = {
+    # 1 + tanh(0) = 1
+    "one_plus_tanh": 0.0,
+    # e⁰ = 1
+    "exp": 0.0,
+    # log(1 + e^(log(e − 1))) = 1
+    "softplus": math.log(math.expm1(1.0)),
+    # γ = r
+    "identity": 1.0,
+}
 
 
 def _apply_gamma(raw: Array, kind: str) -> Array:
@@ -41,6 +56,72 @@ def _apply_gamma(raw: Array, kind: str) -> Array:
     raise ValueError(
         f"gamma_activation must be one of {_GAMMA_ACTIVATIONS}; got {kind!r}."
     )
+
+
+def zero_readout[Net: (eqx.nn.Linear, eqx.nn.MLP)](
+    net: Net,
+    *,
+    bias: ArrayLike = 0.0,
+    scale: float = 0.0,
+) -> Net:
+    """Scale a readout's weight by `scale` and set its bias to `bias`.
+
+    The readout is `net` itself when it is an `eqx.nn.Linear`, or the last layer of
+    an `eqx.nn.MLP`. With `scale = 0` the readout returns `bias` for every input,
+
+        g(e) = (scale · W) e + bias = bias,
+
+    so a layer that reads its parameters from `g` starts at the value `bias` gives
+    it (the adaLN-Zero rule of Peebles and Xie, 2023). The weight still learns from
+    the first step, since ∂L/∂W = (∂L/∂g) eᵀ is not zero; a small `scale` such as
+    1e-2 also keeps a gradient to the layers before the readout at step 0.
+
+    Args:
+        net: An `eqx.nn.Linear`, or an `eqx.nn.MLP` whose last layer is the readout.
+        bias: The readout's new bias, broadcast to the bias's shape.
+        scale: The factor on the readout's weight.
+
+    Returns:
+        A copy of `net` whose readout has weight `scale · W` and bias `bias`.
+
+    Raises:
+        ValueError: If the readout has no bias (`use_bias=False`).
+
+    Shape:
+        ``bias``: a scalar, or the readout's output shape.
+
+    References:
+        Peebles, W. and Xie, S. (2023). Scalable diffusion models with
+        transformers. ICCV.
+
+    Examples:
+        A linear readout that returns its bias for every input:
+
+        >>> import jax.numpy as jnp, jax.random as jr, equinox as eqx
+        >>> from gauss_flows_maps.conditioning import zero_readout
+        >>> readout = zero_readout(eqx.nn.Linear(3, 2, key=jr.key(0)), bias=1.0)
+        >>> readout(jnp.arange(3.0))
+        Array([1., 1.], dtype=float32)
+
+        The last layer of an MLP, with a small weight kept:
+
+        >>> mlp = eqx.nn.MLP(3, 2, width_size=8, depth=2, key=jr.key(0))
+        >>> small = zero_readout(mlp, scale=1e-2)
+        >>> bool(jnp.allclose(small.layers[-1].weight, 1e-2 * mlp.layers[-1].weight))
+        True
+    """
+    if isinstance(net, eqx.nn.MLP):
+        last = net.layers[-1]
+        last = zero_readout(last, bias=bias, scale=scale)
+        layers = (*net.layers[:-1], last)
+        return eqx.tree_at(lambda m: m.layers, net, layers)
+    if net.bias is None:
+        raise ValueError("zero_readout needs a readout bias; got use_bias=False.")
+    # W ← scale · W
+    weight = scale * net.weight
+    # b ← bias, broadcast to b's shape and dtype
+    new_bias = jnp.broadcast_to(jnp.asarray(bias, net.bias.dtype), net.bias.shape)
+    return eqx.tree_at(lambda m: (m.weight, m.bias), net, (weight, new_bias))
 
 
 # ---------------------------------------------------------------------------
@@ -76,8 +157,8 @@ class ConcatConditioner(AbstractConditioner):
 
     The layer computes `y = W [h ; z] + b`, with `W ∈ ℝ^(C×(C+K))`. It is the
     cheapest conditioner, but its parameter count grows with `cond_dim`: it has
-    `(C + K)·C + C` parameters in all. The projection uses the `eqx.nn.Linear`
-    default init.
+    `(C + K)·C + C` parameters in all. By default the projection starts as
+    `W = [I | 0]` and `b = 0`, so `y = h` for every `z` until training moves it.
 
     Args:
         proj: Linear projection `ℝ^(C+K) → ℝ^C`.
@@ -94,11 +175,11 @@ class ConcatConditioner(AbstractConditioner):
         >>> y.shape
         (8,)
 
-        Edge case, a one-dimensional context:
+        Edge case, a one-dimensional context; the layer starts as the identity:
 
         >>> thin = ConcatConditioner.init(num_features=3, cond_dim=1, key=jr.key(0))
-        >>> thin(jnp.ones(3), jnp.ones(1)).shape
-        (3,)
+        >>> thin(jnp.arange(3.0), jnp.ones(1))
+        Array([0., 1., 2.], dtype=float32)
 
         Composition with `vmap` over a batch of pairs `(h, z)`:
 
@@ -116,26 +197,43 @@ class ConcatConditioner(AbstractConditioner):
         cond_dim: int,
         *,
         key: PRNGKeyArray,
+        init: Literal["identity", "default"] = "identity",
     ) -> ConcatConditioner:
-        """Build a `ConcatConditioner` with the default `eqx.nn.Linear` init.
+        """Build a `ConcatConditioner` that starts as the identity in `h`.
+
+        With `init="identity"` the projection starts at `W = [I | 0]` and `b = 0`,
+        so `y = h` for every `z`; with `init="default"` it keeps the
+        `eqx.nn.Linear` default init, a random projection of `[h ; z]`.
 
         Args:
             num_features: Output channel count `C`.
             cond_dim: Context dimension `K`.
             key: PRNG key for the projection's init.
+            init: `"identity"` (default) or `"default"`, see above.
 
         Returns:
             Initialised `ConcatConditioner`.
 
         Raises:
-            ValueError: If `num_features` or `cond_dim` is non-positive.
+            ValueError: If `num_features` or `cond_dim` is non-positive, or if
+                `init` is not `"identity"` or `"default"`.
         """
         if num_features <= 0 or cond_dim <= 0:
             raise ValueError(
                 "num_features and cond_dim must be positive; got "
                 f"num_features={num_features}, cond_dim={cond_dim}."
             )
+        if init not in ("identity", "default"):
+            raise ValueError(f"init must be 'identity' or 'default'; got {init!r}.")
         proj = eqx.nn.Linear(num_features + cond_dim, num_features, key=key)
+        if init == "identity":
+            # W = [I | 0]: (C, C + K), the identity on h and zero on z
+            eye = jnp.eye(num_features, dtype=proj.weight.dtype)
+            zeros = jnp.zeros((num_features, cond_dim), dtype=proj.weight.dtype)
+            weight = einx.id("c d, c k -> c (d + k)", eye, zeros)
+            # b = 0
+            bias = jnp.zeros(num_features, dtype=proj.weight.dtype)
+            proj = eqx.tree_at(lambda m: (m.weight, m.bias), proj, (weight, bias))
         return cls(
             num_features=num_features,
             cond_dim=cond_dim,
@@ -186,14 +284,26 @@ class AffineModulation(AbstractConditioner):
     `β` and a raw scale `raw_γ`. The scale `γ` then passes through the chosen
     activation:
 
-    - `"one_plus_tanh"` (default): `γ = 1 + tanh(raw_γ)`. The generator's bias is
-      zero at init, so the layer is the identity until training moves it.
+    - `"one_plus_tanh"` (default): `γ = 1 + tanh(raw_γ)`.
     - `"exp"`: `γ = exp(raw_γ)`. It is strictly positive, which bijection use
       needs. `log_det` is then `Σ raw_γ`.
     - `"softplus"`: `γ = softplus(raw_γ)`. It is strictly positive and leaves the
       prior more slowly than `"exp"`.
     - `"identity"`: `γ = raw_γ`. It has no positivity guarantee and is rarely
       useful.
+
+    The layer starts as the identity in `h` for every `z`: the generator's weight
+    starts at `readout_scale · W` (zero by default) and its bias at `(0, r₀)`, with
+    `r₀ = σ⁻¹(1)` the raw scale at which the activation `σ` gives `γ = 1`:
+
+        gamma_activation   γ = σ(r)          r₀
+        "one_plus_tanh"    1 + tanh r        0
+        "exp"              eʳ                0
+        "softplus"         log(1 + eʳ)       log(e − 1) ≈ 0.5413
+        "identity"         r                 1
+
+    With a zero weight, `β = 0` and `γ = 1` whatever the code, so `y = h` (the
+    adaLN-Zero rule of Peebles and Xie, 2023).
 
     Args:
         generator: Linear `ℝ^K → ℝ^(2C)` that emits `(β, raw_γ)`.
@@ -204,6 +314,8 @@ class AffineModulation(AbstractConditioner):
     References:
         Perez, E., et al. (2018). FiLM: Visual reasoning with a general
         conditioning layer. AAAI.
+        Peebles, W. and Xie, S. (2023). Scalable diffusion models with
+        transformers. ICCV.
 
     Examples:
         Typical case, with eight features and a four-dimensional context:
@@ -215,14 +327,13 @@ class AffineModulation(AbstractConditioner):
         >>> y.shape
         (8,)
 
-        Edge case, the strictly positive `"exp"` scale, with a zero context the
-        layer returns `β` plus the scaled input:
+        Edge case, the `"softplus"` scale, which starts at `γ = 1` for any code:
 
         >>> pos = AffineModulation.init(
-        ...     num_features=3, cond_dim=2, key=jr.key(0), gamma_activation="exp"
+        ...     num_features=3, cond_dim=2, key=jr.key(0), gamma_activation="softplus"
         ... )
-        >>> pos(jnp.ones(3), jnp.zeros(2)).shape
-        (3,)
+        >>> pos(jnp.arange(3.0), jnp.array([4.0, -2.0]))
+        Array([0., 1., 2.], dtype=float32)
 
         Composition with `vmap` over a batch of pairs `(h, z)`:
 
@@ -242,14 +353,23 @@ class AffineModulation(AbstractConditioner):
         *,
         key: PRNGKeyArray,
         gamma_activation: GammaActivation = "one_plus_tanh",
+        readout_scale: float = 0.0,
     ) -> AffineModulation:
-        """Build `AffineModulation` with the default two-output `Linear` generator.
+        """Build `AffineModulation` that starts as the identity in `h`.
+
+        The generator's weight starts at `readout_scale` times the `eqx.nn.Linear`
+        default and its bias at `(0, r₀)`, with `r₀ = σ⁻¹(1)` (see the class
+        docstring), so `β = 0` and `γ = 1` for every code when `readout_scale = 0`.
 
         Args:
             num_features: Output channel count `C`.
             cond_dim: Context dimension `K`.
             key: PRNG key for the generator's init.
             gamma_activation: Parameterisation of `γ`, see the class docstring.
+            readout_scale: Factor on the generator's default weight. The default
+                `0` makes the layer exactly the identity for every code; a small
+                value such as `1e-2` starts it near the identity with a non-zero
+                gradient to the code.
 
         Returns:
             Initialised `AffineModulation`.
@@ -269,13 +389,15 @@ class AffineModulation(AbstractConditioner):
                 f"got {gamma_activation!r}."
             )
         generator = eqx.nn.Linear(cond_dim, 2 * num_features, key=key)
-        assert generator.bias is not None
-        # a zero bias gives γ = 1 and β = 0 at init, the identity (Perez et al., 2018)
-        generator = eqx.tree_at(
-            lambda m: m.bias,
-            generator,
-            jnp.zeros_like(generator.bias),
+        # b = (0, r₀): β = 0 and γ = σ(r₀) = 1
+        raw_identity = _GAMMA_IDENTITY_RAW[gamma_activation]
+        bias = einx.id(
+            "beta, gamma -> (beta + gamma)",
+            jnp.zeros(num_features),
+            jnp.full(num_features, raw_identity),
         )
+        # W ← readout_scale · W, so with 0 the code does not reach (β, raw_γ)
+        generator = zero_readout(generator, bias=bias, scale=readout_scale)
         return cls(
             num_features=num_features,
             cond_dim=cond_dim,
@@ -575,4 +697,5 @@ __all__ = [
     "ConcatConditioner",
     "GammaActivation",
     "HyperLinear",
+    "zero_readout",
 ]
