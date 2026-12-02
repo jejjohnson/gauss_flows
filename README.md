@@ -1,6 +1,9 @@
 <div align="center">
 
-# gauss_flows
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+  <img alt="gauss_flows" src="docs/assets/logo-light.svg" width="380">
+</picture>
 
 **Normalizing flows and Gaussianization for JAX: invertible and conditioned maps in one package, and the flows, filters and information measures built from them in the other, on flowjax, paramax, optimistix, functax and gaussx.**
 

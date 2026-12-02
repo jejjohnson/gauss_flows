@@ -1,5 +1,7 @@
 <div align="center">
 
+<img alt="gauss-flows-models" src="../../docs/assets/icon-models.svg" width="120">
+
 # gauss-flows-models
 
 **Normalizing-flow models for JAX: Gaussianization flows and RBIG, SurVAE flows, FFJORD, structured Gaussian bases, filters in Gaussianized coordinates and information measures, on gauss-flows-maps, flowjax, gaussx and diffrax.**

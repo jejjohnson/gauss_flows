@@ -1,5 +1,7 @@
 <div align="center">
 
+<img alt="gauss-flows-maps" src="../../docs/assets/icon-maps.svg" width="120">
+
 # gauss-flows-maps
 
 **Invertible and conditioned maps for JAX: bijections, surjections, conditioners, constrained parameters and monotone inverses, each carrying its log-determinant, on flowjax, paramax, optimistix and functax.**
