@@ -156,6 +156,8 @@ def test_deep_sigmoid_coupling_starts_at_its_old_map(key):
         nn_width=16,
         nn_depth=1,
     )
+    # the coupling zeroes its conditioner's readout, so the reference does too
+    old = eqx.tree_at(lambda c: c.conditioner, old, zero_readout(old.conditioner))
     for k in range(4):
         x = jr.normal(jr.fold_in(key, k), shape)
         y_new, ld_new = coupling.transform_and_log_det(x)
