@@ -10,7 +10,13 @@ from flowjax.bijections import Affine, Chain
 from flowjax.distributions import Normal, Transformed
 from flowjax.flows import masked_autoregressive_flow
 from gauss_flows_maps.bijections import AffineCoupling, FixedRotation
-from gauss_flows_models.flows import FFJORD, SurVAEFlow, gaussianization_flow
+from gauss_flows_models.distributions import ConditionalDiagGaussian
+from gauss_flows_models.flows import (
+    FFJORD,
+    ClassCondFlow,
+    SurVAEFlow,
+    gaussianization_flow,
+)
 from gauss_flows_models.inference import (
     fit_gaussianization_flow,
     negative_log_likelihood,
@@ -47,6 +53,43 @@ def test_negative_log_likelihood_needs_a_key_for_survae():
     flow = SurVAEFlow(Normal(jnp.zeros(2)), [AffineCoupling(jr.key(0), shape=(2,))])
     with pytest.raises(ValueError, match="key"):
         negative_log_likelihood(flow, jnp.zeros((4, 2)))
+
+
+def _per_row_loss(flow, x, key, conditions, **kw):
+    """The loss rebuilt one row at a time, with the keys the loss draws."""
+    keys = jr.split(key, x.shape[0])
+    rows = [
+        flow.log_prob(x[b], keys[b], **{kw.get("name", "condition"): conditions[b]})
+        for b in range(x.shape[0])
+    ]
+    return -jnp.mean(jnp.stack(rows))
+
+
+def test_negative_log_likelihood_maps_one_condition_per_row(key):
+    base = ConditionalDiagGaussian(jr.key(1), event_shape=(2,), cond_dim=3)
+    flow = SurVAEFlow(base, [AffineCoupling(jr.key(2), shape=(2,), cond_dim=3)])
+    x = jr.normal(jr.key(3), (5, 2))
+    conditions = jr.normal(jr.key(4), (5, 3))
+    loss = negative_log_likelihood(flow, x, key=key, condition=conditions)
+    assert jnp.allclose(loss, _per_row_loss(flow, x, key, conditions), atol=1e-5)
+    # one condition for the whole batch is shared by every row
+    shared = negative_log_likelihood(flow, x, key=key, condition=conditions[0])
+    expected = _per_row_loss(flow, x, key, jnp.broadcast_to(conditions[0], (5, 3)))
+    assert jnp.allclose(shared, expected, atol=1e-5)
+
+
+def test_negative_log_likelihood_maps_one_label_per_row(key):
+    flow = ClassCondFlow(
+        jr.key(1),
+        n_classes=3,
+        event_shape=(2,),
+        transforms=[AffineCoupling(jr.key(2), shape=(2,))],
+    )
+    x = jr.normal(jr.key(3), (4, 2))
+    labels = jnp.array([0, 1, 2, 1])
+    loss = negative_log_likelihood(flow, x, key=key, condition=labels)
+    expected = _per_row_loss(flow, x, key, labels, name="label")
+    assert jnp.allclose(loss, expected, atol=1e-5)
 
 
 def test_fit_rejects_mismatched_condition(key, data_2d):
