@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.3.0](https://github.com/jejjohnson/gauss_flows/compare/gauss-flows-maps-v0.2.1...gauss-flows-maps-v0.3.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **transforms:** Conditioner and ConditionalDiagGaussian lose context_net, param_net and cond_shape and hold a modulation built from cond_dim, nn_width, nn_depth, activation, readout_scale and scale_map. ContinuousAffineCoupling loses nn, n_hidden and n_layers, and GINCoupling loses nn; both hold a modulation. The flowjax-built couplings start with a zero conditioner readout.
+* **distributions:** GaussianMixture loses log_scale, strict_tril, log_weights and _build_L; it stores scale_tril, a Cholesky factor or exp leaf per component, and weights, a Simplex leaf. GaussianMixture.from_fitted starts a mixture from fitted values.
+* **maps:** ActNorm.log_scale and ActNorm1D.log_scale become scale; GeneralizedDivisiveNormalization raw_beta and raw_gamma become beta and gamma; MixtureGaussianCDF.log_scales and MixtureLogisticCDF.log_scales become scales. Each is a paramax Parameterize leaf of the positive value.
+* **maps:** the condition argument of every conditioner is renamed from z to c and is positional-only. gamma_activation one_plus_tanh now computes 2 sigmoid r in place of 1 + tanh r, so trained layers change. GammaActivation and _GAMMA_ACTIVATIONS are removed.
+
+### Features
+
+* **distributions:** gaussian mixtures and the deep-sigmoid transformer store their parameters through the reparametrisation maps ([#214](https://github.com/jejjohnson/gauss_flows/issues/214)) ([decae8f](https://github.com/jejjohnson/gauss_flows/commit/decae8f5579f2de0b170f3d561520517cf2814a8)), closes [#190](https://github.com/jejjohnson/gauss_flows/issues/190)
+* **maps:** positive parameters and elementwise bijections use the reparametrisation maps ([#213](https://github.com/jejjohnson/gauss_flows/issues/213)) ([953b57a](https://github.com/jejjohnson/gauss_flows/commit/953b57aa320ec8b5ff2fe03ece34b93ce40b4bf6)), closes [#181](https://github.com/jejjohnson/gauss_flows/issues/181)
+* **maps:** the affine modulation takes any positive map, a trunk and a public modulation ([#212](https://github.com/jejjohnson/gauss_flows/issues/212)) ([f86489c](https://github.com/jejjohnson/gauss_flows/commit/f86489cc2e928fb06fa778ae3b731eb82262699f)), closes [#178](https://github.com/jejjohnson/gauss_flows/issues/178)
+* **transforms:** conditional layers wrap the shared affine modulation and start as the identity ([#215](https://github.com/jejjohnson/gauss_flows/issues/215)) ([dd9d7fb](https://github.com/jejjohnson/gauss_flows/commit/dd9d7fb048e960bf6949678d497955fad6485dd1)), closes [#180](https://github.com/jejjohnson/gauss_flows/issues/180)
+
+
+### Bug Fixes
+
+* **maps:** conditioners start as the identity for every condition ([#211](https://github.com/jejjohnson/gauss_flows/issues/211)) ([1dd5e5d](https://github.com/jejjohnson/gauss_flows/commit/1dd5e5dd47b692ab129917c6549ffdf933d53fba)), closes [#177](https://github.com/jejjohnson/gauss_flows/issues/177)
+
 ## [0.2.1](https://github.com/jejjohnson/gauss_flows/compare/gauss-flows-maps-v0.2.0...gauss-flows-maps-v0.2.1) (2026-12-01)
 
 
