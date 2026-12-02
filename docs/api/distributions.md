@@ -17,7 +17,7 @@ $$
 
 at $O(DK^2 + K^3)$ cost, without forming the $D \times D$ covariance. It replaces `GaussianPCA` (`GaussianPCA(key, event_shape, latent_dim, log_sigma_init=…)` is now `LowRankGaussian(key, event_shape, rank, log_noise_scale_init=…)`). `AbstractOperatorGaussian` is its base: a subclass builds the covariance operator $\gmat{\Sigma}$, and the base takes the log-density from `gaussx.gaussian_log_prob` and the draws from `gaussx.sample_mvn`, both dispatched on the structure of $\gmat{\Sigma}$.
 
-`GaussianMixture` is a 1-D mixture used as a marginal target. The conditional variants emit
+`GaussianMixture` is a 1-D mixture used as a marginal target. Its component scales or Cholesky factors (`scale_tril`) and its weights are `paramax.Parameterize` leaves of `gauss_flows_maps.reparam` (an `exp`-diagonal `CholeskyFactor` or `Reparametrised("exp")`, and a `Simplex`), and `GaussianMixture.from_fitted` starts one from fitted means, scales and weights. The conditional variants emit
 mean/scale from a context vector for amortised inference and class-conditional flows.
 
 ::: gauss_flows_models.distributions.LowRankGaussian
