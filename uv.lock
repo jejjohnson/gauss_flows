@@ -495,7 +495,7 @@ jax = [
 
 [[package]]
 name = "gauss-flows-maps"
-version = "0.2.1"
+version = "0.3.0"
 source = { editable = "packages/gauss-flows-maps" }
 dependencies = [
     { name = "einops" },
@@ -528,7 +528,7 @@ requires-dist = [
 
 [[package]]
 name = "gauss-flows-models"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/gauss-flows-models" }
 dependencies = [
     { name = "diffrax" },
