@@ -13,9 +13,8 @@ from jax import Array
 from jax.nn import sigmoid
 from jaxtyping import ArrayLike, PRNGKeyArray
 
-from gauss_flows_maps._src.reparam import Reparametrised
-
 from gauss_flows_maps._src.conditioners import zero_readout
+from gauss_flows_maps._src.reparam import Reparametrised
 
 
 # a = 1e-4 + softplus(u), the positive constraint of the transformer's leaves
@@ -63,10 +62,10 @@ class _DeepSigmoidTransformer(AbstractBijection):
     shifts: Array
 
     def __init__(self, n_components: int):
-        # The init values are just shape/structure declarations: the parent
-        # ``Coupling`` rebuilds this transformer with conditioner-supplied
-        # leaf values at every forward pass, so these defaults never reach
-        # the user.
+        # The parent ``Coupling`` rebuilds this transformer at every forward
+        # pass from these values plus the conditioner's output. The
+        # conditioner's readout starts at zero, so these values are the
+        # transformer every input sees at init (not the identity map).
         self.n_components = n_components
         self.shape = ()
         self.bias = jnp.array(0.0)
