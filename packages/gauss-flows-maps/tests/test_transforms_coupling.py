@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import equinox as eqx
 import jax
+import jax.nn as jnn
 import jax.numpy as jnp
 import jax.random as jr
+import paramax
 import pytest
-from flowjax.bijections import Chain
+from flowjax.bijections import Chain, Coupling
+from gauss_flows_maps._src.transforms.bijections.coupling.deepsigmoid import (
+    _DeepSigmoidTransformer,
+)
 from gauss_flows_maps.bijections import (
     ActNorm1D,
     AffineCoupling,
@@ -16,6 +21,7 @@ from gauss_flows_maps.bijections import (
     GINCoupling,
     RQSplineCoupling,
 )
+from paramax.utils import inv_softplus
 
 
 def test_act_norm_1d_forward_inverse(key):
@@ -89,6 +95,82 @@ def test_deep_sigmoid_coupling_logdet_matches_jacobian(key):
     jac = jax.jacobian(_forward)(x)
     _, logabsdet = jnp.linalg.slogdet(jac)
     assert jnp.allclose(log_det, logabsdet, atol=1e-5)
+
+
+def _old_positive(t):
+    """The positive constraint the transformer built by hand: softplus(t) + 1e-4."""
+    return jnn.softplus(t) + 1e-4
+
+
+def _old_transformer(n_components):
+    """The transformer with its three leaves built as they were before the maps."""
+    new = _DeepSigmoidTransformer(n_components)
+    raw = jnp.asarray(inv_softplus(1.0 - 1e-4))
+    return eqx.tree_at(
+        lambda t: (t.base_scale, t.amplitudes, t.slopes),
+        new,
+        (
+            paramax.Parameterize(_old_positive, raw),
+            paramax.Parameterize(_old_positive, jnp.full((n_components,), raw)),
+            paramax.Parameterize(_old_positive, jnp.full((n_components,), raw)),
+        ),
+    )
+
+
+def test_deep_sigmoid_transformer_starts_at_its_old_values(key):
+    """R-G3 consumers: the initial leaves, forward map and log-det are unchanged."""
+    new = _DeepSigmoidTransformer(5)
+    old = _old_transformer(5)
+    for name in ("base_scale", "amplitudes", "slopes"):
+        assert jnp.allclose(
+            getattr(paramax.unwrap(new), name),
+            getattr(paramax.unwrap(old), name),
+            atol=1e-7,
+            rtol=0.0,
+        )
+        # the raw leaf the conditioner's output is added to
+        assert jnp.allclose(
+            getattr(new, name).args[0], getattr(old, name).args[0], atol=1e-6
+        )
+    new = eqx.tree_at(lambda t: t.shifts, new, jr.normal(key, (5,)))
+    old = eqx.tree_at(lambda t: t.shifts, old, new.shifts)
+    for x in jnp.linspace(-3.0, 3.0, 7):
+        y_new, ld_new = new.transform_and_log_det(x)
+        y_old, ld_old = old.transform_and_log_det(x)
+        assert jnp.allclose(y_new, y_old, atol=1e-7, rtol=0.0)
+        assert jnp.allclose(ld_new, ld_old, atol=1e-7, rtol=0.0)
+        x_new, _ = new.inverse_and_log_det(y_new)
+        assert jnp.allclose(x_new, x, atol=1e-5)
+
+
+def test_deep_sigmoid_coupling_starts_at_its_old_map(key):
+    """The same coupling built on the old transformer gives the same y and log-det."""
+    shape = (4,)
+    coupling = DeepSigmoidCoupling(key, shape, n_components=4, nn_width=16, nn_depth=1)
+    old = Coupling(
+        key,
+        transformer=_old_transformer(4),
+        untransformed_dim=2,
+        dim=4,
+        nn_width=16,
+        nn_depth=1,
+    )
+    for k in range(4):
+        x = jr.normal(jr.fold_in(key, k), shape)
+        y_new, ld_new = coupling.transform_and_log_det(x)
+        y_old, ld_old = old.transform_and_log_det(x)
+        assert jnp.allclose(y_new, y_old, atol=1e-7, rtol=0.0)
+        assert jnp.allclose(ld_new, ld_old, atol=1e-7, rtol=0.0)
+
+
+def test_deep_sigmoid_leaves_are_reparametrisation_leaves():
+    transformer = _DeepSigmoidTransformer(3)
+    assert transformer.base_scale.args[0].shape == ()
+    assert transformer.amplitudes.args[0].shape == (3,)
+    assert transformer.slopes.args[0].shape == (3,)
+    # a >= 1e-4 whatever the raw value
+    pushed = eqx.tree_at(lambda t: t.slopes.args[0], transformer, jnp.full((3,), -50.0))
+    assert jnp.all(paramax.unwrap(pushed).slopes >= 1e-4)
 
 
 class _ConstantConditioner(eqx.Module):

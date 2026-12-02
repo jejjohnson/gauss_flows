@@ -10,14 +10,14 @@ import optimistix as optx
 import paramax
 from flowjax.bijections import AbstractBijection, Coupling
 from jax import Array
-from jax.nn import sigmoid, softplus
+from jax.nn import sigmoid
 from jaxtyping import ArrayLike, PRNGKeyArray
-from paramax.utils import inv_softplus
+
+from gauss_flows_maps._src.reparam import Reparametrised
 
 
-def _softplus_plus_floor(t: Array) -> Array:
-    """Positive constraint: softplus(t) + 1e-4. Used by paramax.Parameterize."""
-    return softplus(t) + 1e-4
+# a = 1e-4 + softplus(u), the positive constraint of the transformer's leaves
+_POSITIVE = Reparametrised("softplus", lower=1e-4)
 
 
 class _DeepSigmoidTransformer(AbstractBijection):
@@ -29,8 +29,10 @@ class _DeepSigmoidTransformer(AbstractBijection):
         dy/dx = base_scale + Σᵢ amplitudesᵢ · slopesᵢ · σ(·) · (1 − σ(·))
 
     with ``base_scale``, ``amplitudes``, ``slopes`` constrained strictly
-    positive via `paramax.Parameterize` wrapping ``softplus + 1e-4``
-    (mirrors the flowjax convention in ``RQSpline``, ``StudentT``, etc.).
+    positive via `paramax.Parameterize` leaves of
+    `gauss_flows_maps.reparam.Reparametrised` (``1e-4 + softplus(u)``, each
+    started at 1; mirrors the flowjax convention in ``RQSpline``, ``StudentT``,
+    etc.).
     ``dy/dx > 0`` everywhere → strictly monotone, hence invertible. Matches
     the *single-layer* sigmoid flow of Huang et al. (2018) NAF, §3.2; it
     is **not** the stacked DDSF ("deep dense sigmoid flow") variant from
@@ -48,8 +50,8 @@ class _DeepSigmoidTransformer(AbstractBijection):
     shape: tuple[int, ...]
     cond_shape: ClassVar[None] = None
     bias: Array
-    # base_scale, amplitudes, slopes are stored as paramax.Parameterize
-    # wrappers in __init__ and unwrapped to plain Array at runtime via
+    # base_scale, amplitudes, slopes are stored as paramax.Parameterize leaves
+    # (Reparametrised.parameter) in __init__ and unwrapped to plain Array at runtime via
     # ``paramax.unwrap(self)``. We annotate them as ``Array`` for the type
     # checker (matching their runtime behaviour in _forward); flowjax uses
     # the same pragmatic convention.
@@ -66,15 +68,10 @@ class _DeepSigmoidTransformer(AbstractBijection):
         self.n_components = n_components
         self.shape = ()
         self.bias = jnp.array(0.0)
-        # Raw value r such that softplus(r) + 1e-4 ≈ 1 → init positives to 1.
-        raw_for_one = jnp.asarray(inv_softplus(1.0 - 1e-4))
-        self.base_scale = paramax.Parameterize(_softplus_plus_floor, raw_for_one)
-        self.amplitudes = paramax.Parameterize(
-            _softplus_plus_floor, jnp.full((n_components,), raw_for_one)
-        )
-        self.slopes = paramax.Parameterize(
-            _softplus_plus_floor, jnp.full((n_components,), raw_for_one)
-        )
+        # a = 1e-4 + softplus(u), started at a = 1
+        self.base_scale = _POSITIVE.parameter(1.0)
+        self.amplitudes = _POSITIVE.parameter(jnp.ones((n_components,)))
+        self.slopes = _POSITIVE.parameter(jnp.ones((n_components,)))
         self.shifts = jnp.zeros((n_components,))
 
     def _forward(self, x: Array):
