@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import equinox as eqx
 import jax.numpy as jnp
 from flowjax.bijections import AbstractBijection, Coupling
 from flowjax.bijections.affine import Affine
 from jax import Array
 from jaxtyping import ArrayLike, PRNGKeyArray
+
+from gauss_flows_maps._src.conditioners import zero_readout
 
 
 class AffineCoupling(AbstractBijection):
@@ -80,7 +83,7 @@ class AffineCoupling(AbstractBijection):
         self.cond_shape = None if cond_dim is None else (cond_dim,)
 
         affine = Affine()
-        self._coupling = Coupling(
+        coupling = Coupling(
             key=key,
             transformer=affine,
             untransformed_dim=n_dims // 2,
@@ -88,6 +91,10 @@ class AffineCoupling(AbstractBijection):
             cond_dim=cond_dim,
             nn_width=nn_width,
             nn_depth=nn_depth,
+        )
+        # A zero readout gives every input the transformer's initial parameters
+        self._coupling = eqx.tree_at(
+            lambda c: c.conditioner, coupling, zero_readout(coupling.conditioner)
         )
 
     def transform_and_log_det(

@@ -27,6 +27,8 @@ other half with an elementwise bijection whose parameters are predicted by a neu
 from the untouched half. The Jacobian is triangular, so `log_det` is a cheap sum and the
 inverse is closed-form — the workhorse of expressive flows.
 
+Every coupling starts as its unconditional self. `GINCoupling` and `ContinuousAffineCoupling` read their shift $\gvect{\beta}$ and scale $\gvect{\gamma}$ from the shared [`AffineModulation`](conditioning.md) of the untouched half (and the condition), whose readout starts at zero weight and bias $(\vect{0}, r_0)$, so $\gvect{\gamma} = \vect{1}$ and $\gvect{\beta} = \vect{0}$ for every input; they take `nn_width`, `nn_depth`, `activation`, `readout_scale` and `scale_map`, or a pre-built `modulation`. The couplings built on FlowJax's `Coupling` (`AffineCoupling`, `RQSplineCoupling`, `CircularRQSplineCoupling`, `DeepSigmoidCoupling`, `MixtureGaussianCDFCoupling`) zero their network's readout with `zero_readout`, and FlowJax adds the network's output to the transformer's initial parameters, so the transformer starts at its initial value for every input: the identity for all of them except `DeepSigmoidCoupling`, whose initial transformer is a fixed sum of sigmoids rather than the identity.
+
 ::: gauss_flows_maps.bijections.AffineCoupling
 
 ::: gauss_flows_maps.bijections.GINCoupling
@@ -161,5 +163,7 @@ and optional control signal into the `condition` FlowJax threads through the sol
 ::: gauss_flows_maps.conditioning.time_control_cond_shape
 
 ## Conditional wrappers
+
+`Conditioner` modulates an unconditional bijection $f$ by a context $\vect{c}$ through the shared [`AffineModulation`](conditioning.md), $\vect{y} = \gvect{\gamma}(\vect{c}) \odot f(\vect{x}) + \gvect{\beta}(\vect{c})$ with log-Jacobian $\log |\det \partial f / \partial \vect{x}| + \sum_i \log \gamma_i(\vect{c})$. The modulation's readout starts at zero, so the layer equals $f$ for every context at initialisation and the step-0 likelihood is the unconditional flow's.
 
 ::: gauss_flows_maps.conditioning.Conditioner

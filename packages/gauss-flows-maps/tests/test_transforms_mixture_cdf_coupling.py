@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import equinox as eqx
 import jax.numpy as jnp
 import jax.random as jr
 import pytest
@@ -10,6 +11,7 @@ from gauss_flows_maps._src.transforms.bijections.coupling.mixture_cdf import (
     _invert_clamp_log_scale,
 )
 from gauss_flows_maps.bijections import MixtureGaussianCDFCoupling
+from gauss_flows_maps.conditioning import zero_readout
 
 
 class TestMixtureCouplingShapes:
@@ -22,6 +24,12 @@ class TestMixtureCouplingShapes:
 
     def test_identity_half_unchanged(self, key):
         bij = MixtureGaussianCDFCoupling(key, shape=(4,), n_components=4)
+        # The layer starts as the identity; a random readout bias moves the
+        # transformer off its initial mixture
+        conditioner = bij._coupling.conditioner
+        bias = jr.normal(jr.fold_in(key, 1), conditioner.layers[-1].bias.shape)
+        conditioner = zero_readout(conditioner, bias=bias, scale=1.0)
+        bij = eqx.tree_at(lambda b: b._coupling.conditioner, bij, conditioner)
         x = jnp.array([0.5, -0.3, 1.2, -1.0])
         y, _ = bij.transform_and_log_det(x)
         # First n_dims // 2 pass through untouched.

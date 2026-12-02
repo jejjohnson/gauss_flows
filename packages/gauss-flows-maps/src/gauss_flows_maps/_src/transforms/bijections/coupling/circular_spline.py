@@ -9,12 +9,14 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+import equinox as eqx
 import jax.nn as jnn
 import jax.numpy as jnp
 from flowjax.bijections import AbstractBijection, Coupling
 from jax import Array
 from jaxtyping import PRNGKeyArray
 
+from gauss_flows_maps._src.conditioners import zero_readout
 from gauss_flows_maps._src.transforms.bijections.elementwise.circular_spline import (
     CircularRationalQuadraticSpline,
 )
@@ -119,7 +121,7 @@ class CircularRQSplineCoupling(AbstractBijection):
         # inner Coupling's untransformed_dim=0 means we manage the split
         # ourselves and pass the periodic conditioning via `condition`.
         n_trans = n_dims - untransformed_dim
-        self._inner = Coupling(
+        coupling = Coupling(
             key=key,
             transformer=spline,
             untransformed_dim=0,
@@ -128,6 +130,10 @@ class CircularRQSplineCoupling(AbstractBijection):
             nn_width=nn_width,
             nn_depth=nn_depth,
             nn_activation=jnn.relu,
+        )
+        # A zero readout gives every input the transformer's initial parameters
+        self._inner = eqx.tree_at(
+            lambda c: c.conditioner, coupling, zero_readout(coupling.conditioner)
         )
 
     def _fourier_features(self, x_cond: Array) -> Array:

@@ -12,6 +12,11 @@ from flowjax.bijections import AbstractBijection
 from jax import Array
 from jaxtyping import ArrayLike, PRNGKeyArray
 
+from gauss_flows_maps._src.conditioners import (
+    AffineModulation,
+    _flow_modulation,
+    _FlowScaleMap,
+)
 from gauss_flows_maps._src.conditioning import (
     time_control_cond_shape,
     unpack_time_control,
@@ -27,22 +32,35 @@ class ContinuousAffineCoupling(AbstractBijection):
 
     For an input split into passive and active halves, this layer computes
 
-    ``y_active = x_active · exp(g(t) · log_scale(x_passive, c))``
-    ``            + g(t) · shift(x_passive, c)``
+    ``y_active = x_active · exp(g(t) · log γ(x_passive, c)) + g(t) · β(x_passive, c)``
 
-    where ``g(0) = 0`` by construction, so the whole bijection is exactly the
-    identity at ``t = 0``.
+    where ``(γ, log γ, β)`` come from the shared
+    `gauss_flows_maps.conditioning.AffineModulation` applied to
+    ``[x_passive, c]``, and ``g(0) = 0`` by construction, so the whole bijection
+    is exactly the identity at ``t = 0``. The modulation's readout starts at zero
+    weight and bias ``(0, r₀)``, so ``log γ = 0`` and ``β = 0`` for every input
+    and the layer also starts as the identity at every ``t``.
 
     A single layer leaves the passive half ``x[:dim // 2]`` untouched. To
     transform every dimension, stack multiple layers with alternating masks
     (e.g. via ``flowjax.bijections.Chain`` combined with ``Flip`` / ``Permute``).
 
     Args:
-        key: PRNG key for the conditioner MLP and the default time gate.
+        key: PRNG key for the modulation and the default time gate.
         shape: Event shape ``(dim,)``.
         control_dim: Size of the optional control vector ``c``.
-        n_hidden: Hidden width of the conditioner MLP.
-        n_layers: Depth of the conditioner MLP.
+        nn_width: Width of the modulation's trunk.
+        nn_depth: Number of trunk layers; ``0`` reads ``γ`` and ``β`` linearly
+            from ``[x_passive, c]``.
+        activation: Activation after each trunk layer.
+        readout_scale: Factor on the readout's default weight; the default ``0``
+            makes the layer exactly the identity at init.
+        scale_map: The positive scale map ``σ`` of `AffineModulation`, a map of
+            `gauss_flows_maps.reparam` or one of ``"exp"`` (default),
+            ``"softplus"`` and ``"one_plus_tanh"``.
+        modulation: A pre-built `AffineModulation` from
+            ``dim // 2 + control_dim`` inputs to ``dim - dim // 2`` features; it
+            replaces the arguments from ``nn_width`` to ``scale_map``.
         time_net: Optional pre-built gate ``g`` with ``g(0) = 0``. Any
             ``equinox.Module`` with a scalar-in / scalar-out ``__call__`` works
             — see `gauss_flows.TimeFourier`, `gauss_flows.TimeTanh`,
@@ -54,8 +72,9 @@ class ContinuousAffineCoupling(AbstractBijection):
             provided.
 
     Raises:
-        ValueError: If ``shape`` is not 1D, ``dim < 2``, or ``control_dim`` is
-            negative.
+        ValueError: If ``shape`` is not 1D, ``dim < 2``, ``control_dim`` is
+            negative, ``scale_map`` is ``"identity"``, or ``modulation`` has the
+            wrong sizes.
 
     Shape:
         - transform_and_log_det: (dim,) → (dim,), scalar log_det
@@ -81,7 +100,7 @@ class ContinuousAffineCoupling(AbstractBijection):
     cond_shape: tuple[int, ...]
     control_dim: int = eqx.field(static=True)
     untransformed_dim: int = eqx.field(static=True)
-    nn: eqx.nn.MLP
+    modulation: AffineModulation
     time_net: _TimeGate
 
     def __init__(
@@ -90,8 +109,12 @@ class ContinuousAffineCoupling(AbstractBijection):
         shape: tuple[int, ...],
         *,
         control_dim: int = 0,
-        n_hidden: int = 64,
-        n_layers: int = 2,
+        nn_width: int = 64,
+        nn_depth: int = 2,
+        activation: Callable[[Array], Array] = jnn.relu,
+        readout_scale: float = 0.0,
+        scale_map: _FlowScaleMap = "exp",
+        modulation: AffineModulation | None = None,
         time_net: _TimeGate | None = None,
         time_embedding_dim: int = 16,
     ):
@@ -110,21 +133,17 @@ class ContinuousAffineCoupling(AbstractBijection):
         self.untransformed_dim = dim // 2
 
         key_nn, key_time = jr.split(key)
-        nn = eqx.nn.MLP(
-            in_size=self.untransformed_dim + control_dim,
-            out_size=2 * transformed_dim,
-            width_size=n_hidden,
-            depth=n_layers,
-            activation=jnn.relu,
-            key=key_nn,
+        self.modulation = _flow_modulation(
+            key_nn,
+            num_features=transformed_dim,
+            cond_dim=self.untransformed_dim + control_dim,
+            nn_width=nn_width,
+            nn_depth=nn_depth,
+            activation=activation,
+            readout_scale=readout_scale,
+            scale_map=scale_map,
+            modulation=modulation,
         )
-        final_layer = nn.layers[-1]
-        nn = eqx.tree_at(
-            lambda model: (model.layers[-1].weight, model.layers[-1].bias),
-            nn,
-            (final_layer.weight * 0.01, final_layer.bias * 0.01),  # ty: ignore[unsupported-operator]
-        )
-        self.nn = nn
         self.time_net = (
             TimeFourier(key_time, embedding_dim=time_embedding_dim)
             if time_net is None
@@ -149,8 +168,9 @@ class ContinuousAffineCoupling(AbstractBijection):
         gate = jnp.asarray(self.time_net(t), dtype=dtype)
 
         nn_input = passive if control is None else jnp.concatenate((passive, control))
-        shift_active, log_scale_active = jnp.split(self.nn(nn_input), 2)
-        return gate * shift_active, gate * log_scale_active
+        _gamma, log_gamma, beta = self.modulation.modulation(nn_input)
+        # (shift, log-scale) = g(t) · (β, log gamma)
+        return gate * beta, gate * log_gamma
 
     def transform_and_log_det(
         self,

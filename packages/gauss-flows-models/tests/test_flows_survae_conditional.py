@@ -25,7 +25,7 @@ COND_SHAPE = (3,)
 def _make_base_only(key):
     """Conditional base + unconditional couplings."""
     base = ConditionalDiagGaussian(
-        jr.fold_in(key, 1), event_shape=EVENT_SHAPE, cond_shape=COND_SHAPE
+        jr.fold_in(key, 1), event_shape=EVENT_SHAPE, cond_dim=COND_SHAPE[0]
     )
     transforms = [AffineCoupling(jr.fold_in(key, 2), shape=EVENT_SHAPE)]
     return SurVAEFlow(base, transforms)
@@ -43,7 +43,7 @@ def _make_coupling_only(key):
 def _make_both(key):
     """Conditional base + conditional couplings sharing the same condition."""
     base = ConditionalDiagGaussian(
-        jr.fold_in(key, 1), event_shape=EVENT_SHAPE, cond_shape=COND_SHAPE
+        jr.fold_in(key, 1), event_shape=EVENT_SHAPE, cond_dim=COND_SHAPE[0]
     )
     transforms = [
         AffineCoupling(jr.fold_in(key, 2), shape=EVENT_SHAPE, cond_dim=COND_SHAPE[0]),
@@ -68,7 +68,7 @@ def _make_conditional_net_base(key):
     cond/event split.
     """
     base = ConditionalDiagGaussian(
-        jr.fold_in(key, 1), event_shape=EVENT_SHAPE, cond_shape=COND_SHAPE
+        jr.fold_in(key, 1), event_shape=EVENT_SHAPE, cond_dim=COND_SHAPE[0]
     )
     transforms = [AffineCoupling(jr.fold_in(key, 2), shape=EVENT_SHAPE)]
     return SurVAEFlow(base, transforms)
@@ -88,9 +88,19 @@ def _make_conditional_net_base(key):
     ],
 )
 @pytest.mark.integration
-def test_survae_conditional_three_configurations(key, make_flow):
+def test_survae_conditional_three_configurations(key, make_flow, random_gradient_steps):
     """{base only, coupling only, both} all produce finite log-probs + samples."""
-    flow = make_flow(key)
+
+    def objective(model, step_key):
+        # -log p(x | c) of random data under a random condition
+        data_key, cond_key, flow_key = jr.split(step_key, 3)
+        data = 1.0 + 2.0 * jr.normal(data_key, EVENT_SHAPE)
+        cond = jr.normal(cond_key, COND_SHAPE)
+        return -model.log_prob(data, flow_key, condition=cond)
+
+    # Every conditional layer starts as its unconditional self, so train a few
+    # steps before checking that the condition reaches the log-density
+    flow = random_gradient_steps(make_flow(key), objective, jr.fold_in(key, 5))
     cond = jr.normal(jr.fold_in(key, 100), COND_SHAPE)
     x = flow.sample(jr.fold_in(key, 101), condition=cond)
     assert x.shape == EVENT_SHAPE
@@ -171,7 +181,7 @@ def test_conditioner_in_mixed_conditional_chain(key):
     flow = SurVAEFlow(
         base_dist=Normal(jnp.zeros(EVENT_SHAPE)),
         transforms=[
-            Conditioner(jr.fold_in(key, 1), inner=rot, cond_shape=COND_SHAPE),
+            Conditioner(jr.fold_in(key, 1), inner=rot, cond_dim=COND_SHAPE[0]),
             AffineCoupling(
                 jr.fold_in(key, 2), shape=EVENT_SHAPE, cond_dim=COND_SHAPE[0]
             ),

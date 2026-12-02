@@ -4,81 +4,104 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-import equinox as eqx
 import jax.nn as jnn
 import jax.numpy as jnp
 from flowjax.bijections import AbstractBijection
 from jax import Array
 from jaxtyping import ArrayLike, PRNGKeyArray
 
+from gauss_flows_maps._src.conditioners import (
+    AffineModulation,
+    _flow_modulation,
+    _FlowScaleMap,
+)
+
 
 class Conditioner(AbstractBijection):
-    """Wrap an unconditional bijection with a context-amortised affine.
+    """Wrap an unconditional bijection with a context-amortised affine modulation.
 
-    Computes
+    For an unconditional bijection `f` and a context `c`, the layer computes
 
-    $$
-    y = \\exp(\\log\\sigma(c)) \\cdot f(x) + \\mu(c)
-    $$
+        y = γ(c) ⊙ f(x) + β(c),   log |det ∂y/∂x| = log |det ∂f/∂x| + Σᵢ log γᵢ(c),
 
-    where ``f`` is the inner bijection and
-    ``(\\mu, \\log\\sigma) = \\text{split}(g(c))`` are produced by a single
-    user-supplied (or default `equinox.nn.MLP`) network with
-    ``2 * D`` outputs — same coupling-net pattern used by
-    `AffineCoupling` and `ConditionalDiagGaussian`.
+    where `(γ, log γ, β) = modulation.modulation(c)` come from the shared
+    `AffineModulation` of `gauss_flows_maps.conditioning`. Its readout starts at
+    zero weight and bias `(0, r₀)`, so `γ = 1` and `β = 0` for every `c` and the
+    layer starts as `f` itself.
 
-    Use this for transforms that genuinely cannot accept a condition
-    (rotations, normalisations, fixed orthogonal layers, …). For coupling
-    layers and other transforms that natively take a condition, pass
-    ``cond_dim`` directly rather than wrapping in `Conditioner`.
+    Use this for transforms that cannot take a condition (rotations,
+    normalisations, fixed orthogonal layers). Coupling layers and other transforms
+    that take a condition natively get `cond_dim` directly instead.
 
     Args:
-        key: PRNG key used to initialise the default `equinox.nn.MLP`.
-            Ignored when a pre-built ``context_net`` is supplied.
-        inner: Any bijection whose ``cond_shape`` is ``None``. Strict — wrap
-            only genuinely unconditional inner transforms; raise otherwise.
-        cond_shape: Context shape ``(cond_dim,)``. 1-D only.
-        context_net: Optional pre-built callable
-            ``(cond_dim,) -> (2 * D,)``. Default builds an
-            `equinox.nn.MLP`.
-        nn_width: Width of the default MLP.
-        nn_depth: Depth of the default MLP.
-        activation: Activation between hidden layers of the default MLP.
+        key: PRNG key for the modulation's init; unused with a pre-built
+            `modulation`.
+        inner: Any bijection whose `cond_shape` is `None`, with a 1-D shape.
+        cond_dim: Context size `K`.
+        nn_width: Width of the modulation's trunk.
+        nn_depth: Number of trunk layers; `0` reads `γ` and `β` linearly from `c`.
+        activation: Activation after each trunk layer.
+        readout_scale: Factor on the readout's default weight; the default `0`
+            makes the layer exactly `f` at init for every `c`.
+        scale_map: The positive scale map `σ` of `AffineModulation`, a map of
+            `gauss_flows_maps.reparam` or one of `"exp"` (default, `γ = eʳ`),
+            `"softplus"` and `"one_plus_tanh"`.
+        modulation: A pre-built `AffineModulation` from `K` inputs to
+            `inner.shape[0]` features; it replaces the arguments from `nn_width`
+            to `scale_map`.
+
+    Raises:
+        ValueError: If `inner` is conditional or not 1-D, if `cond_dim` is not
+            positive, if `scale_map` is `"identity"`, or if `modulation` has the
+            wrong sizes.
 
     Shape:
-        - Input ``x`` / output ``y``: ``inner.shape`` (1-D)
-        - Condition: ``(cond_dim,)``
-        - ``log_det``: scalar ``()``
+        `transform_and_log_det`: `x` `(D,)` and `condition` `(K,)` to `y` `(D,)`
+        and a scalar log-determinant; `inverse_and_log_det` the same in reverse.
 
     Examples:
+        At init the layer equals its inner bijection for every context:
+
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
         >>> from gauss_flows_maps.conditioning import Conditioner
         >>> from gauss_flows_maps.bijections import OrthogonalRotation
         >>> rot = OrthogonalRotation(shape=(4,))
-        >>> bij = Conditioner(jr.key(1), inner=rot, cond_shape=(2,))
+        >>> bij = Conditioner(jr.key(1), inner=rot, cond_dim=2)
         >>> x = jr.normal(jr.key(2), (4,))
         >>> y, log_det = bij.transform_and_log_det(x, jnp.array([0.5, -0.5]))
+        >>> bool(jnp.allclose(y, rot.transform(x)))
+        True
+
+        Round trip with a small non-zero readout and a bounded scale:
+
+        >>> bij = Conditioner(
+        ...     jr.key(1), inner=rot, cond_dim=2, readout_scale=1e-2,
+        ...     scale_map="one_plus_tanh",
+        ... )
+        >>> y, log_det = bij.transform_and_log_det(x, jnp.array([0.5, -0.5]))
         >>> x_rec, log_det_inv = bij.inverse_and_log_det(y, jnp.array([0.5, -0.5]))
-        >>> assert jnp.allclose(x, x_rec, atol=1e-5)
-        >>> assert jnp.allclose(log_det + log_det_inv, 0.0, atol=1e-5)
+        >>> bool(jnp.allclose(x, x_rec, atol=1e-5))
+        True
     """
 
     shape: tuple[int, ...]
     cond_shape: tuple[int, ...]
     inner: AbstractBijection
-    context_net: Callable[[Array], Array]
+    modulation: AffineModulation
 
     def __init__(
         self,
         key: PRNGKeyArray,
         *,
         inner: AbstractBijection,
-        cond_shape: tuple[int, ...],
-        context_net: Callable[[Array], Array] | None = None,
+        cond_dim: int,
         nn_width: int = 64,
         nn_depth: int = 2,
         activation: Callable[[Array], Array] = jnn.tanh,
+        readout_scale: float = 0.0,
+        scale_map: _FlowScaleMap = "exp",
+        modulation: AffineModulation | None = None,
     ):
         if inner.cond_shape is not None:
             raise ValueError(
@@ -93,44 +116,23 @@ class Conditioner(AbstractBijection):
                 "Conditioner only supports 1D inner event shapes; got "
                 f"inner.shape={inner.shape}."
             )
-        if len(cond_shape) != 1:
-            raise ValueError(
-                f"Conditioner only supports 1D cond_shape; got {cond_shape}."
-            )
-        if cond_shape[0] < 1:
-            raise ValueError(
-                f"cond_shape must have a positive dimension; got {cond_shape}."
-            )
+        if cond_dim < 1:
+            raise ValueError(f"cond_dim must be a positive int; got {cond_dim}.")
 
         self.shape = inner.shape
-        self.cond_shape = cond_shape
+        self.cond_shape = (cond_dim,)
         self.inner = inner
-
-        d = inner.shape[0]
-        cond_dim = cond_shape[0]
-        if context_net is None:
-            context_net = eqx.nn.MLP(
-                in_size=cond_dim,
-                out_size=2 * d,
-                width_size=nn_width,
-                depth=nn_depth,
-                activation=activation,
-                key=key,
-            )
-        else:
-            test_out = jnp.asarray(context_net(jnp.zeros(cond_shape)))
-            if test_out.shape != (2 * d,):
-                raise ValueError(
-                    "context_net output must have shape "
-                    f"(2 * inner.shape[0],) = ({2 * d},); got {test_out.shape}."
-                )
-
-        self.context_net = context_net
-
-    def _resolve_film(self, condition: Array) -> tuple[Array, Array]:
-        out = self.context_net(condition)
-        shift, log_scale = jnp.split(out, 2, axis=-1)
-        return shift, log_scale
+        self.modulation = _flow_modulation(
+            key,
+            num_features=inner.shape[0],
+            cond_dim=cond_dim,
+            nn_width=nn_width,
+            nn_depth=nn_depth,
+            activation=activation,
+            readout_scale=readout_scale,
+            scale_map=scale_map,
+            modulation=modulation,
+        )
 
     def transform_and_log_det(
         self,
@@ -139,9 +141,12 @@ class Conditioner(AbstractBijection):
     ) -> tuple[Array, Array]:
         x = jnp.asarray(x)
         y_inner, log_det_inner = self.inner.transform_and_log_det(x)
-        shift, log_scale = self._resolve_film(jnp.asarray(condition, dtype=x.dtype))
-        y = jnp.exp(log_scale) * y_inner + shift
-        return y, log_det_inner + jnp.sum(log_scale)
+        context = jnp.asarray(condition, dtype=x.dtype)
+        gamma, log_gamma, beta = self.modulation.modulation(context)
+        # y = gamma ⊙ f(x) + β
+        y = gamma * y_inner + beta
+        # log |det ∂y/∂x| = log |det ∂f/∂x| + Σ log gamma
+        return y, log_det_inner + jnp.sum(log_gamma)
 
     def inverse_and_log_det(
         self,
@@ -149,10 +154,12 @@ class Conditioner(AbstractBijection):
         condition: ArrayLike,
     ) -> tuple[Array, Array]:
         y = jnp.asarray(y)
-        shift, log_scale = self._resolve_film(jnp.asarray(condition, dtype=y.dtype))
-        y_inner = (y - shift) * jnp.exp(-log_scale)
+        context = jnp.asarray(condition, dtype=y.dtype)
+        gamma, log_gamma, beta = self.modulation.modulation(context)
+        # f(x) = (y - β) / gamma
+        y_inner = (y - beta) / gamma
         x, log_det_inner_inv = self.inner.inverse_and_log_det(y_inner)
-        return x, log_det_inner_inv - jnp.sum(log_scale)
+        return x, log_det_inner_inv - jnp.sum(log_gamma)
 
 
 __all__ = ["Conditioner"]

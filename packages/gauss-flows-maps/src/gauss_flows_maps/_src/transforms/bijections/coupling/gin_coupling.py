@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import equinox as eqx
 import jax.nn as jnn
 import jax.numpy as jnp
 from flowjax.bijections import AbstractBijection
 from jax import Array
 from jaxtyping import ArrayLike, PRNGKeyArray
+
+from gauss_flows_maps._src.conditioners import (
+    AffineModulation,
+    _flow_modulation,
+    _FlowScaleMap,
+)
 
 
 def _center_log_scale(log_scale: Array) -> Array:
@@ -26,7 +34,13 @@ class GINCoupling(AbstractBijection):
     This matches `AffineCoupling` except the active-half log-scales are
     centred before exponentiation:
 
-    ``y_active = x_active · exp(log_scale − mean(log_scale)) + shift``
+    ``y_active = x_active · exp(log γ − mean(log γ)) + β``
+
+    where ``(γ, log γ, β)`` come from the shared
+    `gauss_flows_maps.conditioning.AffineModulation` applied to the passive half
+    (and the condition, when set). Its readout starts at zero weight and bias
+    ``(0, r₀)``, so ``log γ = 0`` and ``β = 0`` for every input and the layer
+    starts as the identity.
 
     so the transformed block has unit determinant and the layer returns
     ``log_det = 0`` exactly. We hardcode ``jnp.zeros(())`` rather than
@@ -45,14 +59,29 @@ class GINCoupling(AbstractBijection):
         with General Incompressible-flow Networks (GIN)*.
 
     Args:
-        key: JAX random key for conditioner MLP initialisation.
+        key: JAX random key for the modulation's init.
         shape: Event shape ``(n_dims,)``.
         cond_dim: If not ``None``, the layer expects a 1-D ``condition`` of
-            shape ``(cond_dim,)`` at call time, concatenated onto the inner
-            MLP's input alongside the passive half of ``x``. Defaults to
+            shape ``(cond_dim,)`` at call time, concatenated onto the
+            modulation's input alongside the passive half of ``x``. Defaults to
             ``None``.
-        nn_width: Hidden layer width of the conditioner MLP. Defaults to 64.
-        nn_depth: Depth of the conditioner MLP. Defaults to 2.
+        nn_width: Width of the modulation's trunk. Defaults to 64.
+        nn_depth: Number of trunk layers. Defaults to 2.
+        activation: Activation after each trunk layer. Defaults to ReLU.
+        readout_scale: Factor on the readout's default weight; the default ``0``
+            makes the layer exactly the identity at init.
+        scale_map: The positive scale map ``σ`` of `AffineModulation`, a map of
+            `gauss_flows_maps.reparam` or one of ``"exp"`` (default),
+            ``"softplus"`` and ``"one_plus_tanh"``.
+        modulation: A pre-built `AffineModulation` from
+            ``n_dims // 2 + (cond_dim or 0)`` inputs to ``n_dims - n_dims // 2``
+            features; it replaces the arguments from ``nn_width`` to
+            ``scale_map``.
+
+    Raises:
+        ValueError: If ``shape`` is not 1D or ``shape[0] < 3``, if ``cond_dim``
+            is a non-positive int, if ``scale_map`` is ``"identity"``, or if
+            ``modulation`` has the wrong sizes.
 
     Shape:
         - transform_and_log_det: (n_dims,) → (n_dims,), scalar log_det (≡ 0)
@@ -75,7 +104,7 @@ class GINCoupling(AbstractBijection):
     shape: tuple[int, ...]
     cond_shape: tuple[int, ...] | None
     untransformed_dim: int = eqx.field(static=True)
-    nn: eqx.nn.MLP
+    modulation: AffineModulation
 
     def __init__(
         self,
@@ -85,6 +114,10 @@ class GINCoupling(AbstractBijection):
         cond_dim: int | None = None,
         nn_width: int = 64,
         nn_depth: int = 2,
+        activation: Callable[[Array], Array] = jnn.relu,
+        readout_scale: float = 0.0,
+        scale_map: _FlowScaleMap = "exp",
+        modulation: AffineModulation | None = None,
     ):
         if len(shape) != 1:
             raise ValueError("GINCoupling only supports 1D inputs.")
@@ -105,17 +138,19 @@ class GINCoupling(AbstractBijection):
         self.shape = shape
         self.cond_shape = None if cond_dim is None else (cond_dim,)
         self.untransformed_dim = dim // 2
-        # The MLP consumes [passive_half, condition] when cond_dim is set,
-        # mirroring how flowjax's Coupling threads condition into its inner
-        # MLP for the other coupling layers in this package.
-        in_size = self.untransformed_dim + (cond_dim or 0)
-        self.nn = eqx.nn.MLP(
-            in_size=in_size,
-            out_size=2 * transformed_dim,
-            width_size=nn_width,
-            depth=nn_depth,
-            activation=jnn.relu,
-            key=key,
+        # The modulation reads [passive_half, condition] when cond_dim is set,
+        # mirroring how flowjax's Coupling threads condition into its
+        # conditioner for the other coupling layers in this package.
+        self.modulation = _flow_modulation(
+            key,
+            num_features=transformed_dim,
+            cond_dim=self.untransformed_dim + (cond_dim or 0),
+            nn_width=nn_width,
+            nn_depth=nn_depth,
+            activation=activation,
+            readout_scale=readout_scale,
+            scale_map=scale_map,
+            modulation=modulation,
         )
 
     def _active_params(
@@ -127,8 +162,8 @@ class GINCoupling(AbstractBijection):
             mlp_in = jnp.concatenate(
                 [passive, jnp.asarray(condition, dtype=passive.dtype)]
             )
-        shift, log_scale = jnp.split(self.nn(mlp_in), 2)
-        return shift, _center_log_scale(log_scale)
+        _gamma, log_gamma, beta = self.modulation.modulation(mlp_in)
+        return beta, _center_log_scale(log_gamma)
 
     def transform_and_log_det(
         self,

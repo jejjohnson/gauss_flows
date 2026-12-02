@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import equinox as eqx
 import jax.numpy as jnp
 from flowjax.bijections import AbstractBijection, Coupling, RationalQuadraticSpline
 from jax import Array
 from jaxtyping import ArrayLike, PRNGKeyArray
+
+from gauss_flows_maps._src.conditioners import zero_readout
 
 
 class RQSplineCoupling(AbstractBijection):
@@ -83,7 +86,7 @@ class RQSplineCoupling(AbstractBijection):
         self.cond_shape = None if cond_dim is None else (cond_dim,)
 
         spline = RationalQuadraticSpline(knots=n_bins, interval=interval)
-        self._coupling = Coupling(
+        coupling = Coupling(
             key=key,
             transformer=spline,
             untransformed_dim=n_dims // 2,
@@ -91,6 +94,10 @@ class RQSplineCoupling(AbstractBijection):
             cond_dim=cond_dim,
             nn_width=nn_width,
             nn_depth=nn_depth,
+        )
+        # A zero readout gives every input the transformer's initial parameters
+        self._coupling = eqx.tree_at(
+            lambda c: c.conditioner, coupling, zero_readout(coupling.conditioner)
         )
 
     def transform_and_log_det(

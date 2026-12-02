@@ -13,6 +13,7 @@ from jax import Array
 from jax.nn import sigmoid
 from jaxtyping import ArrayLike, PRNGKeyArray
 
+from gauss_flows_maps._src.conditioners import zero_readout
 from gauss_flows_maps._src.reparam import Reparametrised
 
 
@@ -61,10 +62,10 @@ class _DeepSigmoidTransformer(AbstractBijection):
     shifts: Array
 
     def __init__(self, n_components: int):
-        # The init values are just shape/structure declarations: the parent
-        # ``Coupling`` rebuilds this transformer with conditioner-supplied
-        # leaf values at every forward pass, so these defaults never reach
-        # the user.
+        # The parent ``Coupling`` rebuilds this transformer at every forward
+        # pass from these values plus the conditioner's output. The
+        # conditioner's readout starts at zero, so these values are the
+        # transformer every input sees at init (not the identity map).
         self.n_components = n_components
         self.shape = ()
         self.bias = jnp.array(0.0)
@@ -203,7 +204,7 @@ class DeepSigmoidCoupling(AbstractBijection):
         self.cond_shape = None if cond_dim is None else (cond_dim,)
 
         transformer = _DeepSigmoidTransformer(n_components=n_components)
-        self._coupling = Coupling(
+        coupling = Coupling(
             key=key,
             transformer=transformer,
             untransformed_dim=n_dims // 2,
@@ -211,6 +212,10 @@ class DeepSigmoidCoupling(AbstractBijection):
             cond_dim=cond_dim,
             nn_width=nn_width,
             nn_depth=nn_depth,
+        )
+        # A zero readout gives every input the transformer's initial parameters
+        self._coupling = eqx.tree_at(
+            lambda c: c.conditioner, coupling, zero_readout(coupling.conditioner)
         )
 
     def transform_and_log_det(
