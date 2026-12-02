@@ -217,7 +217,7 @@ current).
 
 | Name | Kind | What it does |
 |---|---|---|
-| `Conditioner` | class | Wrap an unconditional bijection with a context-amortised affine. |
+| `Conditioner` | class | Wrap an unconditional bijection with a context-amortised affine modulation. |
 
 ## `gauss_flows_maps.monotone`
 
@@ -322,11 +322,11 @@ current).
 |---|---|---|
 | `ClassCondDiagGaussian` | class | Class-conditional diagonal Gaussian with learned per-class parameters. |
 
-### Diagonal Gaussian base distribution amortised by a single context net. (`gauss_flows_models._src.distributions.conditional_diag_gaussian`)
+### Diagonal Gaussian base distribution amortised by the shared affine modulation. (`gauss_flows_models._src.distributions.conditional_diag_gaussian`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `ConditionalDiagGaussian` | class | Diagonal Gaussian whose ``(loc, log_scale)`` are produced by a single net. |
+| `ConditionalDiagGaussian` | class | Diagonal Gaussian whose location and scale are an affine modulation of noise. |
 
 ### A flow base over gaussx's Gaussian Markov random fields. (`gauss_flows_models._src.distributions.gmrf`)
 
