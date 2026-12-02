@@ -29,6 +29,7 @@ from jaxtyping import Array, ArrayLike, PRNGKeyArray
 from tqdm.auto import tqdm
 
 from gauss_flows_models._src.flows.class_cond_flow import ClassCondFlow
+from gauss_flows_models._src.flows.survae import SurVAEFlow
 
 
 def _is_frozen(leaf: Any) -> bool:
@@ -87,11 +88,50 @@ def negative_log_likelihood(
                 f"{type(flow).__name__}.log_prob draws from its stochastic layers: "
                 "pass key=."
             )
-        if isinstance(flow, ClassCondFlow):
-            log_p = flow.log_prob(x, key, label=condition)
-        else:
-            log_p = flow.log_prob(x, key, condition)
+        log_p = _keyed_log_prob(flow, jnp.asarray(x), key, condition)
     return -jnp.mean(log_p)
+
+
+def _condition_shape(flow: SurVAEFlow) -> tuple[int, ...] | None:
+    """One sample's condition shape: that of the first layer that takes one."""
+    for layer in (flow.base_dist, *flow.transforms):
+        cond_shape = getattr(layer, "cond_shape", None)
+        if cond_shape is not None:
+            return tuple(cond_shape)
+    return None
+
+
+def _keyed_log_prob(
+    flow: Any, x: Array, key: PRNGKeyArray, condition: ArrayLike | None
+) -> Array:
+    """Per-sample log-densities of a keyed flow, one key and condition per row.
+
+    `SurVAEFlow.log_prob` and `ClassCondFlow.log_prob` share one condition
+    across a batch, so a batch of conditions is mapped here with the rows.
+    """
+    keys = jr.split(key, x.shape[0])
+    if isinstance(flow, ClassCondFlow):
+
+        def one(xi, ki, ci):
+            return flow.log_prob(xi, ki, label=ci)
+
+        # labels: (B,) one per row, or () for the whole batch
+        per_row = condition is not None and jnp.ndim(condition) == 1
+    else:
+
+        def one(xi, ki, ci):
+            return flow.log_prob(xi, ki, ci)
+
+        # condition: (B, *cond) one per row, or cond for the whole batch
+        cond_shape = _condition_shape(flow)
+        per_row = (
+            condition is not None
+            and cond_shape is not None
+            and jnp.ndim(condition) == len(cond_shape) + 1
+        )
+    if per_row:
+        return jax.vmap(one)(x, keys, jnp.asarray(condition))
+    return jax.vmap(lambda xi, ki: one(xi, ki, condition))(x, keys)
 
 
 def _loss(params, static, x, condition, key):
