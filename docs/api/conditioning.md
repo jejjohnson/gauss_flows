@@ -40,6 +40,58 @@ where $s$ is `init_scale` (default 1), $\sigma_\star$ is `target_std` (default $
 
 The trainable linear maps keep the field names `proj` (in `ConcatConditioner`) and `generator` (in `AffineModulation` and `HyperLinear`), because pyrox-nn's Bayesian conditioners swap their `weight` and `bias` by name.
 
+## Conditioning in gauss_flows
+
+Every conditional layer of gauss_flows reads its condition $\vect{c} \in \mathbb{R}^{K}$ through a conditioner of this module and starts as its unconditional self, so the step-0 likelihood of a conditional flow is that of the same flow without the condition. $K$ is the layer's `cond_dim` (`control_dim` for `ContinuousAffineCoupling`), and $\vect{x}_p$ below is the passive half of a coupling's input, the coordinates it leaves untouched.
+
+| Layer | Conditioner | Input | Starts as |
+| --- | --- | --- | --- |
+| [`Conditioner`](bijections.md#conditional-wrappers) | `AffineModulation` | $\vect{c}$ | its inner bijection $f$ |
+| [`ConditionalDiagGaussian`](distributions.md#euclidean-bases) | `AffineModulation` | $\vect{c}$ | $\mathcal{N}(\vect{0}, \mat{I})$ |
+| [`GINCoupling`, `ContinuousAffineCoupling`](bijections.md#coupling-layers) | `AffineModulation` | $[\vect{x}_p; \vect{c}]$ | the identity |
+| [the FlowJax-built couplings](bijections.md#coupling-layers) | FlowJax's MLP, through `zero_readout` | $[\vect{x}_p; \vect{c}]$ | the transformer's initial value |
+
+The FlowJax-built couplings are `AffineCoupling`, `RQSplineCoupling`, `CircularRQSplineCoupling`, `MixtureGaussianCDFCoupling` and `DeepSigmoidCoupling`. The couplings read $\vect{c}$ only when they are built with a `cond_dim` (or a `control_dim`); without one their input is $\vect{x}_p$ alone. No layer of gauss_flows uses `ConcatConditioner` or `HyperLinear`; they are here for conditioned neural fields and for layers outside the package.
+
+**The modulation.** The first four layers share one head. For an input $\vect{u} \in \mathbb{R}^{M}$ (the condition, or the passive half joined to it) and $C$ modulated features, an `AffineModulation` reads a raw shift and a raw scale from its trunk $\varphi$ ($\mathbb{R}^{M} \to \mathbb{R}^{H}$, `nn_depth` layers of width `nn_width` with `activation`, or the identity with $H = M$ when `nn_depth=0`) and its readout $\mat{W} \in \mathbb{R}^{2C \times H}$, $\vect{b} \in \mathbb{R}^{2C}$:
+
+$$
+[\vect{r}_\beta; \vect{r}_\gamma] = \mat{W}\varphi(\vect{u}) + \vect{b}.
+$$
+
+The shift is $\gvect{\beta} = \vect{r}_\beta$ and the scale is $\gvect{\gamma} = \sigma(\vect{r}_\gamma)$, where $\sigma$ is the positive scale map, applied elementwise. They modulate the activation $\vect{h} \in \mathbb{R}^{C}$ as
+
+$$
+\vect{y} = \gvect{\gamma} \odot \vect{h} + \gvect{\beta}.
+$$ The map is elementwise in $\vect{h}$, so its log-Jacobian is the sum of the scale map's log-values,
+
+$$
+\log \lvert \det \partial \vect{y} / \partial \vect{h} \rvert = \sum_{i=1}^{C} \log \sigma(r_{\gamma,i}),
+$$
+
+which each map computes in a stable closed form (its `log_value`) rather than as the logarithm of $\gamma_i$. Each layer uses the head in its own way. `Conditioner` modulates $\vect{h} = f(\vect{x})$ and adds the log-Jacobian of $f$. `ConditionalDiagGaussian` draws $\vect{x} = \gvect{\beta} + \gvect{\gamma} \odot \gvect{\epsilon}$, so its log-density is $\log \mathcal{N}(\gvect{\epsilon}; \vect{0}, \mat{I}) - \sum_{i} \log \sigma(r_{\gamma,i})$ at $\gvect{\epsilon} = (\vect{x} - \gvect{\beta}) / \gvect{\gamma}$. `ContinuousAffineCoupling` multiplies $\log \gvect{\gamma}$ and $\gvect{\beta}$ by its time gate $g(t)$, so its log-Jacobian is $g(t) \sum_{i} \log \sigma(r_{\gamma,i})$. `GINCoupling` subtracts the mean of $\log \gvect{\gamma}$ before it scales, so it preserves volume and its log-Jacobian is zero.
+
+**Identity at init and `readout_scale`.** The four layers take `readout_scale` (default $0$) and start the readout at $\mat{W} = s \mat{W}_0$, where $s$ is `readout_scale` and $\mat{W}_0$ the readout's default draw, and $\vect{b} = (\vect{0}, r_0 \vect{1})$ with $r_0 = \sigma^{-1}(1)$. With the default $s = 0$ the readout ignores its input, so $\vect{r}_\beta = \vect{0}$ and $\vect{r}_\gamma = r_0 \vect{1}$ for every $\vect{u}$, which gives $\gvect{\beta} = \vect{0}$, $\gvect{\gamma} = \vect{1}$ and a zero log-Jacobian: `Conditioner` is exactly $f$, `ConditionalDiagGaussian` is exactly $\mathcal{N}(\vect{0}, \mat{I})$, and the two couplings are exactly the identity, for every condition. The readout's weight still learns from the first step. A small `readout_scale` such as $10^{-2}$ starts the layer close to that point rather than at it, and it also gives the trunk and the condition a gradient at step 0. A pre-built `modulation` replaces the arguments from `nn_width` to `scale_map` and keeps its own initialisation. The couplings built on FlowJax's `Coupling` take no `readout_scale`: `zero_readout` always zeroes the last layer of their MLP, and FlowJax adds the MLP's output to the transformer's initial parameters, so each starts at its transformer's initial value for every input, which is the identity for all of them except `DeepSigmoidCoupling` (a fixed sum of sigmoids).
+
+**Scale maps.** `scale_map` takes any positive map of [`gauss_flows_maps.reparam`](reparam.md) or one of the shorthands `"exp"`, `"softplus"` and `"one_plus_tanh"` in the table above. `"identity"` raises a `ValueError`, because a flow layer needs its log-Jacobian. The flow layers default to `"exp"` (with $r_0 = 0$), whereas `AffineModulation.init` on its own defaults to `"one_plus_tanh"`. The bounded log-scale above, $\gamma_i = \exp(B \tanh(r_{\gamma,i} / 2))$, keeps $\lvert \log \gamma_i \rvert < B$ for every input (the soft clamp that many affine coupling flows put on their log-scales) and also has $r_0 = 0$:
+
+```python
+import jax.random as jr
+from gauss_flows_maps.bijections import GINCoupling
+from gauss_flows_maps.reparam import Composed, Reparametrised
+
+# log γ bounded by 3, on the passive half of x joined to a code c of size 3
+bounded = Composed(
+    outer=Reparametrised("exp"),
+    inner=Reparametrised("sigmoid", lower=-3.0, upper=3.0),
+)
+coupling = GINCoupling(jr.key(0), shape=(4,), cond_dim=3, readout_scale=1e-2, scale_map=bounded)
+```
+
+[Notebook 08](../conditional-flow-three-ways/) conditions a two-moons flow three ways (the base, the couplings, or both) and shows what each can model.
+
+## Reference
+
 ::: gauss_flows_maps.conditioning.AbstractConditioner
 
 ::: gauss_flows_maps.conditioning.ConcatConditioner
