@@ -45,8 +45,8 @@ z, log_det = layer.transform_and_log_det(x, condition)
 # (D,), (C,) → (D,)
 x_back = layer.inverse(z, condition)
 # today (gauss-flows-maps)
-# σ = 0.1, stored as u = log σ in a paramax leaf
-scale = Reparametrised("exp").parameter(0.1)
+# σ = 0.005 + softplus(u), stored as the unconstrained u in a paramax leaf
+scales = Reparametrised("softplus", lower=5e-3).parameter(0.5)
 ```
 
 None of it is a new framework. Every bijection is a [`flowjax`](https://github.com/danielward27/flowjax) `AbstractBijection`, so it chains with flowjax's own layers and trains inside a flowjax distribution. Constrained parameters are [`paramax`](https://github.com/danielward27/paramax) leaves, which `paramax.unwrap` turns back into values. `monotone_inverse` is an [`optimistix`](https://github.com/patrick-kidger/optimistix) root find whose gradient comes from the implicit adjoint, with the diagonal Jacobian tagged for [`lineax`](https://github.com/patrick-kidger/lineax), and `HistogramCDF` is a monotone interpolant from [`functax`](https://github.com/jejjohnson/functax).
@@ -105,18 +105,22 @@ A uv project pins it the same way in `[tool.uv.sources]`:
 gauss-flows-maps = { git = "https://github.com/jejjohnson/gauss_flows.git", tag = "gauss-flows-maps-v0.3.0", subdirectory = "packages/gauss-flows-maps" }
 ```
 
-## 🧪 Quickstart: a conditioned Gaussianization layer
+## 🧪 Quickstart: a conditioned layer and its parameters
 
-One block of a Gaussianization flow on $`D = 3`$ dimensions, under a condition $`\mathbf{c} \in \mathbb{R}^{2}`$. The marginal step $`G`$ sends each coordinate through its own Gaussian-mixture CDF $`F_d`$ with $`K = 4`$ components and then through $`\Phi^{-1}`$, the inverse of the standard normal CDF; the rotation $`R`$ is a product of three Householder reflections; and `Conditioner` modulates the result, $`T(\mathbf{x}; \mathbf{c}) = \boldsymbol{\gamma}(\mathbf{c}) \odot (R \circ G)(\mathbf{x}) + \boldsymbol{\beta}(\mathbf{c})`$. We check the layer's log-determinant against autodiff, its inverse against the input, and its start against the same block with no condition.
+One block of a Gaussianization flow on $`D = 3`$ dimensions, under a condition $`\mathbf{c} \in \mathbb{R}^{2}`$. The marginal step $`G`$ sends each coordinate through its own Gaussian-mixture CDF $`F_d`$ with $`K = 4`$ components and then through $`\Phi^{-1}`$, the inverse of the standard normal CDF; the rotation $`R`$ is a product of three Householder reflections; and `Conditioner` modulates the result, $`T(\mathbf{x}; \mathbf{c}) = \boldsymbol{\gamma}(\mathbf{c}) \odot (R \circ G)(\mathbf{x}) + \boldsymbol{\beta}(\mathbf{c})`$. We check the layer's log-determinant against autodiff and its start against the same block with no condition.
+
+Then we turn to its parameters. Each mixture component has a scale $`\sigma > 0`$, and the layer stores it as an unconstrained $`u \in \mathbb{R}`$ with $`\sigma = g(u) = 0.005 + \log(1 + e^{u})`$, held in a paramax leaf. Training updates $`u`$, so no step, however large, can make a scale negative and turn $`F_d`$ into something that is not a CDF. We set every scale to 0.5 through `Reparametrised`, take one plain gradient step on the loss $`-\log \lvert \det \mathbf{J}_T(\mathbf{x}; \mathbf{c}) \rvert`$, and read the scales back.
 
 ```python
 import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import paramax
 from flowjax.bijections import Chain
 from gauss_flows_maps.bijections import HouseholderRotation, MixtureGaussianCDF
 from gauss_flows_maps.conditioning import Conditioner
+from gauss_flows_maps.reparam import Reparametrised
 
 
 # The check compares two log-determinants to rounding, so work in double precision.
@@ -124,6 +128,8 @@ jax.config.update("jax_enable_x64", True)
 
 # Shapes: D = 3 dims; K = 4 mixture components; C = 2 condition entries
 means_key, householder_key, modulation_key = jr.split(jr.key(0), 3)
+
+# --- the layer ---
 
 # today (gauss-flows-maps)
 # G(x)_d = Φ⁻¹(F_d(x_d)), F_d a K-component Gaussian-mixture CDF, means ~ U(−2, 2)
@@ -147,26 +153,56 @@ condition = jnp.array([0.3, -0.7])
 # z = T(x; c) and log |det J_T(x; c)|
 # (D,), (C,) → (D,), ()
 z, log_det = layer.transform_and_log_det(x, condition)
-
 # J_T(x; c) by autodiff, the reference
 # (D,) → (D, D)
 jacobian = jax.jacobian(lambda u: layer.transform(u, condition))(x)
-# today (gauss-flows-maps)
-# T⁻¹(z; c), the mixture CDF inverted by bisection
-# (D,) → (D,)
-x_back = layer.inverse(z, condition)
 # (R ∘ G)(x), the same chain with no condition
 # (D,) → (D,)
 z_plain = Chain([marginal, rotation]).transform(x)
 
-# log |det J_T|, two ways; the round-trip error; the change made by the condition
+# --- its parameters ---
+
+# today (gauss-flows-maps)
+# σ = g(u) = 0.005 + softplus(u), every scale set to σ = 0.5 and stored as u = g⁻¹(0.5)
+# → (D, K) paramax leaf
+scale_map = Reparametrised("softplus", lower=5e-3)
+scales = scale_map.parameter(jnp.full((3, 4), 0.5))
+layer = eqx.tree_at(lambda t: t.inner.bijections[0].scales, layer, scales)
+
+
+# user
+# ℒ = −log |det J_T(x; c)|, a loss on the layer's parameters
+def loss(model: Conditioner) -> jax.Array:
+    return -model.transform_and_log_det(x, condition)[1]
+
+
+# ∇ℒ for every array leaf, u among them
+grads = eqx.filter_grad(loss)(layer)
+# u ← u − ∇_u ℒ, one plain gradient step, and the same for every other leaf
+stepped = eqx.apply_updates(layer, jax.tree.map(jnp.negative, grads))
+# today (paramax)
+# σ = g(u) after the step
+# → (D, K)
+new_scales = paramax.unwrap(stepped).inner.bijections[0].scales
+# today (gauss-flows-maps)
+# T⁻¹(T(x; c); c) with the stepped parameters, the mixture CDF inverted by bisection
+# (D,) → (D,)
+x_back = stepped.inverse(stepped.transform(x, condition), condition)
+
+# log |det J_T|, two ways; the change made by the condition; the smallest scale;
+# the round-trip error after the step
 reference_log_det = jnp.linalg.slogdet(jacobian)[1]
-round_trip = jnp.abs(x_back - x).max()
 change = jnp.abs(z - z_plain).max()
-print(f"{log_det:.6f} {reference_log_det:.6f} {round_trip:.0e} {change:.0e}")
+round_trip = jnp.abs(x_back - x).max()
+print(
+    f"{log_det:.6f} {reference_log_det:.6f} {change:.0e}",
+    f"{new_scales.min():.3f} {round_trip:.0e}",
+)
 ```
 
-This prints `-0.267034 -0.267034 9e-16 0e+00`: the layer's own log-determinant and the autodiff one agree, the inverse recovers $`\mathbf{x}`$ to rounding, and the condition changes nothing until training moves the readout. The marginal step Gaussianizes in its forward direction, so a flow uses this block inverted, with the forward direction running from the Gaussian to the data, as [`gauss-flows-models`](../gauss-flows-models/README.md)' `gaussianization_flow` does. Any other bijection of the package can take the place of the chain.
+This prints `-0.267034 -0.267034 0e+00 0.285 9e-16`. The layer's own log-determinant and the autodiff one agree, and the condition changes nothing until training moves the readout. After the step the smallest scale is 0.285, still positive, and the layer still inverts to rounding. The same step taken on $`\sigma`$ directly, rather than on $`u`$, sends the smallest scale to −1.25. Every constrained parameter in the package is stored this way, so an optimiser only ever sees unconstrained leaves, and `paramax.unwrap` gives back the values.
+
+The marginal step Gaussianizes in its forward direction, so a flow uses this block inverted, with the forward direction running from the Gaussian to the data, as [`gauss-flows-models`](../gauss-flows-models/README.md)' `gaussianization_flow` does. Any other bijection of the package can take the place of the chain, and `Elementwise(Reparametrised(...), shape)` turns the same maps into layers of their own.
 
 The [quickstart](https://jejjohnson.github.io/gauss_flows/quickstart/) assembles these layers into a flow and fits it.
 
