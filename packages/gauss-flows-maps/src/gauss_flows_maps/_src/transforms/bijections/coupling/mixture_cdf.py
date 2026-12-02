@@ -28,6 +28,8 @@ from jax import Array
 from jax.nn import log_softmax, softmax
 from jaxtyping import ArrayLike, PRNGKeyArray
 
+from gauss_flows_maps._src.conditioners import zero_readout
+
 
 def _clamp_log_scale(raw: Array, bound: float) -> Array:
     """Tanh-bounded log-scale: ``bound · tanh(raw)`` → σ ∈ [exp(-bound), exp(bound)]."""
@@ -204,7 +206,7 @@ class MixtureGaussianCDFCoupling(AbstractBijection):
         transformer = _MixtureGaussianCDFTransformer(
             n_components=n_components, log_scale_bound=log_scale_bound
         )
-        self._coupling = Coupling(
+        coupling = Coupling(
             key=key,
             transformer=transformer,
             untransformed_dim=n_dims // 2,
@@ -212,6 +214,10 @@ class MixtureGaussianCDFCoupling(AbstractBijection):
             cond_dim=cond_dim,
             nn_width=nn_width,
             nn_depth=nn_depth,
+        )
+        # A zero readout gives every input the transformer's initial parameters
+        self._coupling = eqx.tree_at(
+            lambda c: c.conditioner, coupling, zero_readout(coupling.conditioner)
         )
 
     def transform_and_log_det(

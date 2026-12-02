@@ -21,6 +21,7 @@ from gauss_flows_maps.bijections import (
     GINCoupling,
     RQSplineCoupling,
 )
+from gauss_flows_maps.conditioning import zero_readout
 from paramax.utils import inv_softplus
 
 
@@ -218,7 +219,10 @@ def test_gin_coupling_centers_log_scales(key):
     shape = (3,)
     coupling = GINCoupling(key, shape, nn_width=8, nn_depth=1)
     params = jnp.array([1.0, -2.0, 2.0, -1.0])
-    coupling = eqx.tree_at(lambda c: c.nn, coupling, _ConstantConditioner(params))
+    # A zero readout with bias (β, r) gives β = (1, -2) and log gamma = r = (2, -1)
+    # for every input under the default exp scale map
+    generator = zero_readout(coupling.modulation.generator, bias=params)
+    coupling = eqx.tree_at(lambda c: c.modulation.generator, coupling, generator)
 
     x = jnp.array([0.5, 2.0, -3.0])
     y, log_det = coupling.transform_and_log_det(x)
@@ -259,7 +263,9 @@ def test_gin_coupling_jit_and_grad(key):
 
     grads = eqx.filter_grad(loss_fn)(coupling)
     nn_leaves = [
-        leaf for leaf in jax.tree_util.tree_leaves(grads.nn) if eqx.is_array(leaf)
+        leaf
+        for leaf in jax.tree_util.tree_leaves(grads.modulation)
+        if eqx.is_array(leaf)
     ]
     assert all(jnp.all(jnp.isfinite(leaf)) for leaf in nn_leaves)
     assert any(jnp.any(jnp.abs(leaf) > 0) for leaf in nn_leaves)

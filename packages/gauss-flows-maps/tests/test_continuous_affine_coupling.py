@@ -84,8 +84,8 @@ def test_continuous_affine_coupling_roundtrip_and_logdet(key, control_dim):
         key,
         shape=(6,),
         control_dim=control_dim,
-        n_hidden=16,
-        n_layers=1,
+        nn_width=16,
+        nn_depth=1,
         time_embedding_dim=8,
     )
     x = jr.normal(jr.fold_in(key, 1), (6,))
@@ -117,8 +117,8 @@ def test_continuous_affine_coupling_accepts_custom_time_net(key, make_time_net):
         key,
         shape=(4,),
         control_dim=1,
-        n_hidden=16,
-        n_layers=1,
+        nn_width=16,
+        nn_depth=1,
         time_net=time_net,
     )
     assert coupling.time_net is time_net
@@ -145,8 +145,8 @@ def test_continuous_affine_coupling_passive_half_invariant_under_training(key):
         key,
         shape=(4,),
         control_dim=1,
-        n_hidden=16,
-        n_layers=1,
+        nn_width=16,
+        nn_depth=1,
         time_embedding_dim=8,
     )
     x = jr.normal(jr.fold_in(key, 1), (4,))
@@ -186,8 +186,8 @@ def test_continuous_affine_coupling_logdet_matches_jacobian(key):
         key,
         shape=(4,),
         control_dim=1,
-        n_hidden=16,
-        n_layers=1,
+        nn_width=16,
+        nn_depth=1,
         time_embedding_dim=8,
     )
     x = jr.normal(jr.fold_in(key, 1), (4,))
@@ -204,13 +204,13 @@ def test_continuous_affine_coupling_logdet_matches_jacobian(key):
     assert jnp.allclose(log_det, logabsdet, atol=1e-5)
 
 
-def test_continuous_affine_coupling_jit_and_grad(key):
+def test_continuous_affine_coupling_jit_and_grad(key, random_gradient_steps):
     coupling = ContinuousAffineCoupling(
         key,
         shape=(4,),
         control_dim=2,
-        n_hidden=16,
-        n_layers=1,
+        nn_width=16,
+        nn_depth=1,
         time_embedding_dim=8,
     )
     x = jr.normal(jr.fold_in(key, 1), (4,))
@@ -226,16 +226,75 @@ def test_continuous_affine_coupling_jit_and_grad(key):
         y, log_det = model.transform_and_log_det(x, condition)
         return jnp.sum(y**2) + log_det
 
+    def leaves(tree):
+        return [leaf for leaf in jax.tree_util.tree_leaves(tree) if eqx.is_array(leaf)]
+
+    # At init (β, log gamma) = 0, so only the modulation's readout has a gradient;
+    # the time gate multiplies zero and gets none until the readout moves
     grads = eqx.filter_grad(loss_fn)(coupling)
-    nn_leaves = [
-        leaf for leaf in jax.tree_util.tree_leaves(grads.nn) if eqx.is_array(leaf)
-    ]
-    time_leaves = [
-        leaf for leaf in jax.tree_util.tree_leaves(grads.time_net) if eqx.is_array(leaf)
-    ]
-    assert all(jnp.all(jnp.isfinite(leaf)) for leaf in nn_leaves + time_leaves)
-    assert any(jnp.any(jnp.abs(leaf) > 0) for leaf in nn_leaves)
+    modulation_leaves = leaves(grads.modulation)
+    assert all(jnp.all(jnp.isfinite(leaf)) for leaf in modulation_leaves)
+    assert any(jnp.any(jnp.abs(leaf) > 0) for leaf in modulation_leaves)
+
+    trained = random_gradient_steps(coupling, _random_objective, jr.fold_in(key, 5))
+    grads = eqx.filter_grad(loss_fn)(trained)
+    modulation_leaves = leaves(grads.modulation)
+    time_leaves = leaves(grads.time_net)
+    assert all(jnp.all(jnp.isfinite(leaf)) for leaf in modulation_leaves + time_leaves)
+    assert any(jnp.any(jnp.abs(leaf) > 0) for leaf in modulation_leaves)
     assert any(jnp.any(jnp.abs(leaf) > 0) for leaf in time_leaves)
+
+
+def _random_objective(model, step_key):
+    """Negative log-likelihood, under a standard normal base, of random data."""
+    noise_key, shift_key, scale_key, time_key, control_key = jr.split(step_key, 5)
+    shift = jr.normal(shift_key, model.shape)
+    scale = jnp.exp(0.5 * jr.normal(scale_key, model.shape))
+    data = shift + scale * jr.normal(noise_key, model.shape)
+    t = jr.uniform(time_key, minval=0.1, maxval=1.0)
+    control = jr.normal(control_key, (model.control_dim,))
+    condition = pack_time_control(t, control if model.control_dim else None)
+    # -log p(x | t, c) = ½ ‖f⁻¹(x)‖² - log |det ∂f⁻¹/∂x| + const
+    z, log_det = model.inverse_and_log_det(data, condition)
+    return 0.5 * jnp.sum(z * z) - log_det
+
+
+def _random_conditions(key, n, control_dim):
+    """`n` packed conditions with t ~ U(0, 1) and controls c ~ 𝒩(0, 4I)."""
+    time_key, control_key = jr.split(key)
+    t = jr.uniform(time_key, (n,))
+    if control_dim == 0:
+        return pack_time_control(t)
+    control = 2.0 * jr.normal(control_key, (n, control_dim))
+    return pack_time_control(t, control)
+
+
+@pytest.mark.parametrize("control_dim", [0, 3])
+def test_continuous_affine_coupling_is_identity_at_init(key, control_dim):
+    """B-G1: at init the layer is the identity for 64 random (t, c)."""
+    coupling = ContinuousAffineCoupling(key, shape=(5,), control_dim=control_dim)
+    xs = jr.normal(jr.fold_in(key, 1), (64, 5))
+    conditions = _random_conditions(jr.fold_in(key, 2), 64, control_dim)
+    ys, log_dets = jax.vmap(coupling.transform_and_log_det)(xs, conditions)
+    assert jnp.allclose(ys, xs, atol=1e-6)
+    assert jnp.allclose(log_dets, 0.0, atol=1e-6)
+
+
+@pytest.mark.parametrize("control_dim", [0, 3])
+def test_continuous_affine_coupling_roundtrip_after_training(
+    key, control_dim, random_gradient_steps
+):
+    """B-G3: after 10 random gradient steps the inverse undoes the forward map."""
+    coupling = ContinuousAffineCoupling(key, shape=(5,), control_dim=control_dim)
+    coupling = random_gradient_steps(coupling, _random_objective, jr.fold_in(key, 5))
+    xs = jr.normal(jr.fold_in(key, 1), (64, 5))
+    conditions = _random_conditions(jr.fold_in(key, 2), 64, control_dim)
+    ys, log_det_f = jax.vmap(coupling.transform_and_log_det)(xs, conditions)
+    # training moved the layer away from the identity
+    assert not jnp.allclose(ys, xs, atol=1e-3)
+    x_rec, log_det_i = jax.vmap(coupling.inverse_and_log_det)(ys, conditions)
+    assert jnp.allclose(x_rec, xs, atol=1e-5)
+    assert jnp.allclose(log_det_f + log_det_i, 0.0, atol=1e-5)
 
 
 def test_continuous_affine_coupling_time_only_path(key):
@@ -293,8 +352,8 @@ def test_continuous_affine_coupling_training_sanity(key):
             jr.fold_in(key, 3),
             shape=(2,),
             control_dim=1,
-            n_hidden=16,
-            n_layers=1,
+            nn_width=16,
+            nn_depth=1,
             time_embedding_dim=8,
         ),
     )

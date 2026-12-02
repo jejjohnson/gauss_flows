@@ -20,6 +20,8 @@ at $O(DK^2 + K^3)$ cost, without forming the $D \times D$ covariance. It replace
 `GaussianMixture` is a 1-D mixture used as a marginal target. Its component scales or Cholesky factors (`scale_tril`) and its weights are `paramax.Parameterize` leaves of `gauss_flows_maps.reparam` (an `exp`-diagonal `CholeskyFactor` or `Reparametrised("exp")`, and a `Simplex`), and `GaussianMixture.from_fitted` starts one from fitted means, scales and weights. The conditional variants emit
 mean/scale from a context vector for amortised inference and class-conditional flows.
 
+`ConditionalDiagGaussian` draws $\vect{x} = \gvect{\beta}(\vect{c}) + \gvect{\gamma}(\vect{c}) \odot \gvect{\epsilon}$ with $\gvect{\epsilon} \sim \mathcal{N}(\vect{0}, \mat{I})$, where $(\gvect{\gamma}, \gvect{\beta})$ come from the shared [`AffineModulation`](conditioning.md) of the context. Its readout starts at zero, so the distribution is $\mathcal{N}(\vect{0}, \mat{I})$ for every context at initialisation.
+
 ::: gauss_flows_models.distributions.LowRankGaussian
 
 ::: gauss_flows_models.distributions.AbstractOperatorGaussian

@@ -15,6 +15,8 @@ from jaxtyping import ArrayLike, PRNGKeyArray
 
 from gauss_flows_maps._src.reparam import Reparametrised
 
+from gauss_flows_maps._src.conditioners import zero_readout
+
 
 # a = 1e-4 + softplus(u), the positive constraint of the transformer's leaves
 _POSITIVE = Reparametrised("softplus", lower=1e-4)
@@ -203,7 +205,7 @@ class DeepSigmoidCoupling(AbstractBijection):
         self.cond_shape = None if cond_dim is None else (cond_dim,)
 
         transformer = _DeepSigmoidTransformer(n_components=n_components)
-        self._coupling = Coupling(
+        coupling = Coupling(
             key=key,
             transformer=transformer,
             untransformed_dim=n_dims // 2,
@@ -211,6 +213,10 @@ class DeepSigmoidCoupling(AbstractBijection):
             cond_dim=cond_dim,
             nn_width=nn_width,
             nn_depth=nn_depth,
+        )
+        # A zero readout gives every input the transformer's initial parameters
+        self._coupling = eqx.tree_at(
+            lambda c: c.conditioner, coupling, zero_readout(coupling.conditioner)
         )
 
     def transform_and_log_det(

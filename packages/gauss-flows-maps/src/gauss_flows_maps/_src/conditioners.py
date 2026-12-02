@@ -601,6 +601,76 @@ class AffineModulation(AbstractConditioner):
         return einx.sum("[d]", log_gamma)
 
 
+# The scale maps a flow layer accepts: a positive map or one of its shorthands
+_FlowScaleMap = _ScaleMap | Literal["one_plus_tanh", "exp", "softplus"]
+
+
+def _flow_modulation(
+    key: PRNGKeyArray,
+    *,
+    num_features: int,
+    cond_dim: int,
+    nn_width: int,
+    nn_depth: int,
+    activation: Callable[[Array], Array],
+    readout_scale: float,
+    scale_map: _FlowScaleMap,
+    modulation: AffineModulation | None,
+) -> AffineModulation:
+    """Build, or check, the `AffineModulation` of a conditional flow layer.
+
+    The conditional bijections and `ConditionalDiagGaussian` share one head: an
+    `AffineModulation` with `nn_depth` trunk layers of width `nn_width` and a
+    readout that starts at zero, so the layer starts as its unconditional self. A
+    pre-built `modulation` is checked against the sizes the layer needs instead.
+
+    Args:
+        key: PRNG key for the trunk's and the readout's init.
+        num_features: Number of transformed features `C`.
+        cond_dim: Size `K` of the modulation's input.
+        nn_width: Width of the trunk.
+        nn_depth: Number of trunk layers; `0` means a linear readout of `c`.
+        activation: Activation after each trunk layer.
+        readout_scale: Factor on the readout's default weight.
+        scale_map: The positive scale map `σ`, a map or a shorthand.
+        modulation: A pre-built modulation, or `None` to build one.
+
+    Returns:
+        The layer's `AffineModulation`.
+
+    Raises:
+        ValueError: If `scale_map` is `"identity"`, or if a pre-built `modulation`
+            has the wrong sizes or no positive scale map.
+    """
+    if modulation is None:
+        if scale_map == "identity":
+            raise ValueError(
+                "scale_map must be a positive map, since a flow layer needs its "
+                "log-Jacobian; got 'identity'."
+            )
+        return AffineModulation.init(
+            num_features,
+            cond_dim,
+            key=key,
+            gamma_activation=scale_map,
+            trunk_width=nn_width if nn_depth > 0 else None,
+            trunk_depth=nn_depth,
+            trunk_activation=activation,
+            readout_scale=readout_scale,
+        )
+    if (modulation.num_features, modulation.cond_dim) != (num_features, cond_dim):
+        raise ValueError(
+            f"modulation must map {cond_dim} inputs to {num_features} features; got "
+            f"num_features={modulation.num_features}, cond_dim={modulation.cond_dim}."
+        )
+    if modulation.gamma_activation == "identity":
+        raise ValueError(
+            "modulation must have a positive scale map, since a flow layer needs "
+            "its log-Jacobian; got gamma_activation='identity'."
+        )
+    return modulation
+
+
 # ---------------------------------------------------------------------------
 # Hypernetwork: (W, b) = g(c); y = W x + b
 # ---------------------------------------------------------------------------
