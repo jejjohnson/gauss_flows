@@ -88,7 +88,7 @@ bounded = Composed(
 coupling = GINCoupling(jr.key(0), shape=(4,), cond_dim=3, readout_scale=1e-2, scale_map=bounded)
 ```
 
-[Notebook 08](../08-conditional-flow-three-ways/) conditions a two-moons flow three ways (the base, the couplings, or both) and shows what each can model.
+[Notebook 08](../conditional-flow-three-ways/) conditions a two-moons flow three ways (the base, the couplings, or both) and shows what each can model.
 
 ## Reference
 
