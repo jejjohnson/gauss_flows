@@ -1,6 +1,6 @@
-"""Conditioning layers `c(h, z) → y` that transform an inner activation `h`.
+"""Conditioning layers `(h, c) → y` that transform an inner activation `h`.
 
-Each layer draws on a context or latent code `z`. The concrete conditioners are
+Each layer draws on a context or latent code `c`. The concrete conditioners are
 `ConcatConditioner`, `AffineModulation` and `HyperLinear`, moved from geonnax
 (`geonnax/_src/conditioning/_conditioners.py` at `91efd7c`); `ConcatConditioner` and
 `AffineModulation` start as the identity in `h` for every code, and `zero_readout`
@@ -10,6 +10,7 @@ gives the same start to any readout layer.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Literal
 
 import einx
@@ -19,43 +20,54 @@ import jax.numpy as jnp
 import jax.random as jr
 from jaxtyping import Array, ArrayLike, Float, PRNGKeyArray
 
-
-GammaActivation = Literal["one_plus_tanh", "exp", "softplus", "identity"]
-
-
-_GAMMA_ACTIVATIONS: tuple[str, ...] = ("one_plus_tanh", "exp", "softplus", "identity")
+from gauss_flows_maps._src.reparam import Composed, Reparametrised
 
 
-# r₀ = σ⁻¹(1) for each scale map σ, the raw scale at which γ = 1
-_GAMMA_IDENTITY_RAW: dict[str, float] = {
-    # 1 + tanh(0) = 1
-    "one_plus_tanh": 0.0,
-    # e⁰ = 1
-    "exp": 0.0,
-    # log(1 + e^(log(e − 1))) = 1
-    "softplus": math.log(math.expm1(1.0)),
-    # γ = r
-    "identity": 1.0,
+# A positive scale map γ = σ(r): an elementwise map of gauss_flows_maps.reparam
+_ScaleMap = Reparametrised | Composed
+
+
+# The shorthands of `AffineModulation.init`'s `gamma_activation`; 1 + tanh r = 2σ(2r),
+# so "one_plus_tanh" is the sigmoid map on (0, 2) with r unscaled, γ = 2σ(r)
+_GAMMA_SHORTHANDS: dict[str, _ScaleMap] = {
+    "one_plus_tanh": Reparametrised("sigmoid", lower=0.0, upper=2.0),
+    "exp": Reparametrised("exp"),
+    "softplus": Reparametrised("softplus"),
 }
 
 
-def _apply_gamma(raw: Array, kind: str) -> Array:
-    """Map the raw scale `raw_γ` to the positive scale `γ` named by `kind`."""
-    if kind == "one_plus_tanh":
-        # γ = 1 + tanh(raw_γ)
-        return 1.0 + jnp.tanh(raw)
-    if kind == "exp":
-        # γ = exp(raw_γ)
-        return jnp.exp(raw)
-    if kind == "softplus":
-        # γ = softplus(raw_γ)
-        return jax.nn.softplus(raw)
-    if kind == "identity":
-        # γ = raw_γ
-        return raw
+def _resolve_gamma(
+    gamma_activation: _ScaleMap | str,
+) -> _ScaleMap | Literal["identity"]:
+    """Turn a `gamma_activation` shorthand into its map; a map passes through."""
+    if isinstance(gamma_activation, Reparametrised | Composed):
+        return gamma_activation
+    if gamma_activation == "identity":
+        return "identity"
+    if isinstance(gamma_activation, str) and gamma_activation in _GAMMA_SHORTHANDS:
+        return _GAMMA_SHORTHANDS[gamma_activation]
     raise ValueError(
-        f"gamma_activation must be one of {_GAMMA_ACTIVATIONS}; got {kind!r}."
+        "gamma_activation must be a Reparametrised or Composed map of "
+        "gauss_flows_maps.reparam, or one of "
+        f"{(*_GAMMA_SHORTHANDS, 'identity')}; got {gamma_activation!r}."
     )
+
+
+def _identity_raw(gamma: _ScaleMap | Literal["identity"]) -> Array:
+    """Return r₀ = σ⁻¹(1), the raw scale at which γ = σ(r₀) = 1."""
+    one = jnp.ones(())
+    if gamma == "identity":
+        # γ = r, so r₀ = 1
+        return one
+    try:
+        gamma._validate(one)
+    except ValueError as err:
+        raise ValueError(
+            f"gamma_activation must reach a scale of 1, so that the layer can start as "
+            f"the identity; got {gamma!r}."
+        ) from err
+    # r₀ = σ⁻¹(1)
+    return gamma.inverse(one)
 
 
 def zero_readout[Net: (eqx.nn.Linear, eqx.nn.MLP)](
@@ -130,35 +142,35 @@ def zero_readout[Net: (eqx.nn.Linear, eqx.nn.MLP)](
 
 
 class AbstractConditioner(eqx.Module):
-    """Protocol for `(h, z) → y` conditioning layers.
+    """Protocol for `(h, c) → y` conditioning layers.
 
-    Subclasses implement `__call__(h, z)` with `h ∈ ℝ^C` and `z ∈ ℝ^K`. The
+    Subclasses implement `__call__(h, c, /)` with `h ∈ ℝ^C` and `c ∈ ℝ^K`. The
     protocol is duck-typed, so there is no `abstractmethod` enforcement.
 
     Args:
         num_features: Output channel count `C`, which matches `h.shape[-1]`.
-        cond_dim: Context dimension `K`, which matches `z.shape[-1]`.
+        cond_dim: Context dimension `K`, which matches `c.shape[-1]`.
     """
 
     num_features: int = eqx.field(static=True)
     cond_dim: int = eqx.field(static=True)
 
-    def __call__(self, h: Array, z: Array, /) -> Array:  # pragma: no cover
+    def __call__(self, h: Array, c: Array, /) -> Array:  # pragma: no cover
         raise NotImplementedError
 
 
 # ---------------------------------------------------------------------------
-# Concat conditioner: y = Linear([h ‖ z])
+# Concat conditioner: y = Linear([h ‖ c])
 # ---------------------------------------------------------------------------
 
 
 class ConcatConditioner(AbstractConditioner):
-    """Concatenate `h` and `z`, then apply one `Linear`.
+    """Concatenate `h` and `c`, then apply one `Linear`.
 
-    The layer computes `y = W [h ; z] + b`, with `W ∈ ℝ^(C×(C+K))`. It is the
+    The layer computes `y = W [h ; c] + b`, with `W ∈ ℝ^(C×(C+K))`. It is the
     cheapest conditioner, but its parameter count grows with `cond_dim`: it has
     `(C + K)·C + C` parameters in all. By default the projection starts as
-    `W = [I | 0]` and `b = 0`, so `y = h` for every `z` until training moves it.
+    `W = [I | 0]` and `b = 0`, so `y = h` for every `c` until training moves it.
 
     Args:
         proj: Linear projection `ℝ^(C+K) → ℝ^C`.
@@ -181,7 +193,7 @@ class ConcatConditioner(AbstractConditioner):
         >>> thin(jnp.arange(3.0), jnp.ones(1))
         Array([0., 1., 2.], dtype=float32)
 
-        Composition with `vmap` over a batch of pairs `(h, z)`:
+        Composition with `vmap` over a batch of pairs `(h, c)`:
 
         >>> import jax
         >>> jax.vmap(layer)(jnp.ones((5, 8)), jnp.ones((5, 4))).shape
@@ -202,8 +214,8 @@ class ConcatConditioner(AbstractConditioner):
         """Build a `ConcatConditioner` that starts as the identity in `h`.
 
         With `init="identity"` the projection starts at `W = [I | 0]` and `b = 0`,
-        so `y = h` for every `z`; with `init="default"` it keeps the
-        `eqx.nn.Linear` default init, a random projection of `[h ; z]`.
+        so `y = h` for every `c`; with `init="default"` it keeps the
+        `eqx.nn.Linear` default init, a random projection of `[h ; c]`.
 
         Args:
             num_features: Output channel count `C`.
@@ -227,7 +239,7 @@ class ConcatConditioner(AbstractConditioner):
             raise ValueError(f"init must be 'identity' or 'default'; got {init!r}.")
         proj = eqx.nn.Linear(num_features + cond_dim, num_features, key=key)
         if init == "identity":
-            # W = [I | 0]: (C, C + K), the identity on h and zero on z
+            # W = [I | 0]: (C, C + K), the identity on h and zero on c
             eye = jnp.eye(num_features, dtype=proj.weight.dtype)
             zeros = jnp.zeros((num_features, cond_dim), dtype=proj.weight.dtype)
             weight = einx.id("c d, c k -> c (d + k)", eye, zeros)
@@ -243,73 +255,88 @@ class ConcatConditioner(AbstractConditioner):
     def __call__(
         self,
         h: Float[Array, " C"],
-        z: Float[Array, " K"],
+        c: Float[Array, " K"],
+        /,
     ) -> Float[Array, " C"]:
-        """Concatenate `h` and `z`, then project to `C` features.
+        """Concatenate `h` and `c`, then project to `C` features.
 
         Args:
             h: Inner activation `h ∈ ℝ^C`.
-            z: Context vector `z ∈ ℝ^K`.
+            c: Context vector `c ∈ ℝ^K`.
 
         Returns:
             The conditioned activation `y ∈ ℝ^C`.
 
         Raises:
-            ValueError: If `h` or `z` does not match `num_features` or `cond_dim`.
+            ValueError: If `h` or `c` does not match `num_features` or `cond_dim`.
         """
         if h.shape[-1] != self.num_features:
             raise ValueError(
                 f"h.shape[-1]={h.shape[-1]} does not match "
                 f"num_features={self.num_features}."
             )
-        if z.shape[-1] != self.cond_dim:
+        if c.shape[-1] != self.cond_dim:
             raise ValueError(
-                f"z.shape[-1]={z.shape[-1]} does not match cond_dim={self.cond_dim}."
+                f"c.shape[-1]={c.shape[-1]} does not match cond_dim={self.cond_dim}."
             )
-        # [h ; z]
-        cat = einx.id("c, k -> (c + k)", h, z)
-        # y = W [h ; z] + b
+        # [h ; c]
+        cat = einx.id("d, k -> (d + k)", h, c)
+        # y = W [h ; c] + b
         return self.proj(cat)
 
 
 # ---------------------------------------------------------------------------
-# Affine modulation (FiLM): y = γ(z) ⊙ h + β(z)
+# Affine modulation (FiLM): y = γ(c) ⊙ h + β(c)
 # ---------------------------------------------------------------------------
 
 
 class AffineModulation(AbstractConditioner):
-    """Feature-wise linear modulation (FiLM): `y = γ(z) ⊙ h + β(z)`.
+    """Feature-wise linear modulation (FiLM): `y = γ(c) ⊙ h + β(c)`.
 
-    A single `eqx.nn.Linear` maps `z` to `2C` numbers, which split into the shift
-    `β` and a raw scale `raw_γ`. The scale `γ` then passes through the chosen
-    activation:
+    An optional MLP trunk `φ` embeds the code, `e = φ(c)` (or `e = c` without a
+    trunk), and a linear readout, the `generator`, maps it to `2C` numbers that
+    split into the shift `β` and a raw scale `r_γ`:
 
-    - `"one_plus_tanh"` (default): `γ = 1 + tanh(raw_γ)`.
-    - `"exp"`: `γ = exp(raw_γ)`. It is strictly positive, which bijection use
-      needs. `log_det` is then `Σ raw_γ`.
-    - `"softplus"`: `γ = softplus(raw_γ)`. It is strictly positive and leaves the
-      prior more slowly than `"exp"`.
-    - `"identity"`: `γ = raw_γ`. It has no positivity guarantee and is rarely
-      useful.
+        [β ; r_γ] = W e + b,   γ = σ(r_γ),   y = γ ⊙ h + β.
 
-    The layer starts as the identity in `h` for every `z`: the generator's weight
-    starts at `readout_scale · W` (zero by default) and its bias at `(0, r₀)`, with
-    `r₀ = σ⁻¹(1)` the raw scale at which the activation `σ` gives `γ = 1`:
+    The scale map `σ` is an elementwise map of `gauss_flows_maps.reparam`
+    (`Reparametrised` or `Composed`), or one of these shorthands:
 
-        gamma_activation   γ = σ(r)          r₀
-        "one_plus_tanh"    1 + tanh r        0
-        "exp"              eʳ                0
-        "softplus"         log(1 + eʳ)       log(e − 1) ≈ 0.5413
-        "identity"         r                 1
+        shorthand          map                              γ = σ(r)       r₀
+        "one_plus_tanh"    Reparametrised("sigmoid", 0, 2)  2 sigmoid(r)   0
+        "exp"              Reparametrised("exp")            eʳ             0
+        "softplus"         Reparametrised("softplus")       log(1 + eʳ)    log(e − 1)
+        "identity"         none                             r              1
 
-    With a zero weight, `β = 0` and `γ = 1` whatever the code, so `y = h` (the
-    adaLN-Zero rule of Peebles and Xie, 2023).
+    `"one_plus_tanh"` is the sigmoid map on (0, 2) of `r` itself; `1 + tanh r`
+    equals `2 sigmoid(2r)`, so the two agree at `r = 0` and differ elsewhere. A
+    bounded log-scale is `Composed(outer=Reparametrised("exp"),
+    inner=Reparametrised("sigmoid", lower=-B, upper=B))`, `γ = exp(B tanh(r/2))`,
+    which keeps `γ` inside `(e^(−B), e^B)`. `"identity"` has no positivity
+    guarantee and is rarely useful.
+
+    The map is elementwise in `h`, so its log-Jacobian is
+    `log |det ∂y/∂h| = Σᵢ log γᵢ`, which `log_det` computes from the map's stable
+    `log_value` (for `exp`, `log γ = r`).
+
+    The layer starts as the identity in `h` for every `c`: the generator's weight
+    starts at `readout_scale · W` (zero by default) and its bias at `(0, r₀)`,
+    with `r₀ = σ⁻¹(1)` the raw scale at which `γ = 1`. With a zero weight,
+    `β = 0` and `γ = 1` whatever the code, so `y = h` (the adaLN-Zero rule of
+    Peebles and Xie, 2023).
 
     Args:
-        generator: Linear `ℝ^K → ℝ^(2C)` that emits `(β, raw_γ)`.
+        generator: Linear readout `ℝ^E → ℝ^(2C)` that emits `(β, r_γ)`, with
+            `E = K` without a trunk.
+        trunk: Optional MLP `φ: ℝ^K → ℝ^E` before the readout, or `None`.
         num_features: Output channels `C`.
         cond_dim: Context dimension `K`.
-        gamma_activation: Parameterisation of `γ`, see the list above.
+        gamma_activation: The scale map `σ`, a map or `"identity"`.
+
+    Shape:
+        `__call__`: `h` `(C,)` and `c` `(K,)` to `y` `(C,)`.
+        `modulation`: `c` `(K,)` to `γ`, `log γ` and `β`, each `(C,)`.
+        `log_det`: `c` `(K,)` to a scalar.
 
     References:
         Perez, E., et al. (2018). FiLM: Visual reasoning with a general
@@ -335,7 +362,22 @@ class AffineModulation(AbstractConditioner):
         >>> pos(jnp.arange(3.0), jnp.array([4.0, -2.0]))
         Array([0., 1., 2.], dtype=float32)
 
-        Composition with `vmap` over a batch of pairs `(h, z)`:
+        A bounded log-scale behind a two-layer trunk, and its modulation:
+
+        >>> from gauss_flows_maps.reparam import Composed, Reparametrised
+        >>> bounded = Composed(
+        ...     outer=Reparametrised("exp"),
+        ...     inner=Reparametrised("sigmoid", lower=-3.0, upper=3.0),
+        ... )
+        >>> deep = AffineModulation.init(
+        ...     16, 7, key=jr.key(0), gamma_activation=bounded,
+        ...     trunk_width=64, trunk_depth=2,
+        ... )
+        >>> gamma, log_gamma, beta = deep.modulation(jnp.zeros(7))
+        >>> gamma.shape, log_gamma.shape, beta.shape
+        ((16,), (16,), (16,))
+
+        Composition with `vmap` over a batch of pairs `(h, c)`:
 
         >>> import jax
         >>> jax.vmap(film)(jnp.ones((5, 8)), jnp.ones((5, 4))).shape
@@ -343,7 +385,10 @@ class AffineModulation(AbstractConditioner):
     """
 
     generator: eqx.nn.Linear
-    gamma_activation: GammaActivation = eqx.field(static=True)
+    trunk: eqx.nn.MLP | None = None
+    gamma_activation: _ScaleMap | Literal["identity"] = eqx.field(
+        static=True, default=_GAMMA_SHORTHANDS["one_plus_tanh"]
+    )
 
     @classmethod
     def init(
@@ -352,155 +397,227 @@ class AffineModulation(AbstractConditioner):
         cond_dim: int,
         *,
         key: PRNGKeyArray,
-        gamma_activation: GammaActivation = "one_plus_tanh",
+        gamma_activation: _ScaleMap
+        | Literal["one_plus_tanh", "exp", "softplus", "identity"] = "one_plus_tanh",
+        trunk_width: int | None = None,
+        trunk_depth: int = 0,
+        trunk_activation: Callable[[Array], Array] = jax.nn.relu,
         readout_scale: float = 0.0,
     ) -> AffineModulation:
         """Build `AffineModulation` that starts as the identity in `h`.
 
-        The generator's weight starts at `readout_scale` times the `eqx.nn.Linear`
-        default and its bias at `(0, r₀)`, with `r₀ = σ⁻¹(1)` (see the class
-        docstring), so `β = 0` and `γ = 1` for every code when `readout_scale = 0`.
+        The trunk, when `trunk_depth > 0`, is `trunk_depth` linear layers of
+        width `trunk_width`, each followed by `trunk_activation`. The generator's
+        weight starts at `readout_scale` times the `eqx.nn.Linear` default and
+        its bias at `(0, r₀)`, with `r₀ = σ⁻¹(1)` (see the class docstring), so
+        `β = 0` and `γ = 1` for every code when `readout_scale = 0`.
 
         Args:
             num_features: Output channel count `C`.
             cond_dim: Context dimension `K`.
-            key: PRNG key for the generator's init.
-            gamma_activation: Parameterisation of `γ`, see the class docstring.
+            key: PRNG key for the trunk's and the generator's init.
+            gamma_activation: The scale map `σ`: a `Reparametrised` or `Composed`
+                map of `gauss_flows_maps.reparam` whose range contains 1, or a
+                shorthand from the class docstring.
+            trunk_width: Width `E` of the trunk; needed when `trunk_depth > 0`.
+            trunk_depth: Number of linear layers in the trunk; `0` (default)
+                means no trunk.
+            trunk_activation: Activation after each of the trunk's layers.
             readout_scale: Factor on the generator's default weight. The default
                 `0` makes the layer exactly the identity for every code; a small
                 value such as `1e-2` starts it near the identity with a non-zero
-                gradient to the code.
+                gradient to the code and the trunk.
 
         Returns:
             Initialised `AffineModulation`.
 
         Raises:
-            ValueError: If `num_features` or `cond_dim` is non-positive, or if
-                `gamma_activation` is not a recognised value.
+            ValueError: If `num_features` or `cond_dim` is non-positive, if
+                `gamma_activation` is neither a map nor a shorthand or cannot
+                reach `γ = 1`, if `trunk_depth` is negative, or if `trunk_width`
+                is missing or non-positive with a trunk, or given without one.
         """
         if num_features <= 0 or cond_dim <= 0:
             raise ValueError(
                 "num_features and cond_dim must be positive; got "
                 f"num_features={num_features}, cond_dim={cond_dim}."
             )
-        if gamma_activation not in _GAMMA_ACTIVATIONS:
-            raise ValueError(
-                f"gamma_activation must be one of {_GAMMA_ACTIVATIONS}; "
-                f"got {gamma_activation!r}."
+        gamma = _resolve_gamma(gamma_activation)
+        if trunk_depth < 0:
+            raise ValueError(f"trunk_depth must be >= 0; got {trunk_depth}.")
+        if trunk_depth == 0:
+            if trunk_width is not None:
+                raise ValueError(
+                    f"trunk_width={trunk_width} needs trunk_depth > 0; got "
+                    "trunk_depth=0."
+                )
+            trunk = None
+            embed_dim = cond_dim
+            generator_key = key
+        else:
+            if trunk_width is None or trunk_width <= 0:
+                raise ValueError(
+                    "trunk_width must be positive when trunk_depth > 0; got "
+                    f"trunk_width={trunk_width}."
+                )
+            trunk_key, generator_key = jr.split(key)
+            # φ: K → E → … → E, trunk_depth layers, each followed by the activation
+            trunk = eqx.nn.MLP(
+                cond_dim,
+                trunk_width,
+                trunk_width,
+                trunk_depth - 1,
+                activation=trunk_activation,
+                final_activation=trunk_activation,
+                key=trunk_key,
             )
-        generator = eqx.nn.Linear(cond_dim, 2 * num_features, key=key)
+            embed_dim = trunk_width
+        generator = eqx.nn.Linear(embed_dim, 2 * num_features, key=generator_key)
         # b = (0, r₀): β = 0 and γ = σ(r₀) = 1
-        raw_identity = _GAMMA_IDENTITY_RAW[gamma_activation]
+        raw_identity = _identity_raw(gamma)
         bias = einx.id(
             "beta, gamma -> (beta + gamma)",
             jnp.zeros(num_features),
             jnp.full(num_features, raw_identity),
         )
-        # W ← readout_scale · W, so with 0 the code does not reach (β, raw_γ)
+        # W ← readout_scale · W, so with 0 the code does not reach (β, r_γ)
         generator = zero_readout(generator, bias=bias, scale=readout_scale)
         return cls(
             num_features=num_features,
             cond_dim=cond_dim,
             generator=generator,
-            gamma_activation=gamma_activation,
+            trunk=trunk,
+            gamma_activation=gamma,
         )
 
-    def _gamma_beta(self, z: Float[Array, " K"]) -> tuple[Array, Array, Array]:
-        """Compute `(raw_γ, γ, β)` from one context vector `z`."""
-        # raw = W z + b, with the (β, raw_γ) halves concatenated
-        raw = self.generator(z)
+    def modulation(
+        self,
+        c: Float[Array, " K"],
+        /,
+    ) -> tuple[Float[Array, " C"], Float[Array, " C"], Float[Array, " C"]]:
+        """Return the scale `γ`, its log `log γ` and the shift `β` for one code.
+
+        `log γ` is the scale map's own `log_value`, stable far into its tails.
+        With `gamma_activation="identity"` it is `log r_γ`, NaN where `γ ≤ 0`.
+
+        Args:
+            c: Context vector `c ∈ ℝ^K`.
+
+        Returns:
+            The tuple `(γ, log γ, β)`, each in `ℝ^C`.
+
+        Raises:
+            ValueError: If `c` does not match `cond_dim`.
+
+        Examples:
+            >>> import jax.numpy as jnp, jax.random as jr
+            >>> from gauss_flows_maps.conditioning import AffineModulation
+            >>> film = AffineModulation.init(4, 2, key=jr.key(0))
+            >>> gamma, log_gamma, beta = film.modulation(jnp.ones(2))
+            >>> gamma
+            Array([1., 1., 1., 1.], dtype=float32)
+        """
+        if c.shape[-1] != self.cond_dim:
+            raise ValueError(
+                f"c.shape[-1]={c.shape[-1]} does not match cond_dim={self.cond_dim}."
+            )
+        # e = φ(c), or e = c without a trunk
+        embedding = c if self.trunk is None else self.trunk(c)
+        # [β ; r_γ] = W e + b
+        raw = self.generator(embedding)
         # einx.id keeps the two-way split explicit and avoids jnp.split
-        split = einx.id("(two c) -> two c", raw, two=2)
+        split = einx.id("(two d) -> two d", raw, two=2)
         beta, raw_gamma = split[0], split[1]
-        # γ = act(raw_γ)
-        gamma = _apply_gamma(raw_gamma, self.gamma_activation)
-        return raw_gamma, gamma, beta
+        if self.gamma_activation == "identity":
+            # γ = r_γ, log γ = log r_γ
+            return raw_gamma, jnp.log(raw_gamma), beta
+        # γ = σ(r_γ)
+        gamma = self.gamma_activation.forward(raw_gamma)
+        # log γ = log σ(r_γ), in the map's stable form
+        log_gamma = self.gamma_activation.log_value(raw_gamma)
+        return gamma, log_gamma, beta
 
     def __call__(
         self,
         h: Float[Array, " C"],
-        z: Float[Array, " K"],
+        c: Float[Array, " K"],
+        /,
     ) -> Float[Array, " C"]:
-        """Scale and shift `h` by the scale and shift generated from `z`.
+        """Scale and shift `h` by the scale and shift generated from `c`.
 
         Args:
             h: Inner activation `h ∈ ℝ^C`.
-            z: Context vector `z ∈ ℝ^K`.
+            c: Context vector `c ∈ ℝ^K`.
 
         Returns:
             The modulated activation `y ∈ ℝ^C`.
 
         Raises:
-            ValueError: If `h` or `z` does not match `num_features` or `cond_dim`.
+            ValueError: If `h` or `c` does not match `num_features` or `cond_dim`.
         """
         if h.shape[-1] != self.num_features:
             raise ValueError(
                 f"h.shape[-1]={h.shape[-1]} does not match "
                 f"num_features={self.num_features}."
             )
-        if z.shape[-1] != self.cond_dim:
-            raise ValueError(
-                f"z.shape[-1]={z.shape[-1]} does not match cond_dim={self.cond_dim}."
-            )
-        _raw_gamma, gamma, beta = self._gamma_beta(z)
+        gamma, _log_gamma, beta = self.modulation(c)
         # y = γ ⊙ h + β
         return gamma * h + beta
 
-    def log_det(self, z: Float[Array, " K"]) -> Float[Array, ""]:
-        """Sum of `log γ` across the feature axis.
+    def log_det(self, c: Float[Array, " K"], /) -> Float[Array, ""]:
+        """Return `log |det ∂y/∂h| = Σᵢ log γᵢ`, the log-Jacobian in `h`.
 
-        Only valid when `gamma_activation="exp"`, the one parameterisation for which
-        `log γ = raw_γ` exactly. For other modes this raises
-        `NotImplementedError`; callers that need a generic Jacobian must compute it
-        by hand.
+        It holds for every positive scale map, through the map's `log_value`;
+        `gamma_activation="identity"` has no positive scale, so it raises.
 
         Args:
-            z: Context vector `z ∈ ℝ^K`.
+            c: Context vector `c ∈ ℝ^K`.
 
         Returns:
             Scalar log-determinant `Σ log γ` of the diagonal scaling.
 
         Raises:
-            NotImplementedError: If `gamma_activation != "exp"`.
+            NotImplementedError: If `gamma_activation="identity"`.
+            ValueError: If `c` does not match `cond_dim`.
 
         Examples:
             >>> import jax.numpy as jnp
             >>> import jax.random as jr
             >>> film = AffineModulation.init(
-            ...     num_features=4, cond_dim=2, key=jr.PRNGKey(0),
-            ...     gamma_activation="exp",
+            ...     num_features=4, cond_dim=2, key=jr.key(0),
+            ...     gamma_activation="softplus",
             ... )
-            >>> film.log_det(jnp.zeros(2)).shape  # scalar Σ log γ = Σ raw_γ
-            ()
+            >>> film.log_det(jnp.ones(2))  # γ = 1 at init, so Σ log γ = 0
+            Array(0., dtype=float32)
         """
-        if self.gamma_activation != "exp":
+        if self.gamma_activation == "identity":
             raise NotImplementedError(
-                "log_det is only defined for gamma_activation='exp'; got "
-                f"{self.gamma_activation!r}. Use exp parameterisation for "
-                "bijection wrappers."
+                "log_det needs a positive scale map; gamma_activation='identity' "
+                "has none. Use a map of gauss_flows_maps.reparam or one of "
+                f"{tuple(_GAMMA_SHORTHANDS)}."
             )
-        raw_gamma, _gamma, _beta = self._gamma_beta(z)
-        # log det = Σ raw_γ, since log γ = raw_γ for the exp activation
-        return einx.sum("[c]", raw_gamma)
+        _gamma, log_gamma, _beta = self.modulation(c)
+        # log |det ∂y/∂h| = Σᵢ log γᵢ
+        return einx.sum("[d]", log_gamma)
 
 
 # ---------------------------------------------------------------------------
-# Hypernetwork: (W, b) = g(z); y = W x + b
+# Hypernetwork: (W, b) = g(c); y = W x + b
 # ---------------------------------------------------------------------------
 
 
 class HyperLinear(AbstractConditioner):
-    """Generate a target `Linear`'s `(W, b)` from `z`, then apply it.
+    """Generate a target `Linear`'s `(W, b)` from `c`, then apply it.
 
     A single `eqx.nn.Linear` of output size `C_out·C_in + C_out` produces the flat
     parameter vector of an ad-hoc linear layer. The forward pass consumes single
-    examples `x ∈ ℝ^(C_in)` and `z ∈ ℝ^K` and returns `ℝ^(C_out)`.
+    examples `x ∈ ℝ^(C_in)` and `c ∈ ℝ^K` and returns `ℝ^(C_out)`.
 
     The generator `G ∈ ℝ^((C_out·C_in + C_out)×K)` starts so that the generated
     weights have the variance of the target layer's own initialisation, times
     `init_scale²` (hyperfan initialisation, Chang, Flokas and Lipson, 2020). If the
     entries of `G` are independent with mean zero and variance `v_G`, and the code's
-    entries have second moment `m₂ = 𝔼[z_k²]`, each generated weight has variance
+    entries have second moment `m₂ = 𝔼[c_k²]`, each generated weight has variance
     `Var[W_ij] = K v_G m₂`. To start at the target variance `v* = σ*²` the
     generator draws
 
@@ -512,7 +629,7 @@ class HyperLinear(AbstractConditioner):
     every code at init.
 
     Algorithm:
-        1. Generate the flat parameters `θ = g(z)` from the generator `g`.
+        1. Generate the flat parameters `θ = g(c)` from the generator `g`.
         2. Split `θ` into `W ∈ ℝ^(C_out×C_in)`, filled row by row, and `b ∈ ℝ^(C_out)`.
         3. Apply the generated map `y = W x + b`.
 
@@ -549,7 +666,7 @@ class HyperLinear(AbstractConditioner):
         >>> scalar(jnp.ones(1), jnp.ones(1)).shape
         (1,)
 
-        Composition with `vmap` over a batch of pairs `(x, z)`:
+        Composition with `vmap` over a batch of pairs `(x, c)`:
 
         >>> import jax
         >>> jax.vmap(hyper)(jnp.ones((5, 4)), jnp.ones((5, 3))).shape
@@ -576,7 +693,7 @@ class HyperLinear(AbstractConditioner):
 
         The generator's weights draw `G_ij ~ 𝒩(0, s² σ*² / (K m₂))` for the rows
         that generate `W`; the rows that generate `b` and the generator's bias
-        start at zero. Averaged over codes with `𝔼[z_k²] = m₂`, the generated
+        start at zero. Averaged over codes with `𝔼[c_k²] = m₂`, the generated
         weights then have standard deviation `s σ*`.
 
         Args:
@@ -587,7 +704,7 @@ class HyperLinear(AbstractConditioner):
             target_std: Standard deviation `σ*` of the target layer's own initial
                 weights. The default `1/√(3 C_in)` is that of `eqx.nn.Linear`,
                 whose weights draw `U(−1/√C_in, 1/√C_in)`.
-            cond_second_moment: Second moment `m₂ = 𝔼[z_k²]` of the code's
+            cond_second_moment: Second moment `m₂ = 𝔼[c_k²]` of the code's
                 entries. The default `1` holds for a standardised code or an
                 embedding that ends in a layer norm.
             init_scale: Factor `s` on the generated weights' standard deviation;
@@ -661,41 +778,40 @@ class HyperLinear(AbstractConditioner):
     def __call__(
         self,
         x: Float[Array, " C_in"],
-        z: Float[Array, " K"],
+        c: Float[Array, " K"],
+        /,
     ) -> Float[Array, " C_out"]:
-        """Generate `(W, b)` from `z` and apply them to `x`.
+        """Generate `(W, b)` from `c` and apply them to `x`.
 
         Args:
             x: Input vector `x ∈ ℝ^(C_in)`.
-            z: Context vector `z ∈ ℝ^K`.
+            c: Context vector `c ∈ ℝ^K`.
 
         Returns:
             The output `y ∈ ℝ^(C_out)`.
 
         Raises:
-            ValueError: If `x` or `z` does not match `target_in` or `cond_dim`.
+            ValueError: If `x` or `c` does not match `target_in` or `cond_dim`.
         """
         if x.shape[-1] != self.target_in:
             raise ValueError(
                 f"x.shape[-1]={x.shape[-1]} does not match target_in={self.target_in}."
             )
-        if z.shape[-1] != self.cond_dim:
+        if c.shape[-1] != self.cond_dim:
             raise ValueError(
-                f"z.shape[-1]={z.shape[-1]} does not match cond_dim={self.cond_dim}."
+                f"c.shape[-1]={c.shape[-1]} does not match cond_dim={self.cond_dim}."
             )
-        # θ = g(z)
-        flat = self.generator(z)
+        # θ = g(c)
+        flat = self.generator(c)
         W, b = self._split_params(flat)
         # y = W x + b
         return W @ x + b
 
 
 __all__ = [
-    "_GAMMA_ACTIVATIONS",
     "AbstractConditioner",
     "AffineModulation",
     "ConcatConditioner",
-    "GammaActivation",
     "HyperLinear",
     "zero_readout",
 ]

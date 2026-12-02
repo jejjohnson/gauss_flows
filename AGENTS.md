@@ -30,7 +30,7 @@ In each package every implementation lives under the private `src/<package>/_src
 | `nn/time_net.py` | Time gates for continuous couplings: `TimeFourier`, `TimeIdentity`, `TimeTanh` | `bijections` |
 | `conditioning.py` | `pack_time_control`, `unpack_time_control`, `time_control_cond_shape` | `conditioning` |
 | `monotone/` | `monotone_inverse` (the bracketed inverse of an elementwise increasing function, through `optimistix.root_find` with the implicit adjoint) and the `Chandrupatla` root finder | `monotone` |
-| `conditioners.py` | The conditioners `c(h, z) → y`: `AbstractConditioner`, `ConcatConditioner`, `AffineModulation`, `HyperLinear` (moved from geonnax) | `conditioning` |
+| `conditioners.py` | The conditioners `(h, c) → y`: `AbstractConditioner`, `ConcatConditioner`, `AffineModulation`, `HyperLinear` (moved from geonnax), and `zero_readout` | `conditioning` |
 | `utils.py`, `_protocols.py` | Private helpers (see "Reuse before you write") | none |
 
 `packages/gauss-flows-models/src/gauss_flows_models/`:
@@ -154,7 +154,7 @@ Step-by-step recipes for the common jobs live as plain Markdown in `.claude/skil
 | Add a bijection (coupling, elementwise, linear, …) | `add-bijection` |
 | Add a surjection or stochastic transform | `add-surjection` |
 | Add a base distribution | `add-distribution` |
-| Add a conditioner `c(h, z) → y` | `add-conditioner` |
+| Add a conditioner `(h, c) → y` | `add-conditioner` |
 | Add or update a guide page (MyST prose) | `add-guide-page` |
 | Add or update an example notebook | `add-notebook` |
 | Verify before a PR | `pre-pr-check` |
