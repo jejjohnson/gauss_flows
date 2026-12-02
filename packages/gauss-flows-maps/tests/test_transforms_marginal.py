@@ -7,6 +7,7 @@ import jax
 import jax.numpy as jnp
 import jax.random as jr
 import jax.scipy.stats as jstats
+import paramax
 import pytest
 from gauss_flows_maps._src.transforms.bijections.elementwise.histogram import (
     _interpolants,
@@ -244,11 +245,16 @@ def test_mixture_gaussian_cdf_inverse_grad_through_params(key):
     b = MixtureGaussianCDF.from_data(data, n_components=6)
     ys = jnp.array([[-1.3], [0.2], [0.7], [2.1]])
 
-    def loss(log_scales):
-        perturbed = eqx.tree_at(lambda t: t.log_scales, b, log_scales)
+    # the unconstrained u of the scales = 5e-3 + softplus(u) leaf
+    raw_scales = b.scales.args[0]
+
+    def loss(raw):
+        perturbed = eqx.tree_at(
+            lambda t: t.scales, b, paramax.Parameterize(b.scales.fn, raw)
+        )
         return jax.vmap(perturbed.inverse)(ys).sum()
 
-    g = jax.grad(loss)(b.log_scales)
-    assert g.shape == b.log_scales.shape
+    g = jax.grad(loss)(raw_scales)
+    assert g.shape == raw_scales.shape
     assert jnp.all(jnp.isfinite(g))
     assert jnp.any(jnp.abs(g) > 1e-4)

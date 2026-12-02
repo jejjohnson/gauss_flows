@@ -30,6 +30,7 @@ from gauss_flows_maps._src.transforms.bijections.coupling import (
 )
 from gauss_flows_maps._src.transforms.bijections.elementwise import (
     CircularRationalQuadraticSpline,
+    Elementwise,
     HistogramCDF,
     InverseGaussCDF,
     MixtureGaussianCDF,
@@ -71,6 +72,7 @@ __all__ = [
     "Conditioner",
     "ContinuousAffineCoupling",
     "DeepSigmoidCoupling",
+    "Elementwise",
     "FixedRotation",
     "GINCoupling",
     "GeneralizedDivisiveNormalization",

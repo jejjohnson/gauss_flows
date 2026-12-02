@@ -33,9 +33,11 @@ from gauss_flows_maps._src.transforms.bijections.coupling.mixture_cdf import (
     MixtureGaussianCDFCoupling,
     _invert_clamp_log_scale,
 )
+from gauss_flows_maps._src.transforms.bijections.elementwise.mixture_cdf import (
+    _SCALE as _MIXTURE_SCALE,
+)
 from gauss_flows_maps.bijections import FixedRotation, MixtureGaussianCDF
 from jaxtyping import ArrayLike, PRNGKeyArray
-from paramax.utils import inv_softplus
 
 
 def _dim_seed(block_idx: int, dim_idx: int, random_state: int) -> int:
@@ -158,35 +160,30 @@ def _fit_marginal(
     """Build a `MixtureGaussianCDF` with per-dim GMM-fitted params.
 
     Translates the EM fit's ``(weights, means, scales)`` into the
-    `MixtureGaussianCDF` convention, where the stored
-    ``log_weights``, ``means``, ``log_scales`` are used as
-    ``softmax(log_weights)`` and ``softplus(log_scales) + 5e-3`` at
-    forward time.
+    `MixtureGaussianCDF` convention, where the stored ``log_weights`` are
+    used as ``softmax(log_weights)`` and the ``scales`` leaf holds
+    ``5e-3 + softplus(u)`` at its fitted value.
     """
     n, d = y.shape
     del n
     log_weights = np.zeros((d, n_components), dtype=np.float32)
     means = np.zeros((d, n_components), dtype=np.float32)
-    raw_log_scales = np.zeros((d, n_components), dtype=np.float32)
+    scales = np.zeros((d, n_components), dtype=np.float32)
     for i in range(d):
         w, mu, sigma = _fit_gmm_per_dim(
             y[:, i], n_components, _dim_seed(block_idx, i, random_state)
         )
         log_weights[i] = np.log(np.maximum(w, 1e-20))
         means[i] = mu
-        # softplus(raw) + 5e-3 ≈ sigma → raw = inv_softplus(sigma - 5e-3).
-        # Floor at a tiny positive epsilon (not 5e-3) so components with
-        # fitted sigma in (5e-3, 1e-2) don't get silently widened to
-        # ≥1e-2 — we want sigma_target → 0⁺ to produce the architectural
-        # minimum scale of 5e-3, not a sigma_target of 5e-3 (which gives
-        # an actual scale of ~1e-2).
-        sigma_target = np.maximum(sigma - 5e-3, 1e-6)
-        raw_log_scales[i] = np.asarray(inv_softplus(sigma_target))
+        # scale = 5e-3 + softplus(u) ~ sigma. Floor the target just above 5e-3, not
+        # at 1e-2, so components with fitted sigma in (5e-3, 1e-2) are not
+        # silently widened: sigma → 0⁺ gives the architectural minimum scale.
+        scales[i] = np.maximum(sigma, 5e-3 + 1e-6)
 
     marg = MixtureGaussianCDF(n_components=n_components, shape=(d,))
     marg = eqx.tree_at(lambda m: m.log_weights, marg, jnp.asarray(log_weights))
     marg = eqx.tree_at(lambda m: m.means, marg, jnp.asarray(means))
-    marg = eqx.tree_at(lambda m: m.log_scales, marg, jnp.asarray(raw_log_scales))
+    marg = eqx.tree_at(lambda m: m.scales, marg, _MIXTURE_SCALE.parameter(scales))
     return marg
 
 

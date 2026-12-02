@@ -8,6 +8,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
+import paramax
 import pytest
 from flowjax.bijections import Chain
 from flowjax.distributions import Normal, Transformed
@@ -28,6 +29,17 @@ def x64_enabled():
         yield
     finally:
         jax.config.update("jax_enable_x64", prev)
+
+
+def _with_raw_gamma(layer, raw_gamma):
+    """Set the unconstrained u of the ``gamma = softplus(u)`` leaf, keeping its map."""
+    leaf = paramax.Parameterize(layer.gamma.fn, raw_gamma)
+    return eqx.tree_at(lambda t: t.gamma, layer, leaf)
+
+
+def _raw_gamma(layer):
+    """The unconstrained u of the ``gamma = softplus(u)`` leaf."""
+    return layer.gamma.args[0]
 
 
 def _coupled_gamma(key, c, scale=0.3, bias=-2.0):
@@ -71,7 +83,7 @@ def test_gdn_rejects_invalid_controls():
 def test_gdn_forward_inverse_1d(key):
     """``f^{-1}(f(x)) ≈ x`` for the 1-D variant; slogdet sign stays positive."""
     layer = GeneralizedDivisiveNormalization1D(shape=(4,))
-    layer = eqx.tree_at(lambda t: t.raw_gamma, layer, _coupled_gamma(jr.key(7), 4))
+    layer = _with_raw_gamma(layer, _coupled_gamma(jr.key(7), 4))
     x = jr.normal(key, (4,))
     y, log_det = layer.transform_and_log_det(x)
     x_rec, log_det_inv = layer.inverse_and_log_det(y)
@@ -86,7 +98,7 @@ def test_gdn_forward_inverse_1d(key):
 def test_gdn_forward_inverse_image(key):
     """``f^{-1}(f(x)) ≈ x`` for the image variant across spatial positions."""
     layer = GeneralizedDivisiveNormalization(shape=(3, 3, 2))
-    layer = eqx.tree_at(lambda t: t.raw_gamma, layer, _coupled_gamma(jr.key(8), 2))
+    layer = _with_raw_gamma(layer, _coupled_gamma(jr.key(8), 2))
     x = jr.normal(key, (3, 3, 2))
     y, log_det = layer.transform_and_log_det(x)
     x_rec, log_det_inv = layer.inverse_and_log_det(y)
@@ -108,7 +120,7 @@ def test_gdn_diagonal_gamma_does_not_bound_output(key):
         # Large diagonal (softplus(2) ~ 2.13) would cap |y| < 0.68 if it counted;
         # off-diagonal coupling stays modest.
         raw_gamma = jnp.array([[2.0, -3.0], [-3.0, 2.0]])
-        layer = eqx.tree_at(lambda t: t.raw_gamma, layer, raw_gamma)
+        layer = _with_raw_gamma(layer, raw_gamma)
 
         _, gamma = layer._params()
         assert jnp.allclose(jnp.diag(gamma), 0.0)
@@ -138,7 +150,7 @@ def test_gdn_inverse_nan_outside_support(key):
             shape=(2,), inverse_tol=1e-12, inverse_max_iters=300
         )
         # Strong off-diagonal coupling -> small invertible region.
-        layer = eqx.tree_at(lambda t: t.raw_gamma, layer, jnp.zeros((2, 2)))
+        layer = _with_raw_gamma(layer, jnp.zeros((2, 2)))
 
         y_ok = jnp.array([0.3, -0.2])
         x_ok, ld_ok = layer.inverse_and_log_det(y_ok)
@@ -157,7 +169,7 @@ def test_gdn_forward_inverse_float64_precision(key):
         layer = GeneralizedDivisiveNormalization1D(
             shape=(4,), inverse_tol=1e-12, inverse_max_iters=300
         )
-        layer = eqx.tree_at(lambda t: t.raw_gamma, layer, _coupled_gamma(jr.key(9), 4))
+        layer = _with_raw_gamma(layer, _coupled_gamma(jr.key(9), 4))
         x = jr.normal(key, (4,), dtype=jnp.float64)
         y, _ = layer.transform_and_log_det(x)
         x_rec, _ = layer.inverse_and_log_det(y)
@@ -167,7 +179,7 @@ def test_gdn_forward_inverse_float64_precision(key):
 def test_gdn_log_det_matches_autodiff(key):
     """Analytic log_det equals ``slogdet`` of the autodiff Jacobian."""
     layer = GeneralizedDivisiveNormalization1D(shape=(5,))
-    layer = eqx.tree_at(lambda t: t.raw_gamma, layer, _coupled_gamma(jr.key(3), 5))
+    layer = _with_raw_gamma(layer, _coupled_gamma(jr.key(3), 5))
     x = jr.normal(key, (5,))
     _, log_det = layer.transform_and_log_det(x)
     jac = jax.jacrev(lambda xx: layer.transform_and_log_det(xx)[0])(x)
@@ -187,7 +199,7 @@ def test_gdn_inverse_grad_matches_implicit(key):
         layer = GeneralizedDivisiveNormalization1D(
             shape=(4,), inverse_tol=1e-12, inverse_max_iters=300
         )
-        layer = eqx.tree_at(lambda t: t.raw_gamma, layer, _coupled_gamma(jr.key(4), 4))
+        layer = _with_raw_gamma(layer, _coupled_gamma(jr.key(4), 4))
         y = jr.normal(key, (4,), dtype=jnp.float64)
 
         def obj(yy):
@@ -205,13 +217,13 @@ def test_gdn_inverse_grad_matches_implicit(key):
         assert jnp.allclose(g, fd, atol=1e-5)
 
         def pobj(raw_gamma):
-            perturbed = eqx.tree_at(lambda t: t.raw_gamma, layer, raw_gamma)
+            perturbed = _with_raw_gamma(layer, raw_gamma)
             return perturbed.inverse_and_log_det(y)[0].sum()
 
-        gp = jax.grad(pobj)(layer.raw_gamma)
+        gp = jax.grad(pobj)(_raw_gamma(layer))
         fdp = (
-            pobj(layer.raw_gamma.at[1, 2].add(eps))
-            - pobj(layer.raw_gamma.at[1, 2].add(-eps))
+            pobj(_raw_gamma(layer).at[1, 2].add(eps))
+            - pobj(_raw_gamma(layer).at[1, 2].add(-eps))
         ) / (2 * eps)
         assert jnp.allclose(gp[1, 2], fdp, atol=1e-5)
 
@@ -253,11 +265,11 @@ def test_gdn_jit_vmap_grad_smoke(key):
     assert jnp.all(jnp.isfinite(ys))
 
     def loss(raw_gamma):
-        perturbed = eqx.tree_at(lambda t: t.raw_gamma, layer, raw_gamma)
+        perturbed = _with_raw_gamma(layer, raw_gamma)
         fwd = jax.vmap(lambda x: perturbed.transform_and_log_det(x)[1])
         return fwd(xs).sum()
 
-    g = jax.jit(jax.grad(loss))(layer.raw_gamma)
+    g = jax.jit(jax.grad(loss))(_raw_gamma(layer))
     assert jnp.all(jnp.isfinite(g))
 
     with x64_enabled():

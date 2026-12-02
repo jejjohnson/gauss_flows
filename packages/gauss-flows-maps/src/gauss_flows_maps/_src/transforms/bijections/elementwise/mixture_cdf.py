@@ -7,6 +7,7 @@ Gaussianised marginals. Inversion uses a bisection solver on each dim.
 
 from __future__ import annotations
 
+import math
 from typing import ClassVar
 
 import equinox as eqx
@@ -16,8 +17,17 @@ import jax.scipy.special as jsp_special
 import jax.scipy.stats as jstats
 from flowjax.bijections import AbstractBijection
 from jax import Array
-from jax.nn import softmax, softplus
+from jax.nn import softmax
 from jaxtyping import ArrayLike
+
+from gauss_flows_maps._src.reparam import Reparametrised
+
+
+# scale = 5e-3 + softplus(u): a soft floor for training stability, stored at the
+# initial scale 5e-3 + softplus(0)
+_SCALE_FLOOR = 5e-3
+_SCALE = Reparametrised("softplus", lower=_SCALE_FLOOR)
+_INITIAL_SCALE = _SCALE_FLOOR + math.log(2.0)
 
 
 def _ndtri_exp(log_p: Array, n_iter: int = 8) -> Array:
@@ -52,10 +62,11 @@ class MixtureGaussianCDF(AbstractBijection):
     Maps each dimension independently through its Gaussian-mixture CDF
     (→ uniform on ``[0, 1]``) then through the inverse normal CDF (probit),
     giving Gaussianised marginals. Each dim has its own ``n_components`` means,
-    log-scales, and log-weights; scales use a soft floor
-    ``σ = softplus(log_scale) + 5e−3`` for training stability and weights are a
-    softmax over ``log_weights``. The inverse runs a per-dim bisection solver to
-    invert the (monotone) mixture CDF.
+    scales, and log-weights; the scales use a soft floor ``σ = 5e−3 + softplus(u)``
+    for training stability, stored as the `paramax.Parameterize` leaf ``scales``
+    of `gauss_flows_maps.reparam.Reparametrised` (``paramax.unwrap`` gives σ),
+    and the weights are a softmax over ``log_weights``. The inverse runs a
+    per-dim bisection solver to invert the (monotone) mixture CDF.
 
     Use as the marginal block of a Gaussianization / RBIG flow. Construct
     parameters at zero (uniform components) with ``MixtureGaussianCDF(...)``, or
@@ -82,7 +93,9 @@ class MixtureGaussianCDF(AbstractBijection):
     shape: tuple[int, ...]
     cond_shape: ClassVar[None] = None
     means: Array
-    log_scales: Array
+    # a paramax.Parameterize leaf (see Reparametrised.parameter) that unwraps to
+    # the positive scales; annotated Array as flowjax does for its own leaves
+    scales: Array
     log_weights: Array
 
     def __init__(self, n_components: int, shape: tuple[int, ...]):
@@ -91,12 +104,8 @@ class MixtureGaussianCDF(AbstractBijection):
         n_dims = shape[0]
         self.shape = shape
         self.means = jnp.zeros((n_dims, n_components))
-        self.log_scales = jnp.zeros((n_dims, n_components))
+        self.scales = _SCALE.parameter(jnp.full((n_dims, n_components), _INITIAL_SCALE))
         self.log_weights = jnp.zeros((n_dims, n_components))
-
-    def _scales(self) -> Array:
-        """σ = softplus(log_scales) + 5e-3 (soft floor for training stability)."""
-        return softplus(self.log_scales) + 5e-3
 
     @classmethod
     def from_data(
@@ -107,9 +116,9 @@ class MixtureGaussianCDF(AbstractBijection):
         """Build a marginal layer with means at per-dim quantiles of ``x``.
 
         The per-dim component means are placed at evenly spaced quantiles
-        of ``x[:, i]``, and the log-scales are set so ``softplus(log_scale)
-        + 5e-3`` matches the inter-quantile spacing × per-dim std — each
-        dim gets its *own* target scale based on its own standard deviation.
+        of ``x[:, i]``, and the scales are set to the inter-quantile spacing ×
+        per-dim std (at least ``1e-2``) — each dim gets its *own* target scale
+        based on its own standard deviation.
         Weights remain uniform. This gives a meaningful first forward pass
         without running the full RBIG fit.
 
@@ -118,10 +127,9 @@ class MixtureGaussianCDF(AbstractBijection):
             n_components: Mixture components ``K``. Defaults to 8.
 
         Returns:
-            A `MixtureGaussianCDF` with data-adapted means/log-scales.
+            A `MixtureGaussianCDF` with data-adapted means and scales.
         """
         import numpy as np
-        from paramax.utils import inv_softplus
 
         x = np.asarray(x)
         if x.ndim != 2:
@@ -138,17 +146,14 @@ class MixtureGaussianCDF(AbstractBijection):
             )
         else:
             target_scale = np.maximum(data_std_per_dim, 0.1)
-        # softplus(raw) + 5e-3 ≈ target_scale → raw = inv_softplus(target_scale - 5e-3)
-        raw_log_scale_per_dim = np.asarray(
-            inv_softplus(jnp.asarray(np.maximum(target_scale - 5e-3, 5e-3)))
-        )  # (d,)
-        log_scales = jnp.broadcast_to(
-            jnp.asarray(raw_log_scale_per_dim)[:, None], (n_dims, n_components)
-        )
+        # scale = 5e-3 + softplus(u) is at least 1e-2 at the target, which keeps
+        # the leaf's value strictly above its floor
+        scale_per_dim = jnp.asarray(np.maximum(target_scale, 2 * _SCALE_FLOOR))  # (d,)
+        scales = jnp.broadcast_to(scale_per_dim[:, None], (n_dims, n_components))
 
         obj = cls(n_components=n_components, shape=(n_dims,))
         obj = eqx.tree_at(lambda m: m.means, obj, jnp.asarray(means))
-        obj = eqx.tree_at(lambda m: m.log_scales, obj, log_scales)
+        obj = eqx.tree_at(lambda m: m.scales, obj, _SCALE.parameter(scales))
         return obj
 
     def _gmm_logcdf(
@@ -178,7 +183,7 @@ class MixtureGaussianCDF(AbstractBijection):
 
     def transform_and_log_det(self, x: ArrayLike, condition=None):
         x = jnp.asarray(x)
-        scales = self._scales()
+        scales = self.scales
         weights = softmax(self.log_weights, axis=-1)
 
         # GMM CDF -> uniform -> probit, done entirely in log-space. Take the
@@ -204,7 +209,7 @@ class MixtureGaussianCDF(AbstractBijection):
         from gauss_flows_maps._src.utils import bisection_inverse
 
         y = jnp.asarray(y)
-        scales = self._scales()
+        scales = self.scales
         weights = softmax(self.log_weights, axis=-1)
 
         # Invert in log-space to mirror the forward pass: solve
@@ -257,9 +262,9 @@ class MixtureLogisticCDF(AbstractBijection):
     mixture component is logistic rather than Gaussian: the component CDF is the
     sigmoid ``σ((x − μ) / s)``. Maps each dimension through its logistic-mixture
     CDF (→ uniform on ``[0, 1]``) then through the inverse normal CDF (probit).
-    Scales use the same soft floor ``s = softplus(log_scale) + 5e−3`` and
-    weights are a softmax over ``log_weights``; the inverse uses a per-dim
-    bisection solver.
+    Scales use the same soft floor ``s = 5e−3 + softplus(u)``, stored as the
+    leaf ``scales``, and weights are a softmax over ``log_weights``; the inverse
+    uses a per-dim bisection solver.
 
     Args:
         n_components: Number of mixture components ``K`` per dimension.
@@ -281,7 +286,9 @@ class MixtureLogisticCDF(AbstractBijection):
     shape: tuple[int, ...]
     cond_shape: ClassVar[None] = None
     means: Array
-    log_scales: Array
+    # a paramax.Parameterize leaf (see Reparametrised.parameter) that unwraps to
+    # the positive scales; annotated Array as flowjax does for its own leaves
+    scales: Array
     log_weights: Array
 
     def __init__(self, n_components: int, shape: tuple[int, ...]):
@@ -290,12 +297,8 @@ class MixtureLogisticCDF(AbstractBijection):
         n_dims = shape[0]
         self.shape = shape
         self.means = jnp.zeros((n_dims, n_components))
-        self.log_scales = jnp.zeros((n_dims, n_components))
+        self.scales = _SCALE.parameter(jnp.full((n_dims, n_components), _INITIAL_SCALE))
         self.log_weights = jnp.zeros((n_dims, n_components))
-
-    def _scales(self) -> Array:
-        """σ = softplus(log_scales) + 5e-3."""
-        return softplus(self.log_scales) + 5e-3
 
     def _mixture_cdf(
         self, x: Array, means: Array, scales: Array, weights: Array
@@ -314,7 +317,7 @@ class MixtureLogisticCDF(AbstractBijection):
 
     def transform_and_log_det(self, x: ArrayLike, condition=None):
         x = jnp.asarray(x)
-        scales = self._scales()
+        scales = self.scales
         weights = softmax(self.log_weights, axis=-1)
 
         u = self._mixture_cdf(x, self.means, scales, weights)
@@ -330,7 +333,7 @@ class MixtureLogisticCDF(AbstractBijection):
         from gauss_flows_maps._src.utils import bisection_inverse
 
         y = jnp.asarray(y)
-        scales = self._scales()
+        scales = self.scales
         weights = softmax(self.log_weights, axis=-1)
 
         u = jnp.clip(jax.scipy.special.ndtr(y), 1e-6, 1.0 - 1e-6)

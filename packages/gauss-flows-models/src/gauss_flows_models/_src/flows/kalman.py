@@ -140,6 +140,7 @@ from flowjax.bijections import (
     Vmap,
 )
 from flowjax.distributions import AbstractDistribution, Transformed
+from gauss_flows_maps.bijections import Elementwise
 
 
 # Bijections whose Jacobian is diagonal in the event axis by construction, for
@@ -155,6 +156,7 @@ from flowjax.distributions import AbstractDistribution, Transformed
 _ELEMENTWISE_TYPES = frozenset(
     {
         Affine,
+        Elementwise,
         Exp,
         Identity,
         LeakyTanh,

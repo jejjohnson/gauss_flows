@@ -19,6 +19,9 @@ from gauss_flows_maps._src.transforms.bijections.elementwise.mixture_cdf import 
     MixtureGaussianCDF,
     MixtureLogisticCDF,
 )
+from gauss_flows_maps._src.transforms.bijections.elementwise.reparametrised import (
+    Elementwise,
+)
 from gauss_flows_maps._src.transforms.bijections.elementwise.spline import (
     RQSplineMarginal,
 )
@@ -26,6 +29,7 @@ from gauss_flows_maps._src.transforms.bijections.elementwise.spline import (
 
 __all__ = [
     "CircularRationalQuadraticSpline",
+    "Elementwise",
     "HistogramCDF",
     "InverseGaussCDF",
     "MixtureGaussianCDF",

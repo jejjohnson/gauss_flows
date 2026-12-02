@@ -11,12 +11,20 @@ from __future__ import annotations
 from typing import ClassVar
 
 import equinox as eqx
-import jax.nn as jnn
 import jax.numpy as jnp
 import paramax as px
 from flowjax.bijections import AbstractBijection, RationalQuadraticSpline
 from jax import Array
-from paramax.utils import inv_softplus
+
+from gauss_flows_maps._src.reparam import Reparametrised
+
+
+def _tie_endpoints(d: Array) -> Array:
+    """Append the tied endpoint derivatives: ``(..., K)`` → ``(..., K + 2)``."""
+    # Use axis=-1 so this broadcasts cleanly when the underlying parameter
+    # array is vmapped (e.g. inside a Coupling's per-dim transformer
+    # reconstruction).
+    return jnp.concatenate([d, d[..., :1], d[..., :1]], axis=-1)
 
 
 class CircularRationalQuadraticSpline(AbstractBijection):
@@ -75,21 +83,16 @@ class CircularRationalQuadraticSpline(AbstractBijection):
             min_width=min_width,
         )
         # K free derivatives (one per knot position on the circle, with d[0] tied
-        # to d[K]). Resolved shape (K+2,) matches flowjax's allocation; the final
-        # slot is unused by flowjax's indexing but kept for shape compatibility.
-        base = jnp.full(knots, inv_softplus(1.0 - min_derivative))
-
-        def _resolve(arr: Array) -> Array:
-            # Use axis=-1 so this broadcasts cleanly when the underlying
-            # parameter array is vmapped (e.g. inside a Coupling's per-dim
-            # transformer reconstruction).
-            d = jnn.softplus(arr) + min_derivative
-            return jnp.concatenate([d, d[..., :1], d[..., :1]], axis=-1)
-
+        # to d[K]), each min_derivative + softplus(u) and started at 1. Resolved
+        # shape (K+2,) matches flowjax's allocation; the final slot is unused by
+        # flowjax's indexing but kept for shape compatibility.
+        free = Reparametrised("softplus", lower=min_derivative).parameter(
+            jnp.ones(knots)
+        )
         self._spline = eqx.tree_at(
             lambda s: s.derivatives,
             spline,
-            replace=px.Parameterize(_resolve, base),
+            replace=px.Parameterize(_tie_endpoints, free),
         )
 
     def transform_and_log_det(self, x: Array, condition=None) -> tuple[Array, Array]:

@@ -60,6 +60,12 @@ derivatives.
 
 ::: gauss_flows_maps.bijections.InverseGaussCDF
 
+::: gauss_flows_maps.bijections.Elementwise
+
+`Elementwise` turns an elementwise map of `gauss_flows_maps.reparam` (exp, softplus or sigmoid with bounds) into a bijection, with its log-Jacobian taken from the map's `log_derivative`.
+
+The positive parameters of the layers on this page are stored as leaves of the same maps, `Reparametrised("softplus", lower=floor).parameter(value)`: `ActNorm` and `ActNorm1D` keep `scale` (floor 1e-5), the two GDN layers keep `beta` (floor `beta_floor`) and `gamma` (no floor), `MixtureGaussianCDF` and `MixtureLogisticCDF` keep `scales` (floor 5e-3), and `CircularRationalQuadraticSpline` keeps its free derivatives (floor `min_derivative`). `PlanarFlow` computes its constraint −1 + softplus(w·u) with the map's `forward`.
+
 ## Linear & rotation layers
 
 Linear layers mix information across coordinates — the rotation "R" step of RBIG. A rotation

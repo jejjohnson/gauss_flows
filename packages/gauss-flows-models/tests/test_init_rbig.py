@@ -5,6 +5,7 @@ from __future__ import annotations
 import jax.numpy as jnp
 import jax.random as jr
 import numpy as np
+import paramax
 import pytest
 from gauss_flows_models.inference import fit_rbig, fit_rbig_coupling
 
@@ -78,11 +79,8 @@ class TestFitRbig:
     def test_narrow_sigmas_preserved_in_init(self, key):
         """Components with fitted sigma in (5e-3, 1e-2) must end up with an
         effective scale close to the fit, not widened to >= 1e-2 by the
-        ``softplus + 5e-3`` floor arithmetic.
+        floor arithmetic.
         """
-        import jax
-        import jax.nn
-
         # Build a narrow mixture so GMM fits small sigmas.
         n = 4000
         k1, k2 = jr.split(key)
@@ -96,7 +94,7 @@ class TestFitRbig:
 
         marg = next(b for b in chain.bijections if isinstance(b, MixtureGaussianCDF))
         # Effective per-component scales used at forward time.
-        effective_scales = jax.nn.softplus(marg.log_scales) + 5e-3
+        effective_scales = paramax.unwrap(marg.scales)
         # Data has true sigma=7e-3 so the GMM will fit sigmas near that.
         # Pre-fix, the `max(sigma - 5e-3, 5e-3)` floor forced every
         # component to effective scale ~= 1e-2 (ignoring the fit). With
