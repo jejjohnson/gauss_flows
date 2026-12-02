@@ -26,13 +26,13 @@
 
 ---
 
-A normalizing flow, a conditioned neural field and a constrained parameter all need the same thing from a map: its output, a way back, and how it stretches volume. Getting the last one wrong is silent (the code runs and the density is off), and initialising a conditioned map badly makes the condition dominate before training has started. gauss-flows-maps writes every map so that it returns its output and its log-determinant together, and so that a density carried through it obeys
+A normalizing flow, a conditioned neural field and a constrained parameter all need the same thing from a map: its output, a way back, and how it stretches volume. Getting the last one wrong is silent (the code runs and the density is off), and initialising a conditioned map badly makes the condition dominate before training has started. gauss-flows-maps writes every map so that it returns its output and its term of the log-likelihood together, and so that a density carried through it obeys
 
 ```math
-\log p_{\mathrm{in}}(\mathbf{x}) = \log p_{\mathrm{out}}(T(\mathbf{x}; \mathbf{c})) + \log \lvert \det \mathbf{J}_T(\mathbf{x}; \mathbf{c}) \rvert
+\log p_{\mathrm{in}}(\mathbf{x}) \ge \log p_{\mathrm{out}}(\mathbf{z}) + \mathcal{V}
 ```
 
-where $`\mathbf{x} \in \mathbb{R}^{D}`$ is one input event, $`\mathbf{c} \in \mathbb{R}^{C}`$ an optional condition, $`T`$ the map, $`\mathbf{J}_T(\mathbf{x}; \mathbf{c}) \in \mathbb{R}^{D \times D}`$ its Jacobian in $`\mathbf{x}`$, and $`p_{\mathrm{in}}`$ and $`p_{\mathrm{out}}`$ the densities on either side of it. A surjection, which drops or adds dimensions, replaces the log-determinant with a likelihood contribution that is either exact or a lower bound, and says which.
+where $`\mathbf{x} \in \mathbb{R}^{D}`$ is one input event, $`\mathbf{c} \in \mathbb{R}^{C}`$ an optional condition, $`\mathbf{z} = T(\mathbf{x}; \mathbf{c})`$ the output of the map $`T`$, $`p_{\mathrm{in}}`$ and $`p_{\mathrm{out}}`$ the densities on either side of it, and $`\mathcal{V}`$ the map's term. A bijection contributes $`\mathcal{V} = \log \lvert \det \mathbf{J}_T(\mathbf{x}; \mathbf{c}) \rvert`$, with $`\mathbf{J}_T(\mathbf{x}; \mathbf{c}) \in \mathbb{R}^{D \times D}`$ its Jacobian in $`\mathbf{x}`$, and the bound is an equality. A surjection, which drops dimensions, contributes $`\log q(\mathbf{x} \mid \mathbf{z})`$ and is exact when $`q`$ restores what was dropped; an injection, which adds $`\boldsymbol{\varepsilon} \sim q`$, contributes $`-\log q(\boldsymbol{\varepsilon} \mid \mathbf{x})`$, a lower bound. Each says which through its flags.
 
 ```python
 # Shapes: D dims; C condition entries

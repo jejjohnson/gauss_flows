@@ -26,13 +26,13 @@
 
 ---
 
-A sample of a few correlated, non-Gaussian variables (retrieval errors, an ensemble of model states, a set of climate indices) rarely comes with its density. Without the density there is no likelihood to score a new scene, no entropy to say how spread the sample is, and no total correlation to say how much its variables share. gauss-flows-models fits that density as a normalizing flow, a standard Gaussian seen through an invertible map,
+A sample of a few correlated, non-Gaussian variables (retrieval errors, an ensemble of model states, a set of climate indices) rarely comes with its density. Without the density there is no likelihood to score a new scene, no entropy to say how spread the sample is, and no total correlation to say how much its variables share. gauss-flows-models fits that density as a normalizing flow, a base density seen through a chain of layers, whose log-likelihood has one term per layer,
 
 ```math
-\log p_\theta(\mathbf{x}) = \log p(T_\theta(\mathbf{x})) + \log \lvert \det \mathbf{J}_{T_\theta}(\mathbf{x}) \rvert
+\log p_\theta(\mathbf{x}) \ge \log p(\mathbf{z}_L) + \sum_{\ell=1}^{L} \mathcal{V}_\ell
 ```
 
-where $`\mathbf{x} \in \mathbb{R}^{D}`$ is one sample, $`T_\theta: \mathbb{R}^{D} \to \mathbb{R}^{D}`$ the invertible map with parameters $`\theta`$, $`\mathbf{J}_{T_\theta}(\mathbf{x}) \in \mathbb{R}^{D \times D}`$ its Jacobian, and $`p(\mathbf{z})`$ the base density of the latent $`\mathbf{z} = T_\theta(\mathbf{x}) \in \mathbb{R}^{D}`$, a standard Gaussian unless a structured one is given. The flow is then the object that every other question is asked of.
+where $`\mathbf{x} = \mathbf{z}_0 \in \mathbb{R}^{D}`$ is one sample, layer $`\ell`$ takes $`\mathbf{z}_{\ell-1}`$ to $`\mathbf{z}_\ell`$, $`\theta`$ holds the layers' parameters, $`\mathcal{V}_\ell`$ is the term layer $`\ell`$ contributes (its log-determinant for a bijection, a likelihood contribution for a surjection or a stochastic layer), and $`p(\mathbf{z}_L)`$ is the base density, a standard Gaussian unless a structured one is given. The bound is an equality when every layer is exact, as in every flow built from bijections alone, where the sum is $`\log \lvert \det \mathbf{J}_{T_\theta}(\mathbf{x}) \rvert`$ for the whole map $`T_\theta`$ and its Jacobian $`\mathbf{J}_{T_\theta}(\mathbf{x}) \in \mathbb{R}^{D \times D}`$. The flow is then the object that every other question is asked of.
 
 ```python
 # Shapes: N samples; D dims

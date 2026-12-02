@@ -28,13 +28,13 @@
 
 ---
 
-Many questions in the geosciences need the density of a few correlated variables that are not Gaussian: the entropy of a retrieval error, the information two climate indices share, how unusual one scene is. Such a density is rarely known in closed form, but samples of it usually are. A normalizing flow writes the density as a standard Gaussian seen through an invertible map, so the map can be learned from samples and the density stays exact,
+Many questions in the geosciences need the density of a few correlated variables that are not Gaussian: the entropy of a retrieval error, the information two climate indices share, how unusual one scene is. Such a density is rarely known in closed form, but samples of it usually are. A normalizing flow writes the density as a simple base density seen through a chain of layers, so the layers can be learned from samples, and its log-likelihood is a sum with one term per layer,
 
 ```math
-\log p_\theta(\mathbf{x}) = \log \mathcal{N}(T_\theta(\mathbf{x}) \mid \mathbf{0}, \mathbf{I}) + \log \lvert \det \mathbf{J}_{T_\theta}(\mathbf{x}) \rvert
+\log p_\theta(\mathbf{x}) \ge \log p(\mathbf{z}_L) + \sum_{\ell=1}^{L} \mathcal{V}_\ell
 ```
 
-where $`\mathbf{x} \in \mathbb{R}^{D}`$ is one sample, $`T_\theta: \mathbb{R}^{D} \to \mathbb{R}^{D}`$ is an invertible map with parameters $`\theta`$ that sends the data to a latent $`\mathbf{z} = T_\theta(\mathbf{x}) \in \mathbb{R}^{D}`$, and $`\mathbf{J}_{T_\theta}(\mathbf{x}) \in \mathbb{R}^{D \times D}`$ is its Jacobian. A Gaussianization flow builds $`T_\theta`$ from blocks that Gaussianize each coordinate and then rotate, the pattern of RBIG (Laparra et al., 2011).
+where $`\mathbf{x} = \mathbf{z}_0 \in \mathbb{R}^{D}`$ is one sample, layer $`\ell`$ takes $`\mathbf{z}_{\ell-1}`$ to $`\mathbf{z}_\ell \in \mathbb{R}^{D_\ell}`$, $`p`$ is the base density of the last one, $`\mathbf{z}_L`$ (a standard Gaussian unless a structured one is given), $`\theta`$ holds the layers' parameters, and $`\mathcal{V}_\ell`$ is the term layer $`\ell`$ contributes. A bijection $`T_\ell`$ contributes $`\log \lvert \det \mathbf{J}_{T_\ell}(\mathbf{z}_{\ell-1}) \rvert`$, with $`\mathbf{J}_{T_\ell}`$ its Jacobian, exactly. A surjection that drops dimensions contributes $`\log q(\mathbf{z}_{\ell-1} \mid \mathbf{z}_\ell)`$, exact when $`q`$ restores what was dropped, and an injection that adds $`\boldsymbol{\varepsilon} \sim q`$ contributes $`-\log q(\boldsymbol{\varepsilon} \mid \mathbf{z}_{\ell-1})`$, a lower bound (Nielsen et al., 2020). When every layer is a bijection the bound is an equality and the sum is the log-determinant of the whole map. A Gaussianization flow is such a chain: blocks that Gaussianize each coordinate and then rotate, the pattern of RBIG (Laparra et al., 2011).
 
 ```python
 # Shapes: N samples; D dims; C condition entries; S Monte Carlo draws
@@ -67,14 +67,14 @@ None of it is a new framework. Every layer is a [`flowjax`](https://github.com/d
 - 🧮 **Bases and filters on gaussx**: `LowRankGaussian`, `StructuredGaussian`, `GMRFBase` and `LinearGaussianSSM` as flow bases, and Kalman and ensemble filters run in Gaussianized coordinates (`normalizing_kalman_filter`, `TransformFilter`, `ConjugateTransformFilter`).
 - 📏 **Information measures**: entropy, total correlation, mutual information, KL divergence and negentropy from a fitted flow, with closed forms for Gaussians.
 
-## 📐 One change of variables, two packages
+## 📐 One log-likelihood, two packages
 
-The workspace is cut along the equation above. `gauss-flows-maps` holds everything that is one map $`T(\mathbf{x}; \mathbf{c})`$ with its log-determinant and has no density of its own, so a library that only needs an invertible or conditioned map imports it without the flows. `gauss-flows-models` holds everything that has a density: the base, the flow, its fit and what is read off it.
+The workspace is cut along the equation above. `gauss-flows-maps` holds everything that is one layer $`T(\mathbf{x}; \mathbf{c})`$ with its term $`\mathcal{V}`$ and has no density of its own, so a library that only needs an invertible or conditioned map imports it without the flows. `gauss-flows-models` holds everything that has a density: the base, the flow, its fit and what is read off it.
 
 | Piece of the equation | Written as | Package and module | Start from |
 |---|---|---|---|
 | one layer of $`T`$ and its $`\log \lvert \det \mathbf{J}_T \rvert`$ | a bijection | `gauss_flows_maps.bijections` | `AffineCoupling`, `MixtureGaussianCDF`, `HouseholderRotation` |
-| a layer that drops or adds dimensions | a surjection, exact or a bound | `gauss_flows_maps.surjections` | `Slice`, `Augment`, `SimpleAbsSurjection` |
+| a layer that drops or adds dimensions | a surjection or an injection, exact or a bound | `gauss_flows_maps.surjections` | `Slice`, `Augment`, `SimpleAbsSurjection` |
 | $`T(\mathbf{x}; \mathbf{c})`$ under a condition $`\mathbf{c}`$ | a conditioner | `gauss_flows_maps.conditioning` | `Conditioner`, `AffineModulation`, `HyperLinear` |
 | the constrained parameters inside $`T`$ | $`\theta = g(\mathbf{u})`$ with $`\mathbf{u}`$ unconstrained | `gauss_flows_maps.reparam` | `Reparametrised`, `CholeskyFactor`, `Simplex` |
 | $`T^{-1}`$ of an elementwise increasing layer | a bracketed root find | `gauss_flows_maps.monotone` | `monotone_inverse` |
