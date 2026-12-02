@@ -57,6 +57,8 @@ flow_entropy = entropy(flow, n_samples=5000, key=mc_key)
 
 None of it is a new framework. Every layer is a [`flowjax`](https://github.com/danielward27/flowjax) bijection and every flow a flowjax distribution, so flowjax's own layers, `Transformed` and `fit_to_data` mix in freely. Constrained parameters (positive scales, simplex weights) are [`paramax`](https://github.com/danielward27/paramax) leaves, inverses without a closed form are [`optimistix`](https://github.com/patrick-kidger/optimistix) root finds with an implicit adjoint, and `HistogramCDF` is a monotone interpolant from [`functax`](https://github.com/jejjohnson/functax). The Gaussian maths of the flows (log-densities, structured covariances, Kalman filters, traces) comes from [`gaussx`](https://github.com/jejjohnson/gaussx), and the ODE solves of `FFJORD` from [`diffrax`](https://github.com/patrick-kidger/diffrax).
 
+<p align="center"><img src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_workspace_overview/gauss_flows_workspace_overview.png" alt="gauss_flows in one picture: you supply samples, an optional condition, a base and the constraints on the parameters; the log-likelihood is a term per layer, exact for a bijection, exact or a bound for a surjection or an injection, with each constrained parameter a map of a free one; gauss-flows-maps has a module for each kind of layer and gauss-flows-models one for flows, fits, bases, filters and measures; out come the density, samples, Gaussianized coordinates, information measures and layers for other libraries; flowjax and equinox, paramax, optimistix and lineax, functax, and gaussx and diffrax underneath" width="100%"></p>
+
 ## 🌟 Highlights
 
 - 🔁 **Bijections with an exact log-determinant**: affine, GIN, rational-quadratic spline, circular spline, deep-sigmoid and mixture-CDF couplings; mixture, histogram and spline marginal CDFs; Householder, orthogonal, LU and 1×1-convolution rotations; ActNorm, batch normalisation and GDN; planar and Sylvester layers.
@@ -202,6 +204,13 @@ Every public name is reached through its module (`from gauss_flows_maps.bijectio
 ## 🧩 Ecosystem
 
 gauss_flows is part of the [GeoStack](https://github.com/jejjohnson/geostack): `gauss-flows-maps` sits in tier 1 of its Core layer and `gauss-flows-models` in tier 0 of GeoML. It owns normalizing flows and the maps they are made of, and composes the rest in:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_workspace_ecosystem/gauss_flows_workspace_ecosystem-dark.svg">
+    <img alt="The two packages of the gauss_flows workspace and who uses them: geonnax and pyrox-nn import gauss-flows-maps, and gauss-flows-models imports it too; sesmax-core declares gauss-flows-maps without importing it, and pyrox-flows, pyrox-gp and pyrox-ssm still pin the package from before the split; gauss-flows-maps builds on functax and gauss-flows-models on gaussx" src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_workspace_ecosystem/gauss_flows_workspace_ecosystem-light.svg" width="100%">
+  </picture>
+</p>
 
 | Concern | Owner |
 |---|---|

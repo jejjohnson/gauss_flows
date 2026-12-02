@@ -55,6 +55,8 @@ None of it is a new framework. Every bijection is a [`flowjax`](https://github.c
 
 gauss-flows-maps is one package of the gauss_flows workspace; the [workspace README](../../README.md) introduces the other, [`gauss-flows-models`](../gauss-flows-models/README.md), which builds flows, filters and information measures from these maps.
 
+<p align="center"><img src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_maps_overview/gauss_flows_maps_overview.png" alt="gauss-flows-maps in one picture: a map acts on one event, an optional condition, constrained values or an increasing function; every map returns its output with its term of the log-likelihood, exact for a bijection, exact or a bound for a surjection or an injection, and each constrained parameter is a map of a free one; six public modules hold the bijections, surjections, conditioners, reparametrisations, monotone inverses and sphere maps; out come the output and its term, the inverse, free leaves to optimise, inverses with gradients and layers for other libraries" width="100%"></p>
+
 ## 🌟 Highlights
 
 - 🔁 **Couplings**: `AffineCoupling`, `GINCoupling` (volume-preserving), `RQSplineCoupling`, `CircularRQSplineCoupling` for angles, `DeepSigmoidCoupling`, `MixtureGaussianCDFCoupling` and the time-dependent `ContinuousAffineCoupling`.
@@ -210,6 +212,13 @@ The [quickstart](https://jejjohnson.github.io/gauss_flows/quickstart/) assembles
 
 ## 🔬 What else is in the box
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_maps_roles/gauss_flows_maps_roles-dark.svg">
+    <img alt="gauss-flows-maps on the GeoStack role ladder: Chandrupatla, an optimistix root finder, as its one strategy; the methods every map carries, monotone_inverse, zero_readout and the time-and-control and sphere helpers as primitives; the bijections, surjections, conditioners and reparametrisations as structures, on flowjax and paramax; the data-driven constructors as setup" src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_maps_roles/gauss_flows_maps_roles-light.svg" width="100%">
+  </picture>
+</p>
+
 | Module | Symbols | Notes |
 |---|---|---|
 | `gauss_flows_maps.bijections` | couplings `AffineCoupling`, `GINCoupling`, `RQSplineCoupling`, `CircularRQSplineCoupling`, `DeepSigmoidCoupling`, `MixtureGaussianCDFCoupling`, `ContinuousAffineCoupling`; marginals `MixtureGaussianCDF`, `MixtureLogisticCDF`, `RQSplineMarginal`, `CircularRationalQuadraticSpline`, `HistogramCDF`, `InverseGaussCDF`, `Elementwise`; linear `HouseholderRotation`, `OrthogonalRotation`, `FixedRotation`, `LULinearPermute`, `Invertible1x1Conv`, `Orthogonal1x1Conv`, `OrthogonalConvExponential`, `MatrixExponential`, `HaarWavelet`, `Squeeze`; normalisation `ActNorm`, `ActNorm1D`, `BatchNorm`, `GeneralizedDivisiveNormalization`, `GeneralizedDivisiveNormalization1D`; periodic `PeriodicShift`, `PeriodicWrap`; classic `PlanarFlow`, `SylvesterFlow`; time gates `TimeFourier`, `TimeIdentity`, `TimeTanh` | flowjax bijections on a single event, each returning a scalar log-determinant; `PlanarFlow` and `SylvesterFlow` run only in the generative direction |
@@ -229,6 +238,13 @@ The [quickstart](https://jejjohnson.github.io/gauss_flows/quickstart/) assembles
 ## 🧩 Ecosystem
 
 gauss-flows-maps sits in tier 1 of the Core layer of the [GeoStack](https://github.com/jejjohnson/geostack), and among the stack's libraries it imports only functax, so libraries far down the stack can use its maps without the flows. It owns invertible and conditioned maps, and composes the rest in:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_maps_ecosystem/gauss_flows_maps_ecosystem-dark.svg">
+    <img alt="Packages that use gauss-flows-maps: gauss-flows-models, geonnax and pyrox-nn import it, with the modules each uses; argminax uses it only in tests and sesmax-core declares it without importing it; gauss-flows-maps builds on flowjax, equinox, paramax, optimistix, lineax, einx and functax" src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_maps_ecosystem/gauss_flows_maps_ecosystem-light.svg" width="100%">
+  </picture>
+</p>
 
 | Concern | Owner |
 |---|---|

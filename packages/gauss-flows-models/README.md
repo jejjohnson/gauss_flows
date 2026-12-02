@@ -53,6 +53,8 @@ None of it is a new framework. The layers are [`gauss-flows-maps`](../gauss-flow
 
 gauss-flows-models is one package of the gauss_flows workspace; the [workspace README](../../README.md) introduces it with the other.
 
+<p align="center"><img src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_models_overview/gauss_flows_models_overview.png" alt="gauss-flows-models in one picture: you supply samples, the layers, a base and optionally a time series; a chain of layers over a base is a density, fitted by likelihood or block by block, over a base that may be structured, and read for what it says; five public modules hold the flows, the fits, the bases, the filters and the information measures; out come the density, samples, filtered states, information measures and a NumPyro distribution through pyrox-flows; gauss-flows-maps, flowjax and equinox, gaussx and lineax, and diffrax underneath" width="100%"></p>
+
 ## 🌟 Highlights
 
 - 🌀 **Flows in one call**: `gaussianization_flow` (mixture-CDF marginals and rotations), `coupling_gaussianization_flow` (spline couplings and permutations) and `iterative_rbig`, each a flowjax `Transformed` built with `Scan`, so the depth costs one compiled layer.
@@ -151,6 +153,13 @@ The [quickstart](https://jejjohnson.github.io/gauss_flows/quickstart/) and the [
 
 ## 🔬 What else is in the box
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_models_roles/gauss_flows_models_roles-dark.svg">
+    <img alt="gauss-flows-models on the GeoStack role ladder: the fit and the information measures as algorithms; the flows, their factories, the bases and the warped filters as models; no strategy of its own, as FFJORD picks diffrax's; the Gaussian closed forms as primitives; FFJORD and its vector fields as structures, over gauss-flows-maps's; the RBIG fits as setup, on flowjax and gaussx" src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_models_roles/gauss_flows_models_roles-light.svg" width="100%">
+  </picture>
+</p>
+
 | Module | Symbols | Notes |
 |---|---|---|
 | `gauss_flows_models.flows` | `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `SurVAEFlow`, `ClassCondFlow`, `FFJORD`, `DiffeqMLP`, `DiffeqConcat` | Factories that return flowjax `Transformed` distributions, the SurVAE container, and the continuous flow with its vector fields |
@@ -169,6 +178,13 @@ The [quickstart](https://jejjohnson.github.io/gauss_flows/quickstart/) and the [
 ## 🧩 Ecosystem
 
 gauss-flows-models sits in tier 0 of the GeoML layer of the [GeoStack](https://github.com/jejjohnson/geostack). It owns flows and what is read off them, and composes the rest in:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_models_ecosystem/gauss_flows_models_ecosystem-dark.svg">
+    <img alt="No package imports gauss-flows-models yet: pyrox-flows, pyrox-gp and pyrox-ssm still import the package from before the split, and the functions they use now live in its flows, info_theory and filters modules; gauss-flows-models builds on gauss-flows-maps, flowjax, equinox, paramax, gaussx, lineax and diffrax" src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_models_ecosystem/gauss_flows_models_ecosystem-light.svg" width="100%">
+  </picture>
+</p>
 
 | Concern | Owner |
 |---|---|
