@@ -37,7 +37,7 @@ class BatchNorm(AbstractBijection):
     **Design note**: running stats and batch stats live as regular (immutable)
     ``Array`` fields updated via ``eqx.tree_at`` rather than ``equinox.nn.State``.
     This keeps the module a plain PyTree that plays nicely with ``Chain``,
-    ``flowjax.bijections.Scan``, and the existing flowjax training loop; the
+    ``flowjax.bijections.Scan``, and ``fit_gaussianization_flow``; the
     trade-off is that users must thread updated copies back through their loop
     explicitly instead of mutating in place.
 

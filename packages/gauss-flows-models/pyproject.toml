@@ -31,6 +31,9 @@ dependencies = [
     "jaxtyping>=0.3",
     "diffrax>=0.7.2,<0.8",
     "lineax>=0.1.1",
+    # fit_gaussianization_flow: the optimiser and the progress bar
+    "optax>=0.2",
+    "tqdm>=4.66",
     # FFJORD's divergence is gaussx.trace of the vector field's Jacobian operator,
     # and the transform filters delegate to gaussx's Kalman filters and EnKF.
     "gaussx @ git+https://github.com/jejjohnson/gaussx.git@v0.8.4",

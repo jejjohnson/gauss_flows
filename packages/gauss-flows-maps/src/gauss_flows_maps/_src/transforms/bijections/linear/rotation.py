@@ -159,8 +159,9 @@ class FixedRotation(AbstractBijection):
     and the inverse is the transpose.
 
     The matrix is stored wrapped in `paramax.NonTrainable` so
-    ``flowjax.train.fit_to_data`` skips it during gradient descent — without
-    the wrapper Adam drifts the rows off the orthogonal manifold and sampling
+    ``fit_gaussianization_flow`` and other paramax-aware loops skip it during
+    gradient descent — without the wrapper Adam drifts the rows off the
+    orthogonal manifold and sampling
     silently collapses while ``log_prob`` keeps reporting plausible numbers.
     The public ``matrix`` property transparently returns the unwrapped
     `jax.Array` so downstream code can still do ``rot.matrix @ x``.

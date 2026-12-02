@@ -37,8 +37,8 @@ class Orthogonal1x1Conv(AbstractBijection):
 
     **Fixed path** (``fixed_matrix`` supplied): holds Q constant at the
     supplied matrix. ``fixed_matrix`` is wrapped in
-    `paramax.NonTrainable` so the standard flowjax training loops
-    (``flowjax.train.fit_to_data`` and friends) and any
+    `paramax.NonTrainable` so paramax-aware training loops
+    (``fit_gaussianization_flow`` among them) and any
     ``eqx.filter(model, eqx.is_inexact_array)``-based optimizer-filter
     combined with ``paramax.unwrap`` treat the matrix as frozen; the
     wrapper also applies ``jax.lax.stop_gradient`` to the inner array

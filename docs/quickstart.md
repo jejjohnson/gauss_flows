@@ -90,10 +90,10 @@ flow, losses = fit_gaussianization_flow(
     fit_key, flow, samples, learning_rate=5e-3, show_progress=False
 )
 
-print(f"{losses['val'][-1]:.3f}")
+print(f"{min(losses['val']):.3f}")
 ```
 
-This prints `5.399`, the negative log-likelihood per sample on the held-out tenth at the last epoch, in nats. The exact entropy of these samples is 5.109, and the held-out negative log-likelihood exceeds it by the KL divergence from the data to the fit, here 0.29 nats. `gaussianization_flow` stacks its blocks with flowjax's `Scan` instead of a Python list, so its depth costs one compiled block; a hand-built flow of many identical blocks can do the same with `eqx.filter_vmap` over `make_block` and `flowjax.bijections.Scan`.
+This prints `5.252`, the negative log-likelihood per sample on the held-out tenth at the best epoch, whose parameters the fit returns, in nats. The exact entropy of these samples is 5.109, and the held-out negative log-likelihood exceeds it by the KL divergence from the data to the fit, here 0.14 nats. `gaussianization_flow` stacks its blocks with flowjax's `Scan` instead of a Python list, so its depth costs one compiled block; a hand-built flow of many identical blocks can do the same with `eqx.filter_vmap` over `make_block` and `flowjax.bijections.Scan`.
 
 ## A closed-form start
 
