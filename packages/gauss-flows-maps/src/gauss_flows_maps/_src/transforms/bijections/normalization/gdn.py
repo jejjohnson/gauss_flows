@@ -20,21 +20,19 @@ solve against the same ``(I - M)`` matrix built for the log-det.
 
 from __future__ import annotations
 
+import math
 from functools import partial
 from typing import ClassVar
 
 import equinox as eqx
 import jax
 import jax.numpy as jnp
+import paramax
 from flowjax.bijections import AbstractBijection
 from jax import Array, lax
-from jax.nn import softplus
 from jaxtyping import ArrayLike
 
-
-def _inv_softplus(x: float) -> float:
-    """Inverse of ``softplus``: raw value whose softplus is ``x`` (``x > 0``)."""
-    return float(jnp.log(jnp.expm1(jnp.asarray(x, dtype=float))))
+from gauss_flows_maps._src.reparam import Reparametrised
 
 
 def _denom(x: Array, beta: Array, gamma: Array) -> Array:
@@ -174,17 +172,25 @@ def _inverse(
     return x, -logdet, sign
 
 
-def _init_raw(c: int, beta_floor: float) -> tuple[Array, Array]:
+def _init_params(c: int, beta_floor: float) -> tuple[Array, Array]:
     """Near-identity init: ``beta ~ 1`` and ``gamma ~ 0`` (small coupling).
 
     Zeros init (as in ActNorm) would set every ``gamma_ij = softplus(0) ~ 0.69``,
     i.e. strong all-to-all coupling that is generally non-invertible — the inverse
     fixed point would not contract. Starting near the identity keeps the layer
     invertible from step 0 while leaving every parameter trainable.
+
+    Returns the two `paramax.Parameterize` leaves ``beta = beta_floor +
+    softplus(u)``, started at ``max(1, 2 beta_floor)``, and ``gamma =
+    softplus(u)``, started at ``softplus(-5) ~ 0.0067``.
     """
-    raw_beta = jnp.full((c,), _inv_softplus(max(1.0 - beta_floor, beta_floor)))
-    raw_gamma = jnp.full((c, c), -5.0)  # softplus(-5) ~ 0.0067
-    return raw_beta, raw_gamma
+    beta = Reparametrised("softplus", lower=beta_floor).parameter(
+        jnp.full((c,), max(1.0, 2.0 * beta_floor))
+    )
+    gamma = Reparametrised("softplus").parameter(
+        jnp.full((c, c), math.log1p(math.exp(-5.0)))
+    )
+    return beta, gamma
 
 
 def _validate_controls(
@@ -210,9 +216,11 @@ class GeneralizedDivisiveNormalization(AbstractBijection):
     Couples across the trailing channel axis (a 1x1 GDN) and broadcasts over any
     leading spatial axes, so the dense log-det is O(C^3) per spatial position
     rather than O((H*W*C)^3). Parameters use the project's positive
-    reparameterization: ``beta = softplus(raw_beta) + beta_floor`` (``> 0``) and
-    ``gamma = softplus(raw_gamma)`` (``>= 0``, off-diagonal only — the diagonal is
-    held at zero so each coordinate is not self-bounded), optionally symmetrized.
+    reparameterization, stored as `paramax.Parameterize` leaves of
+    `gauss_flows_maps.reparam.Reparametrised`: ``beta = beta_floor +
+    softplus(u)`` (``> 0``) and ``gamma = softplus(v)`` (``>= 0``, off-diagonal
+    only — the diagonal is held at zero so each coordinate is not
+    self-bounded), optionally symmetrized.
     The inverse runs a damped fixed point with an implicit-function-theorem
     ``custom_vjp``, so backprop through ``inverse`` / ``sample`` is exact.
 
@@ -248,8 +256,10 @@ class GeneralizedDivisiveNormalization(AbstractBijection):
 
     shape: tuple[int, ...]
     cond_shape: ClassVar[None] = None
-    raw_beta: Array
-    raw_gamma: Array
+    # paramax.Parameterize leaves (see Reparametrised.parameter) that unwrap to
+    # the positive beta and gamma; annotated Array as flowjax does
+    beta: Array
+    gamma: Array
     symmetric_gamma: bool = eqx.field(static=True)
     beta_floor: float = eqx.field(static=True)
     inverse_max_iters: int = eqx.field(static=True)
@@ -273,11 +283,13 @@ class GeneralizedDivisiveNormalization(AbstractBijection):
         self.inverse_max_iters = inverse_max_iters
         self.inverse_tol = inverse_tol
         self.inverse_damping = inverse_damping
-        self.raw_beta, self.raw_gamma = _init_raw(shape[-1], beta_floor)
+        self.beta, self.gamma = _init_params(shape[-1], beta_floor)
 
     def _params(self) -> tuple[Array, Array]:
-        beta = softplus(self.raw_beta) + self.beta_floor
-        gamma = softplus(self.raw_gamma)
+        # unwrap is a no-op on arrays, so this holds whether or not the caller
+        # (flowjax's method wrapper) has already unwrapped the leaves
+        beta = paramax.unwrap(self.beta)
+        gamma = paramax.unwrap(self.gamma)
         if self.symmetric_gamma:
             gamma = 0.5 * (gamma + gamma.T)
         # Hold the diagonal at zero: a positive gamma_ii would let a coordinate
@@ -343,8 +355,10 @@ class GeneralizedDivisiveNormalization1D(AbstractBijection):
 
     shape: tuple[int, ...]
     cond_shape: ClassVar[None] = None
-    raw_beta: Array
-    raw_gamma: Array
+    # paramax.Parameterize leaves (see Reparametrised.parameter) that unwrap to
+    # the positive beta and gamma; annotated Array as flowjax does
+    beta: Array
+    gamma: Array
     symmetric_gamma: bool = eqx.field(static=True)
     beta_floor: float = eqx.field(static=True)
     inverse_max_iters: int = eqx.field(static=True)
@@ -372,11 +386,13 @@ class GeneralizedDivisiveNormalization1D(AbstractBijection):
         self.inverse_max_iters = inverse_max_iters
         self.inverse_tol = inverse_tol
         self.inverse_damping = inverse_damping
-        self.raw_beta, self.raw_gamma = _init_raw(shape[0], beta_floor)
+        self.beta, self.gamma = _init_params(shape[0], beta_floor)
 
     def _params(self) -> tuple[Array, Array]:
-        beta = softplus(self.raw_beta) + self.beta_floor
-        gamma = softplus(self.raw_gamma)
+        # unwrap is a no-op on arrays, so this holds whether or not the caller
+        # (flowjax's method wrapper) has already unwrapped the leaves
+        beta = paramax.unwrap(self.beta)
+        gamma = paramax.unwrap(self.gamma)
         if self.symmetric_gamma:
             gamma = 0.5 * (gamma + gamma.T)
         # Hold the diagonal at zero: a positive gamma_ii would let a coordinate

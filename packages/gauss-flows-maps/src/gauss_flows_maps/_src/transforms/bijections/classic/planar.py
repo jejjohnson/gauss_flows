@@ -10,8 +10,13 @@ import jax.numpy as jnp
 import jax.random as jr
 from flowjax.bijections import AbstractBijection
 from jax import Array
-from jax.nn import softplus
 from jaxtyping import ArrayLike, PRNGKeyArray
+
+from gauss_flows_maps._src.reparam import Reparametrised
+
+
+# m = -1 + softplus(w·u) > -1 is the invertibility constraint of u-hat
+_CONSTRAINT = Reparametrised("softplus", lower=-1.0)
 
 
 class PlanarFlow(AbstractBijection):
@@ -74,7 +79,7 @@ class PlanarFlow(AbstractBijection):
 
     def _u_hat(self) -> Array:
         wu = jnp.dot(self.w, self.u)
-        m = -1.0 + softplus(wu)
+        m = _CONSTRAINT.forward(wu)
         w_norm_sq = jnp.sum(self.w**2) + 1e-12
         return self.u + (m - wu) * self.w / w_norm_sq
 

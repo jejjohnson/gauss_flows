@@ -115,7 +115,7 @@ Two details that follow from this and are easy to get wrong:
   So classification comes from the type. Recognised are flowjax's elementwise
   family and everything in gauss_flows' own `transforms.bijections.elementwise`
   subpackage — `MixtureGaussianCDF`, `MixtureLogisticCDF`, `RQSplineMarginal`,
-  `HistogramCDF`, `InverseGaussCDF`. A scalar bijection lifted with
+  `HistogramCDF`, `InverseGaussCDF`, `Elementwise`. A scalar bijection lifted with
   `Vmap(..., axis_size=M)` is admitted whatever it contains, since 1x1 Jacobian
   blocks are diagonal by construction. For a warp outside all of that, pass
   `assume_elementwise_warp=True` to assert the property yourself; a probe still

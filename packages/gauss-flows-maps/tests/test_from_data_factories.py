@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import jax.numpy as jnp
 import jax.random as jr
+import paramax
 import pytest
 from gauss_flows_maps.bijections import FixedRotation, MixtureGaussianCDF
 
@@ -50,7 +51,7 @@ class TestMixtureGaussianCDFFromData:
         marg = MixtureGaussianCDF.from_data(data_4d, n_components=4)
         d = data_4d.shape[-1]
         assert marg.means.shape == (d, 4)
-        assert marg.log_scales.shape == (d, 4)
+        assert paramax.unwrap(marg.scales).shape == (d, 4)
         assert marg.log_weights.shape == (d, 4)
         # Uniform weights at init (log_weights stays zero).
         assert jnp.allclose(marg.log_weights, 0.0)
