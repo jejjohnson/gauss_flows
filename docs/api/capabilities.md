@@ -189,14 +189,14 @@ current).
 
 ## `gauss_flows_maps.conditioning`
 
-### Conditioning layers `c(h, z) → y` that transform an inner activation `h`. (`gauss_flows_maps._src.conditioners`)
+### Conditioning layers `(h, c) → y` that transform an inner activation `h`. (`gauss_flows_maps._src.conditioners`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `AbstractConditioner` | class | Protocol for `(h, z) → y` conditioning layers. |
-| `AffineModulation` | class | Feature-wise linear modulation (FiLM): `y = γ(z) ⊙ h + β(z)`. |
-| `ConcatConditioner` | class | Concatenate `h` and `z`, then apply one `Linear`. |
-| `HyperLinear` | class | Generate a target `Linear`'s `(W, b)` from `z`, then apply it. |
+| `AbstractConditioner` | class | Protocol for `(h, c) → y` conditioning layers. |
+| `AffineModulation` | class | Feature-wise linear modulation (FiLM): `y = γ(c) ⊙ h + β(c)`. |
+| `ConcatConditioner` | class | Concatenate `h` and `c`, then apply one `Linear`. |
+| `HyperLinear` | class | Generate a target `Linear`'s `(W, b)` from `c`, then apply it. |
 | `zero_readout` | function | Scale a readout's weight by `scale` and set its bias to `bias`. |
 
 ### Helpers for packing ``(time, control)`` into FlowJax's single-condition API. (`gauss_flows_maps._src.conditioning`)
