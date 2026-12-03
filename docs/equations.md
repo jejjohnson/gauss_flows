@@ -48,6 +48,30 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\gamma_{1,d}, \gamma_{2,d}$ | skewness and excess kurtosis of coordinate $d$ | $\mathbb{R}$ |
 | $\mathrm{ED}[p_z]$ | energy distance from $p_z$ to $\mathcal{N}(\vect{0}, \mat{I})$ | $\mathbb{R}_{\ge 0}$ |
 | $\vect{m}$ | the data after one marginal Gaussianization only | $\mathbb{R}^{D_x}$ |
+| $T$ | one-dimensional marginal map, $T = \Phi^{-1} \circ F$ | — |
+| $\hat{F}_N$ | empirical CDF of $N$ samples | $[0, 1]$ |
+| $\hat{F}, \hat{p}_x$ | estimated CDF of one coordinate and its density, $\hat{p}_x = \hat{F}'$ | $[0, 1], \mathbb{R}_{\ge 0}$ |
+| $\mathcal{U}(0, 1)$ | uniform distribution on the unit interval | — |
+| $\lambda, \lambda_N$ | gap in the DKW inequality, and its 95% band at $N$ samples | $\mathbb{R}_{>0}$ |
+| $L, l$ | number of bins of a histogram or a spline, and the bin or knot index | $\mathbb{N}$ |
+| $N_l$ | number of samples in histogram bin $l$ | $\mathbb{N}$ |
+| $h$ | width of a histogram bin, or bandwidth of a kernel | $\mathbb{R}_{>0}$ |
+| $\hat{p}_h$ | kernel density estimate with bandwidth $h$ | — |
+| $x_n$ | sample $n$ of a one-dimensional dataset | $\mathbb{R}$ |
+| $\mathrm{BIC}(M)$ | Bayesian information criterion of an $M$-component mixture | $\mathbb{R}$ |
+| $x_l, z_l$ | input and output knots of a spline | $\mathbb{R}$ |
+| $B$ | half-width of the spline interval $[-B, B]$ | $\mathbb{R}_{>0}$ |
+| $\xi$ | position of $x$ inside its spline bin | $[0, 1]$ |
+| $\eta_l, s_l, \omega_l$ | slope at knot $l$, slope of bin $l$, and $\eta_{l+1} + \eta_l - 2 s_l$ | $\mathbb{R}_{>0}, \mathbb{R}_{>0}, \mathbb{R}$ |
+| $q_2, q_1, q_0$ | coefficients of the quadratic that inverts a rational-quadratic spline | $\mathbb{R}$ |
+| $\theta$ | parameters of a CDF or of a trainable layer | — |
+| $\mathcal{L}(\theta)$ | mean negative log-likelihood of the data | $\mathbb{R}$ |
+| $\alpha_m, \rho_m$ | unconstrained logit and raw scale of mixture component $m$ | $\mathbb{R}$ |
+| $F'(x), F''(x)$ | first and second derivative of a CDF $F$, the first being its density | $\mathbb{R}$ |
+| $a_n, b_n$ | bracket around the root after $n$ steps | $\mathbb{R}$ |
+| $\tilde{x}^{(n+1)}$ | Newton proposal of the safeguarded hybrid | $\mathbb{R}$ |
+| $C$ | constant of quadratic convergence | $\mathbb{R}_{>0}$ |
+| $\mathrm{sg}, \hat{x}$ | stop-gradient operator, and the one-step root | — |
 
 ## Change of variables from scratch
 
@@ -117,3 +141,50 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-diag-kurtosis` | $\gamma_{2,d} = \mathbb{E}_{p_{z_d}}[(z_d - \mu_d)^4] / \sigma_d^4 - 3$ | [2. Marginal diagnostics: QQ-plots and moments](notebooks/00_foundations/06_gaussianity_diagnostics.ipynb), [](#eq-diag-kurtosis) |
 | `eq-diag-kl` | $\mathrm{KL}[p_z \Vert \mathcal{N}(\vect{0}, \mat{I})] = \mathrm{TC}[p_z] + \sum_{d=1}^{D_x} \mathrm{KL}[p_{z_d} \Vert \mathcal{N}(0, 1)]$ | [3. Negentropy and total correlation](notebooks/00_foundations/06_gaussianity_diagnostics.ipynb), [](#eq-diag-kl) |
 | `eq-diag-energy` | $\mathrm{ED}[p_z] = 2 \mathbb{E} \Vert \vect{z} - \vect{g} \Vert_2 - \mathbb{E} \Vert \vect{z} - \vect{z}' \Vert_2 - \mathbb{E} \Vert \vect{g} - \vect{g}' \Vert_2$ | [4. A joint test: the energy distance](notebooks/00_foundations/06_gaussianity_diagnostics.ipynb), [](#eq-diag-energy) |
+
+## ECDF and histograms
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-ecdf-pit` | $x \sim p_x \implies \tau = F(x) \sim \mathcal{U}(0, 1)$ | [1. The probability integral transform](notebooks/01_marginal_transforms/00_ecdf_histograms.ipynb), [](#eq-ecdf-pit) |
+| `eq-ecdf-ecdf` | $\hat{F}_N(x) = \frac{1}{N} \sum_{n=1}^{N} \mathbf{1}[x_n \le x]$ | [2. The empirical CDF and the DKW rate](notebooks/01_marginal_transforms/00_ecdf_histograms.ipynb), [](#eq-ecdf-ecdf) |
+| `eq-ecdf-dkw` | $\Pr(\sup_x \vert \hat{F}_N(x) - F(x) \vert > \lambda) \le 2 \exp(-2 N \lambda^2)$ | [2. The empirical CDF and the DKW rate](notebooks/01_marginal_transforms/00_ecdf_histograms.ipynb), [](#eq-ecdf-dkw) |
+| `eq-ecdf-derivative` | $T'(x) = p_x(x) / \mathcal{N}(T(x); 0, 1)$ | [5. The log-determinant of a marginal map](notebooks/01_marginal_transforms/00_ecdf_histograms.ipynb), [](#eq-ecdf-derivative) |
+| `eq-ecdf-marginal-logdet` | $\log \vert T'(x) \vert = \log p_x(x) - \log \mathcal{N}(z; 0, 1)$ | [5. The log-determinant of a marginal map](notebooks/01_marginal_transforms/00_ecdf_histograms.ipynb), [](#eq-ecdf-marginal-logdet) |
+| `eq-ecdf-histogram` | $\hat{p}_x(x) = N_l / (N h), \text{ for } x \text{ in bin } l$ | [5. The log-determinant of a marginal map](notebooks/01_marginal_transforms/00_ecdf_histograms.ipynb), [](#eq-ecdf-histogram) |
+
+## KDE and Gaussian-mixture CDFs
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-smooth-kde` | $\hat{p}_h(x) = \frac{1}{N} \sum_{n=1}^{N} \mathcal{N}(x; x_n, h^2)$ | [1. A KDE-based CDF](notebooks/01_marginal_transforms/01_kde_mixture_cdf.ipynb), [](#eq-smooth-kde) |
+| `eq-smooth-mixture` | $p_x(x) = \sum_{m=1}^{M} w_m \mathcal{N}(x; \mu_m, \sigma_m^2)$ | [2. The Gaussian-mixture CDF](notebooks/01_marginal_transforms/01_kde_mixture_cdf.ipynb), [](#eq-smooth-mixture) |
+| `eq-smooth-bic` | $\mathrm{BIC}(M) = (3M - 1) \log N - 2 \sum_{n=1}^{N} \log p_x(x_n)$ | [3. Choosing the knob: bandwidth and components](notebooks/01_marginal_transforms/01_kde_mixture_cdf.ipynb), [](#eq-smooth-bic) |
+
+## Monotone-spline CDFs
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-spline-xi` | $\xi = (x - x_l) / (x_{l+1} - x_l)$ | [3. The rational-quadratic spline](notebooks/01_marginal_transforms/02_spline_cdf.ipynb), [](#eq-spline-xi) |
+| `eq-spline-rqs` | $T(x) = z_l + (z_{l+1} - z_l) \frac{s_l \xi^2 + \eta_l \xi (1 - \xi)}{s_l + \omega_l \xi (1 - \xi)}$ | [3. The rational-quadratic spline](notebooks/01_marginal_transforms/02_spline_cdf.ipynb), [](#eq-spline-rqs) |
+| `eq-spline-quadratic` | $q_2 \xi^2 + q_1 \xi + q_0 = 0$ | [3. The rational-quadratic spline](notebooks/01_marginal_transforms/02_spline_cdf.ipynb), [](#eq-spline-quadratic) |
+| `eq-spline-inverse` | $\xi = \frac{2 q_0}{-q_1 - \sqrt{q_1^2 - 4 q_2 q_0}}$ | [3. The rational-quadratic spline](notebooks/01_marginal_transforms/02_spline_cdf.ipynb), [](#eq-spline-inverse) |
+| `eq-spline-deriv` | $T'(x) = \frac{s_l^2 (\eta_{l+1} \xi^2 + 2 s_l \xi (1 - \xi) + \eta_l (1 - \xi)^2)}{(s_l + \omega_l \xi (1 - \xi))^2}$ | [4. The log-determinant in closed form](notebooks/01_marginal_transforms/02_spline_cdf.ipynb), [](#eq-spline-deriv) |
+
+## Mixture CDF as a learnable bijection
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-learn-nll` | $\mathcal{L}(\theta) = -\frac{1}{N} \sum_{n=1}^{N} \log p_x(x_n; \theta)$ | [1. The maximum-likelihood objective](notebooks/01_marginal_transforms/03_learnable_mixture_cdf.ipynb), [](#eq-learn-nll) |
+| `eq-learn-param` | $w_m = \exp(\alpha_m) / \sum_{j=1}^{M} \exp(\alpha_j), \text{ and } \sigma_m = 0.005 + \log(1 + \exp(\rho_m))$ | [2. Unconstrained parameters](notebooks/01_marginal_transforms/03_learnable_mixture_cdf.ipynb), [](#eq-learn-param) |
+
+## Inversion strategies
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-inv-newton` | $x^{(n+1)} = x^{(n)} - (F(x^{(n)}) - \tau) / F'(x^{(n)})$ | [1. Bisection against Newton](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-newton) |
+| `eq-inv-quadratic` | $\vert x^{(n+1)} - x^\star \vert \le C \vert x^{(n)} - x^\star \vert^2$ | [1. Bisection against Newton](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-quadratic) |
+| `eq-inv-safeguard` | $x^{(n+1)} = \begin{cases} \tilde{x}^{(n+1)} & \text{if } a_n < \tilde{x}^{(n+1)} < b_n \\ (a_n + b_n) / 2 & \text{otherwise} \end{cases}$ | [2. The safeguarded hybrid](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-safeguard) |
+| `eq-inv-dtau` | $\partial x^\star / \partial \tau = 1 / F'(x^\star)$ | [3. Differentiating the inverse](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-dtau) |
+| `eq-inv-dtheta` | $\partial x^\star / \partial \theta = -\partial_\theta F(x^\star; \theta) / F'(x^\star)$ | [3. Differentiating the inverse](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-dtheta) |
+| `eq-inv-onestep` | $\hat{x} = \mathrm{sg}(x^\star) - (F(\mathrm{sg}(x^\star)) - \tau) / F'(\mathrm{sg}(x^\star))$ | [3. Differentiating the inverse](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-onestep) |

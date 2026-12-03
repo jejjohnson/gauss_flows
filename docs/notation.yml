@@ -105,3 +105,70 @@
 - symbol: '\vect{m}'
   meaning: the data after one marginal Gaussianization only
   shape: '\mathbb{R}^{D_x}'
+- symbol: 'T'
+  meaning: one-dimensional marginal map, $T = \Phi^{-1} \circ F$
+- symbol: '\hat{F}_N'
+  meaning: empirical CDF of $N$ samples
+  shape: '[0, 1]'
+- symbol: '\hat{F}, \hat{p}_x'
+  meaning: estimated CDF of one coordinate and its density, $\hat{p}_x = \hat{F}'$
+  shape: '[0, 1], \mathbb{R}_{\ge 0}'
+- symbol: '\mathcal{U}(0, 1)'
+  meaning: uniform distribution on the unit interval
+- symbol: '\lambda, \lambda_N'
+  meaning: gap in the DKW inequality, and its 95% band at $N$ samples
+  shape: '\mathbb{R}_{>0}'
+- symbol: 'L, l'
+  meaning: number of bins of a histogram or a spline, and the bin or knot index
+  shape: '\mathbb{N}'
+- symbol: 'N_l'
+  meaning: number of samples in histogram bin $l$
+  shape: '\mathbb{N}'
+- symbol: 'h'
+  meaning: width of a histogram bin, or bandwidth of a kernel
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\hat{p}_h'
+  meaning: kernel density estimate with bandwidth $h$
+- symbol: 'x_n'
+  meaning: sample $n$ of a one-dimensional dataset
+  shape: '\mathbb{R}'
+- symbol: '\mathrm{BIC}(M)'
+  meaning: Bayesian information criterion of an $M$-component mixture
+  shape: '\mathbb{R}'
+- symbol: 'x_l, z_l'
+  meaning: input and output knots of a spline
+  shape: '\mathbb{R}'
+- symbol: 'B'
+  meaning: half-width of the spline interval $[-B, B]$
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\xi'
+  meaning: position of $x$ inside its spline bin
+  shape: '[0, 1]'
+- symbol: '\eta_l, s_l, \omega_l'
+  meaning: slope at knot $l$, slope of bin $l$, and $\eta_{l+1} + \eta_l - 2 s_l$
+  shape: '\mathbb{R}_{>0}, \mathbb{R}_{>0}, \mathbb{R}'
+- symbol: 'q_2, q_1, q_0'
+  meaning: coefficients of the quadratic that inverts a rational-quadratic spline
+  shape: '\mathbb{R}'
+- symbol: '\theta'
+  meaning: parameters of a CDF or of a trainable layer
+- symbol: '\mathcal{L}(\theta)'
+  meaning: mean negative log-likelihood of the data
+  shape: '\mathbb{R}'
+- symbol: '\alpha_m, \rho_m'
+  meaning: unconstrained logit and raw scale of mixture component $m$
+  shape: '\mathbb{R}'
+- symbol: "F'(x), F''(x)"
+  meaning: first and second derivative of a CDF $F$, the first being its density
+  shape: '\mathbb{R}'
+- symbol: 'a_n, b_n'
+  meaning: bracket around the root after $n$ steps
+  shape: '\mathbb{R}'
+- symbol: '\tilde{x}^{(n+1)}'
+  meaning: Newton proposal of the safeguarded hybrid
+  shape: '\mathbb{R}'
+- symbol: 'C'
+  meaning: constant of quadratic convergence
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\mathrm{sg}, \hat{x}'
+  meaning: stop-gradient operator, and the one-step root
