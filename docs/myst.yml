@@ -50,6 +50,11 @@ project:
           children:
             - file: notebooks/00_foundations/00_change_of_variables.ipynb
             - file: notebooks/00_foundations/01_composition_logdet.ipynb
+            - file: notebooks/00_foundations/02_forward_vs_inverse.ipynb
+            - file: notebooks/00_foundations/03_why_standard_gaussian.ipynb
+            - file: notebooks/00_foundations/04_density_destructors.ipynb
+            - file: notebooks/00_foundations/05_numerical_mechanics.ipynb
+            - file: notebooks/00_foundations/06_gaussianity_diagnostics.ipynb
         - file: equations.md
     - title: Examples
       children:
