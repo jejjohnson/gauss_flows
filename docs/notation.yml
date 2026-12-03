@@ -1,0 +1,44 @@
+# The notation of the gauss_flows tutorials, rendered at the top of docs/equations.md
+# by scripts/equations.py. One entry per symbol, in the eman-style-math macros;
+# `shape` is left out for a function or a density. Add a symbol here when a
+# notebook first uses it.
+
+- symbol: '\vect{x}'
+  meaning: input, a data point
+  shape: '\mathbb{R}^{D_x}'
+- symbol: '\vect{z}'
+  meaning: latent, the Gaussianized point
+  shape: '\mathbb{R}^{D_x}'
+- symbol: 'x, z'
+  meaning: input and latent in one dimension
+  shape: '\mathbb{R}'
+- symbol: 'f'
+  meaning: the invertible map from data to latent, $\vect{z} = f(\vect{x})$
+- symbol: "f'(x)"
+  meaning: derivative of a 1-D map
+  shape: '\mathbb{R}'
+- symbol: '\mat{J}_f(\vect{x})'
+  meaning: Jacobian of $f$ at $\vect{x}$, rows are outputs
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: 'p_x, p_z'
+  meaning: densities of the input and of the latent
+- symbol: '\mathcal{N}(\vect{z}; \vect{0}, \mat{I})'
+  meaning: standard-normal density, the base of every flow here
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\mat{I}'
+  meaning: identity matrix
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{A}, \vect{b}'
+  meaning: matrix and offset of an affine map
+  shape: '\mathbb{R}^{D_x \times D_x}, \mathbb{R}^{D_x}'
+- symbol: '\mat{M}'
+  meaning: fixed mixing matrix
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: 'f_k'
+  meaning: layer $k$ of a composed map $f = f_K \circ \ldots \circ f_1$
+- symbol: '\vect{x}_k'
+  meaning: intermediate state after layer $k$, $\vect{x}_0 = \vect{x}$, $\vect{x}_K = \vect{z}$
+  shape: '\mathbb{R}^{D_x}'
+- symbol: 'K'
+  meaning: number of layers in a composed map
+  shape: '\mathbb{N}'

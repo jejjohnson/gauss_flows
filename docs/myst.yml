@@ -49,6 +49,8 @@ project:
         - file: notebooks/00_foundations/foundations.md
           children:
             - file: notebooks/00_foundations/00_change_of_variables.ipynb
+            - file: notebooks/00_foundations/01_composition_logdet.ipynb
+        - file: equations.md
     - title: Examples
       children:
         - file: notebooks/01_gaussianization_flow_2d.ipynb

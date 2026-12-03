@@ -9,4 +9,5 @@ Each notebook follows the same pattern: derive the idea by hand, then show the s
 
 | # | Notebook | What you take away |
 | --- | --- | --- |
-| 00 | [Change of variables](00_change_of_variables.ipynb) | $p_x(\vect{x}) = p_z(f(\vect{x})) \vert \det \mat{J}_f(\vect{x}) \vert$, and a bijector's `log_det` is this Jacobian term |
+| 00 | [Change of variables](00_change_of_variables.ipynb) | the change-of-variables formula [](#eq-cov-nd), and why a bijector's `log_det` is its Jacobian term |
+| 01 | [Composition](01_composition_logdet.ipynb) | log-determinants of stacked layers add, [](#eq-comp-logdet), and rotations cost nothing |
