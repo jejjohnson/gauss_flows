@@ -23,6 +23,16 @@ project:
     - name: J. Emmanuel Johnson
   references:
     api: http://127.0.0.1:8910/
+  bibliography:
+    - references.bib
+  abbreviations:
+    RBIG: Rotation-Based Iterative Gaussianization
+    NLL: Negative Log-Likelihood
+    MLE: Maximum Likelihood Estimation
+    TC: Total Correlation
+    MI: Mutual Information
+    CDF: Cumulative Distribution Function
+    KDE: Kernel Density Estimation
   # Maths macros from the eman-style-math standard ("Maths notation" in
   # AGENTS.md). Regenerate with its scripts/emit_macros.py myst.
   math:
@@ -34,6 +44,18 @@ project:
   toc:
     - file: index.md
     - file: quickstart.md
+    - title: Tutorials
+      children:
+        - file: notebooks/00_foundations/foundations.md
+          children:
+            - file: notebooks/00_foundations/00_change_of_variables.ipynb
+            - file: notebooks/00_foundations/01_composition_logdet.ipynb
+            - file: notebooks/00_foundations/02_forward_vs_inverse.ipynb
+            - file: notebooks/00_foundations/03_why_standard_gaussian.ipynb
+            - file: notebooks/00_foundations/04_density_destructors.ipynb
+            - file: notebooks/00_foundations/05_numerical_mechanics.ipynb
+            - file: notebooks/00_foundations/06_gaussianity_diagnostics.ipynb
+        - file: equations.md
     - title: Examples
       children:
         - file: notebooks/01_gaussianization_flow_2d.ipynb

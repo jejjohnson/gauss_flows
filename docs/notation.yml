@@ -1,0 +1,107 @@
+# The notation of the gauss_flows tutorials, rendered at the top of docs/equations.md
+# by scripts/equations.py. One entry per symbol, in the eman-style-math macros;
+# `shape` is left out for a function or a density. Add a symbol here when a
+# notebook first uses it.
+
+- symbol: '\vect{x}'
+  meaning: input, a data point
+  shape: '\mathbb{R}^{D_x}'
+- symbol: '\vect{z}'
+  meaning: latent, the Gaussianized point
+  shape: '\mathbb{R}^{D_x}'
+- symbol: 'x, z'
+  meaning: input and latent in one dimension
+  shape: '\mathbb{R}'
+- symbol: 'f'
+  meaning: the invertible map from data to latent, $\vect{z} = f(\vect{x})$
+- symbol: "f'(x)"
+  meaning: derivative of a 1-D map
+  shape: '\mathbb{R}'
+- symbol: '\mat{J}_f(\vect{x})'
+  meaning: Jacobian of $f$ at $\vect{x}$, rows are outputs
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: 'p_x, p_z'
+  meaning: densities of the input and of the latent
+- symbol: '\mathcal{N}(\vect{z}; \vect{0}, \mat{I})'
+  meaning: standard-normal density, the base of every flow here
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\mat{I}'
+  meaning: identity matrix
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{A}, \vect{b}'
+  meaning: matrix and offset of an affine map
+  shape: '\mathbb{R}^{D_x \times D_x}, \mathbb{R}^{D_x}'
+- symbol: '\mat{M}'
+  meaning: fixed mixing matrix
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: 'f_k'
+  meaning: layer $k$ of a composed map $f = f_K \circ \ldots \circ f_1$
+- symbol: '\vect{x}_k'
+  meaning: intermediate state after layer $k$, $\vect{x}_0 = \vect{x}$, $\vect{x}_K = \vect{z}$
+  shape: '\mathbb{R}^{D_x}'
+- symbol: 'K'
+  meaning: number of layers in a composed map
+  shape: '\mathbb{N}'
+- symbol: 'w, w_1, w_2'
+  meaning: auxiliary standard-normal draws used to build toy data
+  shape: '\mathbb{R}'
+- symbol: 'd'
+  meaning: coordinate index, $d = 1, \ldots, D_x$
+  shape: '\mathbb{N}'
+- symbol: 'z_d'
+  meaning: coordinate $d$ of $\vect{z}$, with density $p_{z_d}$, mean $\mu_d$ and standard deviation $\sigma_d$
+  shape: '\mathbb{R}'
+- symbol: 'N, \vect{x}_n'
+  meaning: number of samples and sample $n$
+  shape: '\mathbb{N}, \mathbb{R}^{D_x}'
+- symbol: 'F, F_d'
+  meaning: CDF of a one-dimensional distribution, of coordinate $d$ of the data
+  shape: '[0, 1]'
+- symbol: '\Phi, \Phi^{-1}'
+  meaning: standard-normal CDF and its inverse, the probit
+- symbol: 'g(\vect{x})_d = \Phi^{-1}(F_d(x_d))'
+  meaning: marginal Gaussianization, one coordinate at a time
+- symbol: '\mat{Q}, \mat{Q}_k'
+  meaning: orthogonal rotation, $\mat{Q}^\top \mat{Q} = \mat{I}$, of layer $k$
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: 'M'
+  meaning: number of mixture components
+  shape: '\mathbb{N}'
+- symbol: 'w_m, \mu_m, \sigma_m'
+  meaning: weight, mean and scale of mixture component $m$
+  shape: '\mathbb{R}_{\ge 0}, \mathbb{R}, \mathbb{R}_{>0}'
+- symbol: '\tau'
+  meaning: quantile level, $\tau = F(x)$
+  shape: '(0, 1)'
+- symbol: 'x^{(n)}, x^\star'
+  meaning: bisection iterate after $n$ steps, and the root
+  shape: '\mathbb{R}'
+- symbol: '\varepsilon'
+  meaning: clamp that keeps a CDF inside $[\varepsilon, 1 - \varepsilon]$ before the probit
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\delta'
+  meaning: tolerance of the round-trip test
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\gvect{\mu}_x, \gmat{\Sigma}_x'
+  meaning: mean and covariance of the input
+  shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}'
+- symbol: '\mathcal{P}(\gvect{\mu}_x, \gmat{\Sigma}_x)'
+  meaning: set of all densities with that mean and covariance
+- symbol: '\mathbb{H}[p]'
+  meaning: differential entropy of a density, in nats
+  shape: '\mathbb{R}'
+- symbol: '\mathrm{Neg}[p]'
+  meaning: negentropy, the entropy gap to the Gaussian with the same mean and covariance
+  shape: '\mathbb{R}_{\ge 0}'
+- symbol: '\mathrm{TC}[p_z]'
+  meaning: total correlation, the sum of marginal entropies minus the joint entropy
+  shape: '\mathbb{R}_{\ge 0}'
+- symbol: '\gamma_{1,d}, \gamma_{2,d}'
+  meaning: skewness and excess kurtosis of coordinate $d$
+  shape: '\mathbb{R}'
+- symbol: '\mathrm{ED}[p_z]'
+  meaning: energy distance from $p_z$ to $\mathcal{N}(\vect{0}, \mat{I})$
+  shape: '\mathbb{R}_{\ge 0}'
+- symbol: '\vect{m}'
+  meaning: the data after one marginal Gaussianization only
+  shape: '\mathbb{R}^{D_x}'

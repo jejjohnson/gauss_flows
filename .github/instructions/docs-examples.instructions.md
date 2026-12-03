@@ -213,6 +213,14 @@ The `[docs]` dependency group pulls in `watermark`, so under the documented auth
 7. **Visualizations** — figures are embedded directly as cell outputs
 8. **Summary / takeaways**
 
+## Equations
+
+In the tutorials (`docs/notebooks/<part>/`) every display equation is written once, where it is first derived, with a label of the form `eq-<topic>-<name>` after its closing `$$` (`$$ (eq-cov-nd)`). Any other page that needs it references the label (`[](#eq-cov-nd)`) instead of writing it again; MyST labels are global, so this works across notebooks. `uv run poe equations` regenerates the equation bank `docs/equations.md` from them, with the notation table in `docs/notation.yml` (add a symbol there when a notebook first uses it). `tests/test_equations.py` fails on an unlabelled or repeated display equation and on a stale bank.
+
+## Figure Size
+
+The tutorials in `docs/notebooks/<part>/` call `use_compact_figures()` from `gauss_flows_docs.plotting` (the docs workspace package, `docs/pyproject.toml`) once in their setup cell. It stores every figure as a 256-colour palette PNG, which looks the same and is about a third of the size. `tests/test_tutorial_notebook_sizes.py` checks that every figure is a palette PNG of at most 150 KB and every notebook at most 500 KB.
+
 ## Matplotlib Style
 
 **Defaults only** — no `plt.style.use` and no `rcParams` tweaks:
