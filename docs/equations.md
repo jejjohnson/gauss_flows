@@ -75,6 +75,11 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\mathrm{sg}, \hat{x}$ | stop-gradient operator, and the one-step root | — | — |
 | $N_t, N_v, N_b$ | numbers of training rows, held-out rows and points per batch | $\mathbb{N}$ | `train, held_out, batch` |
 | $\hat{\theta}$ | trained parameters, from the epoch with the best held-out loss | — | — |
+| $\mathrm{KL}[p \Vert q]$ | Kullback–Leibler divergence of $p$ from $q$ | $\mathbb{R}_{\ge 0}$ | — |
+| $\mat{V}, \gmat{\Lambda}$ | principal axes (the columns of $\mat{V}$) and the diagonal of variances along them, $\gmat{\Sigma}_x = \mat{V} \gmat{\Lambda} \mat{V}^\top$ | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\mat{G}, \mat{R}$ | a matrix of independent standard normal entries and the upper-triangular factor of its QR factorisation | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\mat{K}, \mat{W}$ | Picard's whitening matrix and its orthogonal unmixing of the whitened data | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\mat{U}_K, \mat{V}_K$ | left and right singular vectors of $\mat{K}$ | $\mathbb{R}^{D_x \times D_x}$ | — |
 
 ## Change of variables from scratch
 
@@ -191,3 +196,16 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-inv-dtau` | $\partial x^\star / \partial \tau = 1 / F'(x^\star)$ | [3. Differentiating the inverse](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-dtau) |
 | `eq-inv-dtheta` | $\partial x^\star / \partial \theta = -\partial_\theta F(x^\star; \theta) / F'(x^\star)$ | [3. Differentiating the inverse](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-dtheta) |
 | `eq-inv-onestep` | $\hat{x} = \mathrm{sg}(x^\star) - (F(\mathrm{sg}(x^\star)) - \tau) / F'(\mathrm{sg}(x^\star))$ | [3. Differentiating the inverse](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-onestep) |
+
+## The rotation zoo
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-rot-map` | $\vect{z} = \mat{Q} \vect{x}$ | [1. A rotation is free](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-map) |
+| `eq-rot-logdet` | $\log \vert \det \mat{J}_f(\vect{x}) \vert = \log \vert \det \mat{Q} \vert = 0$ | [1. A rotation is free](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-logdet) |
+| `eq-rot-pca` | $\gmat{\Sigma}_x = \mat{V} \gmat{\Lambda} \mat{V}^\top$ | [1. A rotation is free](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-pca) |
+| `eq-rot-whiten-logdet` | $\log \vert \det \mat{J}_f(\vect{x}) \vert = -\frac{1}{2} \log \det \gmat{\Lambda} = -\frac{1}{2} \log \det \gmat{\Sigma}_x$ | [1. A rotation is free](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-whiten-logdet) |
+| `eq-rot-haar` | $\mat{G} = \mat{Q} \mat{R}$ | [2. The rotation zoo](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-haar) |
+| `eq-rot-tc-shift` | $\mathrm{TC}[p_{\mat{Q}\vect{x}}] = \sum_{d=1}^{D_x} \mathbb{H}[p_{(\mat{Q}\vect{x})_d}] - \mathbb{H}[p_x]$ | [2. The rotation zoo](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-tc-shift) |
+| `eq-rot-tc-invariant` | $\mathrm{TC}[p_{g(\vect{x})}] = \mathrm{TC}[p_x]$ | [5. Why the rotation is what removes dependence](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-tc-invariant) |
+| `eq-rot-kl-invariant` | $\mathrm{KL}[p_{\mat{Q}\vect{x}} \Vert \mathcal{N}(\vect{0}, \mat{I})] = \mathrm{KL}[p_x \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [5. Why the rotation is what removes dependence](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-kl-invariant) |

@@ -191,3 +191,18 @@
   code: 'train, held_out, batch'
 - symbol: '\hat{\theta}'
   meaning: trained parameters, from the epoch with the best held-out loss
+- symbol: '\mathrm{KL}[p \Vert q]'
+  meaning: Kullback–Leibler divergence of $p$ from $q$
+  shape: '\mathbb{R}_{\ge 0}'
+- symbol: '\mat{V}, \gmat{\Lambda}'
+  meaning: principal axes (the columns of $\mat{V}$) and the diagonal of variances along them, $\gmat{\Sigma}_x = \mat{V} \gmat{\Lambda} \mat{V}^\top$
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{G}, \mat{R}'
+  meaning: a matrix of independent standard normal entries and the upper-triangular factor of its QR factorisation
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{K}, \mat{W}'
+  meaning: Picard's whitening matrix and its orthogonal unmixing of the whitened data
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{U}_K, \mat{V}_K'
+  meaning: left and right singular vectors of $\mat{K}$
+  shape: '\mathbb{R}^{D_x \times D_x}'

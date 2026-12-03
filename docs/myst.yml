@@ -62,6 +62,9 @@ project:
             - file: notebooks/01_marginal_transforms/02_spline_cdf.ipynb
             - file: notebooks/01_marginal_transforms/03_learnable_mixture_cdf.ipynb
             - file: notebooks/01_marginal_transforms/04_inversion_strategies.ipynb
+        - file: notebooks/02_rotations/rotations.md
+          children:
+            - file: notebooks/02_rotations/00_rotation_zoo.ipynb
         - file: equations.md
     - title: Examples
       children:
