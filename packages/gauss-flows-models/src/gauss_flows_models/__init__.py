@@ -10,6 +10,6 @@ from __future__ import annotations
 from gauss_flows_models import distributions, filters, flows, inference, info_theory
 
 
-__version__ = "0.3.0"  # x-release-please-version
+__version__ = "0.3.1"  # x-release-please-version
 
 __all__ = ["distributions", "filters", "flows", "inference", "info_theory"]
