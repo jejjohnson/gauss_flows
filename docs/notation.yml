@@ -263,3 +263,16 @@
   meaning: KL divergence removed by RBIG layer $k$, the summed divergences of its input's marginals from $\mathcal{N}(0, 1)$, and the 95% quantile of its estimate on standard-normal data
   shape: '\mathbb{R}_{\ge 0}'
   code: 'traces, reduction_floor'
+- symbol: 'u_{\mathrm{s}}, x_{\mathrm{s}}'
+  meaning: level and value of the seam above which a parametric tail replaces the empirical CDF, mirrored below $1 - u_{\mathrm{s}}$
+  shape: '[0, 1], \mathbb{R}'
+  code: 'q_tail, seam'
+- symbol: 'G'
+  meaning: CDF of the generalised Pareto distribution fitted to the exceedances $x - x_{\mathrm{s}}$ over the seam
+- symbol: 'c, p_c'
+  meaning: a count, and the probabilities of the counts
+  shape: '\mathbb{N}'
+  code: 'counts'
+- symbol: 'u'
+  meaning: uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$
+  shape: '[0, 1)'

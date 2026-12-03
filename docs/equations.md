@@ -98,6 +98,10 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\beta$ | strength of the shear that bends a standard-normal cloud into a banana | $\mathbb{R}$ | — |
 | $x_{k,d}$ | coordinate $d$ of the state $\vect{x}_k$ after RBIG layer $k$ | $\mathbb{R}$ | — |
 | $\Delta_k, \Delta_\star$ | KL divergence removed by RBIG layer $k$, the summed divergences of its input's marginals from $\mathcal{N}(0, 1)$, and the 95% quantile of its estimate on standard-normal data | $\mathbb{R}_{\ge 0}$ | `traces, reduction_floor` |
+| $u_{\mathrm{s}}, x_{\mathrm{s}}$ | level and value of the seam above which a parametric tail replaces the empirical CDF, mirrored below $1 - u_{\mathrm{s}}$ | $[0, 1], \mathbb{R}$ | `q_tail, seam` |
+| $G$ | CDF of the generalised Pareto distribution fitted to the exceedances $x - x_{\mathrm{s}}$ over the seam | — | — |
+| $c, p_c$ | a count, and the probabilities of the counts | $\mathbb{N}$ | `counts` |
+| $u$ | uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$ | $[0, 1)$ | — |
 
 ## Change of variables from scratch
 
@@ -280,3 +284,10 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-rbig-reduction` | $\Delta_k = \sum_{d=1}^{D_x} \mathrm{KL}[p_{x_{k-1,d}} \Vert \mathcal{N}(0, 1)]$ | [2. What one layer removes](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-reduction) |
 | `eq-rbig-telescope` | $\mathrm{KL}[p_x \Vert \mathcal{N}(\vect{0}, \mat{I})] = \sum_{k=1}^{K} \Delta_k + \mathrm{KL}[p_{\vect{x}_K} \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [2. What one layer removes](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-telescope) |
 | `eq-rbig-tc-way` | $\mathrm{TC}[p_x] = \sum_{k=2}^{K} \Delta_k + \mathrm{KL}[p_{\vect{x}_K} \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [2. What one layer removes](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-tc-way) |
+
+## Boundaries and support
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-rbig-pareto-tail` | $\hat{F}(x) = u_{\mathrm{s}} + (1 - u_{\mathrm{s}}) G(x - x_{\mathrm{s}})$ | [5. Generating beyond the range](notebooks/03_iterative_rbig/03_boundary_support.ipynb), [](#eq-rbig-pareto-tail) |
+| `eq-rbig-dequant` | $\log p_c(c) \ge \mathbb{E}_{u \sim \mathcal{U}(0, 1)}[\log p_x(c + u)]$ | [6. Discrete data](notebooks/03_iterative_rbig/03_boundary_support.ipynb), [](#eq-rbig-dequant) |
