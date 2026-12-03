@@ -36,7 +36,7 @@
   meaning: identity matrix
   shape: '\mathbb{R}^{D_x \times D_x}'
 - symbol: '\mat{A}, \vect{b}'
-  meaning: matrix and offset of an affine map
+  meaning: matrix and offset of an affine map; the weight of a 1×1 convolution, and ActNorm's per-channel location
   shape: '\mathbb{R}^{D_x \times D_x}, \mathbb{R}^{D_x}'
 - symbol: '\mat{M}'
   meaning: fixed mixing matrix
@@ -47,7 +47,7 @@
   meaning: intermediate state after layer $k$, $\vect{x}_0 = \vect{x}$, $\vect{x}_K = \vect{z}$
   shape: '\mathbb{R}^{D_x}'
 - symbol: 'K'
-  meaning: number of layers in a composed map
+  meaning: number of layers in a composed map, or of reflections in a Householder product
   shape: '\mathbb{N}'
 - symbol: 'w, w_1, w_2'
   meaning: auxiliary standard-normal draws used to build toy data
@@ -206,3 +206,35 @@
 - symbol: '\mat{U}_K, \mat{V}_K'
   meaning: left and right singular vectors of $\mat{K}$
   shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\vect{u}, \vect{u}_k'
+  meaning: normal vector of a Householder reflection, of reflection $k$
+  shape: '\mathbb{R}^{D_x}'
+- symbol: '\mat{H}(\vect{u})'
+  meaning: Householder reflection across the hyperplane orthogonal to $\vect{u}$, $\mat{I} - 2 \vect{u} \vect{u}^\top / \Vert \vect{u} \Vert^2$
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{Q}_\star'
+  meaning: target orthogonal matrix of a fit
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{S}, \psi'
+  meaning: skew-symmetric matrix, $\mat{S} = -\mat{S}^\top$, the parameter of the Cayley map and the matrix exponential, and the angle in one of its eigenvalues $\pm i \psi$
+  shape: '\mathbb{R}^{D_x \times D_x}, \mathbb{R}'
+- symbol: '\Vert \cdot \Vert_F'
+  meaning: Frobenius norm
+- symbol: '\mathcal{L}_0(\mat{A}), \mathcal{L}^\star(\mat{Q})'
+  meaning: the loss a flow reports when a free matrix's log-determinant is booked as zero, and the best mean negative log-likelihood over a per-coordinate affine map after the rotation $\mat{Q}$
+  shape: '\mathbb{R}'
+- symbol: '\vect{a}, \bar{\vect{x}}'
+  meaning: per-coordinate scales of an affine map, and the sample mean
+  shape: '\mathbb{R}^{D_x}'
+- symbol: 'P'
+  meaning: number of positions of an image, each holding a channel vector
+  shape: '\mathbb{N}'
+- symbol: '\mat{L}, \mat{U}'
+  meaning: unit lower-triangular and upper-triangular factors of $\mat{A}$, the diagonal of $\mat{U}$ positive
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\gmat{\Pi}'
+  meaning: a fixed permutation matrix
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\vect{s}'
+  meaning: ActNorm's positive per-channel scale
+  shape: '\mathbb{R}^{D_x}'

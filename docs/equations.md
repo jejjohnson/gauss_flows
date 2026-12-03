@@ -22,11 +22,11 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $p_x, p_z$ | densities of the input and of the latent | — | — |
 | $\mathcal{N}(\vect{z}; \vect{0}, \mat{I})$ | standard-normal density, the base of every flow here | $\mathbb{R}_{>0}$ | — |
 | $\mat{I}$ | identity matrix | $\mathbb{R}^{D_x \times D_x}$ | — |
-| $\mat{A}, \vect{b}$ | matrix and offset of an affine map | $\mathbb{R}^{D_x \times D_x}, \mathbb{R}^{D_x}$ | — |
+| $\mat{A}, \vect{b}$ | matrix and offset of an affine map; the weight of a 1×1 convolution, and ActNorm's per-channel location | $\mathbb{R}^{D_x \times D_x}, \mathbb{R}^{D_x}$ | — |
 | $\mat{M}$ | fixed mixing matrix | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $f_k$ | layer $k$ of a composed map $f = f_K \circ \ldots \circ f_1$ | — | — |
 | $\vect{x}_k$ | intermediate state after layer $k$, $\vect{x}_0 = \vect{x}$, $\vect{x}_K = \vect{z}$ | $\mathbb{R}^{D_x}$ | — |
-| $K$ | number of layers in a composed map | $\mathbb{N}$ | — |
+| $K$ | number of layers in a composed map, or of reflections in a Householder product | $\mathbb{N}$ | — |
 | $w, w_1, w_2$ | auxiliary standard-normal draws used to build toy data | $\mathbb{R}$ | — |
 | $d$ | coordinate index, $d = 1, \ldots, D_x$ | $\mathbb{N}$ | — |
 | $z_d$ | coordinate $d$ of $\vect{z}$, with density $p_{z_d}$, mean $\mu_d$ and standard deviation $\sigma_d$ | $\mathbb{R}$ | — |
@@ -80,6 +80,17 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\mat{G}, \mat{R}$ | a matrix of independent standard normal entries and the upper-triangular factor of its QR factorisation | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $\mat{K}, \mat{W}$ | Picard's whitening matrix and its orthogonal unmixing of the whitened data | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $\mat{U}_K, \mat{V}_K$ | left and right singular vectors of $\mat{K}$ | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\vect{u}, \vect{u}_k$ | normal vector of a Householder reflection, of reflection $k$ | $\mathbb{R}^{D_x}$ | — |
+| $\mat{H}(\vect{u})$ | Householder reflection across the hyperplane orthogonal to $\vect{u}$, $\mat{I} - 2 \vect{u} \vect{u}^\top / \Vert \vect{u} \Vert^2$ | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\mat{Q}_\star$ | target orthogonal matrix of a fit | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\mat{S}, \psi$ | skew-symmetric matrix, $\mat{S} = -\mat{S}^\top$, the parameter of the Cayley map and the matrix exponential, and the angle in one of its eigenvalues $\pm i \psi$ | $\mathbb{R}^{D_x \times D_x}, \mathbb{R}$ | — |
+| $\Vert \cdot \Vert_F$ | Frobenius norm | — | — |
+| $\mathcal{L}_0(\mat{A}), \mathcal{L}^\star(\mat{Q})$ | the loss a flow reports when a free matrix's log-determinant is booked as zero, and the best mean negative log-likelihood over a per-coordinate affine map after the rotation $\mat{Q}$ | $\mathbb{R}$ | — |
+| $\vect{a}, \bar{\vect{x}}$ | per-coordinate scales of an affine map, and the sample mean | $\mathbb{R}^{D_x}$ | — |
+| $P$ | number of positions of an image, each holding a channel vector | $\mathbb{N}$ | — |
+| $\mat{L}, \mat{U}$ | unit lower-triangular and upper-triangular factors of $\mat{A}$, the diagonal of $\mat{U}$ positive | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\gmat{\Pi}$ | a fixed permutation matrix | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\vect{s}$ | ActNorm's positive per-channel scale | $\mathbb{R}^{D_x}$ | — |
 
 ## Change of variables from scratch
 
@@ -209,3 +220,37 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-rot-tc-shift` | $\mathrm{TC}[p_{\mat{Q}\vect{x}}] = \sum_{d=1}^{D_x} \mathbb{H}[p_{(\mat{Q}\vect{x})_d}] - \mathbb{H}[p_x]$ | [2. The rotation zoo](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-tc-shift) |
 | `eq-rot-tc-invariant` | $\mathrm{TC}[p_{g(\vect{x})}] = \mathrm{TC}[p_x]$ | [5. Why the rotation is what removes dependence](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-tc-invariant) |
 | `eq-rot-kl-invariant` | $\mathrm{KL}[p_{\mat{Q}\vect{x}} \Vert \mathcal{N}(\vect{0}, \mat{I})] = \mathrm{KL}[p_x \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [5. Why the rotation is what removes dependence](notebooks/02_rotations/00_rotation_zoo.ipynb), [](#eq-rot-kl-invariant) |
+
+## Householder and trainable orthogonals
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-house-reflect` | $\mat{H}(\vect{u}) = \mat{I} - 2 \frac{\vect{u} \vect{u}^\top}{\vect{u}^\top \vect{u}}$ | [1. The Householder reflection](notebooks/02_rotations/01_householder_orthogonal.ipynb), [](#eq-house-reflect) |
+| `eq-house-product` | $\mat{Q} = \mat{H}(\vect{u}_K) \mat{H}(\vect{u}_{K-1}) \ldots \mat{H}(\vect{u}_1)$ | [2. Products of reflections](notebooks/02_rotations/01_householder_orthogonal.ipynb), [](#eq-house-product) |
+| `eq-house-det` | $\det \mat{Q} = (-1)^K$ | [2. Products of reflections](notebooks/02_rotations/01_householder_orthogonal.ipynb), [](#eq-house-det) |
+| `eq-orth-fit` | $\Vert \mat{Q}(\theta) - \mat{Q}_\star \Vert_F^2 = 2 D_x - 2 \mathrm{tr}(\mat{Q}(\theta)^\top \mat{Q}_\star)$ | [3. Training a rotation](notebooks/02_rotations/01_householder_orthogonal.ipynb), [](#eq-orth-fit) |
+| `eq-cayley-map` | $\mat{Q} = (\mat{I} - \mat{S}) (\mat{I} + \mat{S})^{-1}$ | [4. The Cayley map and the matrix exponential](notebooks/02_rotations/01_householder_orthogonal.ipynb), [](#eq-cayley-map) |
+| `eq-cayley-expm` | $\mat{Q} = \exp(\mat{S})$ | [4. The Cayley map and the matrix exponential](notebooks/02_rotations/01_householder_orthogonal.ipynb), [](#eq-cayley-expm) |
+| `eq-orth-parity` | $\Vert \mat{Q} - \mat{Q}_\star \Vert_F^2 \ge 4$ | [5. What each can reach](notebooks/02_rotations/01_householder_orthogonal.ipynb), [](#eq-orth-parity) |
+
+## Fixed rotations and warm starts
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-fixed-decorrelate` | $\mat{Q} \gmat{\Sigma}_x \mat{Q}^\top = \gmat{\Lambda}$ | [1. The PCA frame as a fixed rotation](notebooks/02_rotations/02_fixed_pca_warmstart.ipynb), [](#eq-fixed-decorrelate) |
+| `eq-fixed-booked` | $\mathcal{L}_0(\mat{A}) = -\frac{1}{N} \sum_{n=1}^{N} \log \mathcal{N}(\mat{A} \vect{x}_n; \vect{0}, \mat{I})$ | [2. Why the frame is frozen](notebooks/02_rotations/02_fixed_pca_warmstart.ipynb), [](#eq-fixed-booked) |
+| `eq-fixed-true` | $\mathcal{L}(\mat{A}) = \mathcal{L}_0(\mat{A}) - \log \vert \det \mat{A} \vert$ | [2. Why the frame is frozen](notebooks/02_rotations/02_fixed_pca_warmstart.ipynb), [](#eq-fixed-true) |
+| `eq-warm-decompose` | $\mat{H}(\vect{u}_{D_x}) \ldots \mat{H}(\vect{u}_1) \mat{Q} = \mat{I}$ | [3. Starting a trainable rotation at a given frame](notebooks/02_rotations/02_fixed_pca_warmstart.ipynb), [](#eq-warm-decompose) |
+| `eq-warm-hadamard` | $\mathcal{L}^\star(\mat{Q}) = \frac{1}{2} \sum_{d=1}^{D_x} \log(2 \pi e (\mat{Q} \gmat{\Sigma}_x \mat{Q}^\top)_{dd}) \ge \frac{1}{2} \log \det(2 \pi e \gmat{\Sigma}_x)$ | [4. Cold and warm starts under maximum likelihood](notebooks/02_rotations/02_fixed_pca_warmstart.ipynb), [](#eq-warm-hadamard) |
+
+## The 1×1 convolution and ActNorm
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-lu-map` | $\vect{z}_p = \mat{A} \vect{x}_p$ | [1. The invertible 1×1 convolution](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-lu-map) |
+| `eq-lu-positions` | $\log \vert \det \mat{J}_f(\vect{x}) \vert = P \log \vert \det \mat{A} \vert$ | [1. The invertible 1×1 convolution](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-lu-positions) |
+| `eq-lu-factor` | $\mat{A} = \mat{L} \mat{U}$ | [1. The invertible 1×1 convolution](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-lu-factor) |
+| `eq-lu-logdet` | $\log \vert \det \mat{A} \vert = \sum_{d=1}^{D_x} \log U_{dd}$ | [1. The invertible 1×1 convolution](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-lu-logdet) |
+| `eq-actnorm-map` | $\vect{z} = \mathrm{diag}(\vect{s})^{-1} (\vect{x} - \vect{b})$ | [4. ActNorm](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-actnorm-map) |
+| `eq-actnorm-logdet` | $\log \vert \det \mat{J}_f(\vect{x}) \vert = -\sum_{d=1}^{D_x} \log s_d$ | [4. ActNorm](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-actnorm-logdet) |
+| `eq-actnorm-init` | $s_d^2 = \frac{1}{N} \sum_{n=1}^{N} (x_{n,d} - b_d)^2$ | [4. ActNorm](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-actnorm-init) |

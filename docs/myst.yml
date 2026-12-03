@@ -65,6 +65,9 @@ project:
         - file: notebooks/02_rotations/rotations.md
           children:
             - file: notebooks/02_rotations/00_rotation_zoo.ipynb
+            - file: notebooks/02_rotations/01_householder_orthogonal.ipynb
+            - file: notebooks/02_rotations/02_fixed_pca_warmstart.ipynb
+            - file: notebooks/02_rotations/03_conv1x1_actnorm.ipynb
         - file: equations.md
     - title: Examples
       children:
