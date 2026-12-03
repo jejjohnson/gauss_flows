@@ -840,6 +840,7 @@ dependencies = [
     { name = "gauss-flows-models" },
     { name = "matplotlib" },
     { name = "numpy" },
+    { name = "pillow" },
 ]
 
 [package.optional-dependencies]
@@ -861,6 +862,7 @@ requires-dist = [
     { name = "ipykernel", marker = "extra == 'notebooks'", specifier = ">=7.3.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "numpy" },
+    { name = "pillow", specifier = ">=11" },
     { name = "pipekit-ops", marker = "extra == 'notebooks'", git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-ops&rev=7568691f7827607196d642dca20fd15a93049f91" },
     { name = "pipekit-train", extras = ["equinox"], marker = "extra == 'notebooks'", git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-train&rev=7568691f7827607196d642dca20fd15a93049f91" },
     { name = "rbig", marker = "extra == 'notebooks'", git = "https://github.com/jejjohnson/rbig.git?rev=dc4c7ca1f1b0f4c6d005c073743b73e9a3622f65" },

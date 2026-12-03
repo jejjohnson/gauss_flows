@@ -10,6 +10,8 @@ dependencies = [
     "gauss-flows-models",
     "matplotlib>=3.11.2",
     "numpy",
+    # Palette PNGs for compact executed notebooks (plotting.compact_png).
+    "pillow>=11",
 ]
 
 [project.optional-dependencies]

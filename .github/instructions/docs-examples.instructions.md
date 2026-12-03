@@ -213,6 +213,10 @@ The `[docs]` dependency group pulls in `watermark`, so under the documented auth
 7. **Visualizations** — figures are embedded directly as cell outputs
 8. **Summary / takeaways**
 
+## Figure Size
+
+The tutorials in `docs/notebooks/<part>/` call `use_compact_figures()` from `gauss_flows_docs.plotting` (the docs workspace package, `docs/pyproject.toml`) once in their setup cell. It stores every figure as a 256-colour palette PNG, which looks the same and is about a third of the size. `tests/test_tutorial_notebook_sizes.py` checks that every figure is a palette PNG of at most 150 KB and every notebook at most 500 KB.
+
 ## Matplotlib Style
 
 **Defaults only** — no `plt.style.use` and no `rcParams` tweaks:
