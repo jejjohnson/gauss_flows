@@ -72,6 +72,8 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\tilde{x}^{(n+1)}$ | Newton proposal of the safeguarded hybrid | $\mathbb{R}$ |
 | $C$ | constant of quadratic convergence | $\mathbb{R}_{>0}$ |
 | $\mathrm{sg}, \hat{x}$ | stop-gradient operator, and the one-step root | — |
+| $N_t, N_v, N_b$ | numbers of training rows, held-out rows and points per batch | $\mathbb{N}$ |
+| $\hat{\theta}$ | trained parameters, from the epoch with the best held-out loss | — |
 
 ## Change of variables from scratch
 

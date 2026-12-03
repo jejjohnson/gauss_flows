@@ -172,3 +172,8 @@
   shape: '\mathbb{R}_{>0}'
 - symbol: '\mathrm{sg}, \hat{x}'
   meaning: stop-gradient operator, and the one-step root
+- symbol: 'N_t, N_v, N_b'
+  meaning: numbers of training rows, held-out rows and points per batch
+  shape: '\mathbb{N}'
+- symbol: '\hat{\theta}'
+  meaning: trained parameters, from the epoch with the best held-out loss
