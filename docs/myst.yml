@@ -68,6 +68,9 @@ project:
             - file: notebooks/02_rotations/01_householder_orthogonal.ipynb
             - file: notebooks/02_rotations/02_fixed_pca_warmstart.ipynb
             - file: notebooks/02_rotations/03_conv1x1_actnorm.ipynb
+        - file: notebooks/03_iterative_rbig/iterative_rbig.md
+          children:
+            - file: notebooks/03_iterative_rbig/00_rbig_loop.ipynb
         - file: equations.md
     - title: Examples
       children:

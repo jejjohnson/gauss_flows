@@ -91,6 +91,10 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\mat{L}, \mat{U}$ | unit lower-triangular and upper-triangular factors of $\mat{A}$, the diagonal of $\mat{U}$ positive | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $\gmat{\Pi}$ | a fixed permutation matrix | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $\vect{s}$ | ActNorm's positive per-channel scale | $\mathbb{R}^{D_x}$ | — |
+| $x_{(n)}$ | the $n$-th smallest of the $N$ values of one coordinate (an order statistic) | $\mathbb{R}$ | — |
+| $\hat{F}_{k,d}$ | midpoint empirical CDF of coordinate $d$ of the state $\vect{x}_{k-1}$, fitted by RBIG layer $k$ | $[0, 1]$ | `marginal` |
+| $\vect{e}_j, J$ | unit direction $j$ of the $J$ directions a projection test uses | $\mathbb{R}^{D_x}, \mathbb{N}$ | `directions` |
+| $\hat{F}_{N,j}, \mathrm{KS}_{\max}$ | empirical CDF of the projections $\vect{e}_j^\top \vect{z}_n$, and the largest Kolmogorov–Smirnov distance of a projection to $\mathcal{N}(0, 1)$ | $[0, 1]$ | `projection_ks` |
 
 ## Change of variables from scratch
 
@@ -254,3 +258,12 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-actnorm-map` | $\vect{z} = \mathrm{diag}(\vect{s})^{-1} (\vect{x} - \vect{b})$ | [4. ActNorm](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-actnorm-map) |
 | `eq-actnorm-logdet` | $\log \vert \det \mat{J}_f(\vect{x}) \vert = -\sum_{d=1}^{D_x} \log s_d$ | [4. ActNorm](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-actnorm-logdet) |
 | `eq-actnorm-init` | $s_d^2 = \frac{1}{N} \sum_{n=1}^{N} (x_{n,d} - b_d)^2$ | [4. ActNorm](notebooks/02_rotations/03_conv1x1_actnorm.ipynb), [](#eq-actnorm-init) |
+
+## The canonical RBIG loop
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-rbig-midpoint` | $\hat{F}_N(x_{(n)}) = \frac{n - 1/2}{N}$ | [1. One RBIG layer](notebooks/03_iterative_rbig/00_rbig_loop.ipynb), [](#eq-rbig-midpoint) |
+| `eq-rbig-marginal` | $g_k(\vect{x})_d = \Phi^{-1}(\hat{F}_{k,d}(x_d))$ | [1. One RBIG layer](notebooks/03_iterative_rbig/00_rbig_loop.ipynb), [](#eq-rbig-marginal) |
+| `eq-rbig-ks-max` | $\mathrm{KS}_{\max} = \max_{j} \sup_{t} \vert \hat{F}_{N,j}(t) - \Phi(t) \vert$ | [2. The loop](notebooks/03_iterative_rbig/00_rbig_loop.ipynb), [](#eq-rbig-ks-max) |
+| `eq-rbig-inverse` | $f_k^{-1}(\vect{z}) = g_k^{-1}(\mat{Q}_k^\top \vect{z})$ | [3. Running the stack backwards](notebooks/03_iterative_rbig/00_rbig_loop.ipynb), [](#eq-rbig-inverse) |

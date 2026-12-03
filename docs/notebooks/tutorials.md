@@ -15,7 +15,7 @@ The normalizing-flow cousins of Gaussianization (MAF, IAF, NSF, Glow, FFJORD) ap
 
 ## Curriculum at a glance
 
-Parts 0 to 2 are written; the parts after them are planned, and their notebooks will be linked here as they land.
+Parts 0 to 2 are written and Part 3 is under way; the rest are planned, and their notebooks will be linked here as they land.
 
 - **[Part 0 · Foundations](00_foundations/foundations.md)**
   - 0.A · Change of variables and the log-determinant: [change of variables](00_foundations/00_change_of_variables.ipynb), [composition](00_foundations/01_composition_logdet.ipynb), [forward and inverse](00_foundations/02_forward_vs_inverse.ipynb)
@@ -35,8 +35,8 @@ Parts 0 to 2 are written; the parts after them are planned, and their notebooks 
   - 2.C · [Fixed rotations and PCA warm starts](02_rotations/02_fixed_pca_warmstart.ipynb)
   - 2.D · [The invertible 1×1 convolution (LU parameterisation)](02_rotations/03_conv1x1_actnorm.ipynb)
   - 2.E · [ActNorm and the per-channel affine](02_rotations/03_conv1x1_actnorm.ipynb)
-- **Part 3 · Iterative Gaussianization (RBIG)**
-  - 3.A · The canonical RBIG loop
+- **[Part 3 · Iterative Gaussianization (RBIG)](03_iterative_rbig/iterative_rbig.md)**
+  - 3.A · [The canonical RBIG loop](03_iterative_rbig/00_rbig_loop.ipynb)
   - 3.B · Convergence and stopping criteria
   - 3.C · Rotation-choice studies
   - 3.D · RBIG as a warm start for parametric flows

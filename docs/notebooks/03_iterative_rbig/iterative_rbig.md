@@ -1,0 +1,12 @@
+---
+title: Part 3 · Iterative Gaussianization (RBIG)
+short_title: Part 3 · Iterative Gaussianization
+---
+
+Parts 1 and 2 built the two halves of a Gaussianization layer, the marginal map and the rotation. Part 3 stacks them the RBIG way: each layer is fitted greedily to the data as the layers before it left them, in closed form and without gradient training, and the stack is run backwards to generate. Each notebook checks the loop against [`rbig`](https://github.com/jejjohnson/rbig) and the smooth RBIG of `gauss_flows`.
+
+The thread through the part is when the loop has done its job. A latent with zero mean and identity covariance can still be far from Gaussian, so the part tests the joint distribution, and asks which rotations keep the loop moving and when to stop it.
+
+| # | Notebook | What you take away |
+| --- | --- | --- |
+| 00 | [The canonical RBIG loop](00_rbig_loop.ipynb) | one layer is a midpoint empirical CDF [](#eq-rbig-midpoint) per coordinate [](#eq-rbig-marginal) and a rotation; PCA rotations stall on two moons while random ones reach a Gaussian, by a projection test [](#eq-rbig-ks-max); the stack's inverse [](#eq-rbig-inverse) and a fix for `rbig`'s; generation and density with the smooth `fit_rbig` |

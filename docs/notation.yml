@@ -238,3 +238,18 @@
 - symbol: '\vect{s}'
   meaning: ActNorm's positive per-channel scale
   shape: '\mathbb{R}^{D_x}'
+- symbol: 'x_{(n)}'
+  meaning: the $n$-th smallest of the $N$ values of one coordinate (an order statistic)
+  shape: '\mathbb{R}'
+- symbol: '\hat{F}_{k,d}'
+  meaning: midpoint empirical CDF of coordinate $d$ of the state $\vect{x}_{k-1}$, fitted by RBIG layer $k$
+  shape: '[0, 1]'
+  code: 'marginal'
+- symbol: '\vect{e}_j, J'
+  meaning: unit direction $j$ of the $J$ directions a projection test uses
+  shape: '\mathbb{R}^{D_x}, \mathbb{N}'
+  code: 'directions'
+- symbol: '\hat{F}_{N,j}, \mathrm{KS}_{\max}'
+  meaning: empirical CDF of the projections $\vect{e}_j^\top \vect{z}_n$, and the largest Kolmogorov–Smirnov distance of a projection to $\mathcal{N}(0, 1)$
+  shape: '[0, 1]'
+  code: 'projection_ks'
