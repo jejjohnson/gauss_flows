@@ -259,7 +259,7 @@ gauss_flows uses JAX, so the JAX/Equinox rules of `python-style` apply, with the
 
 gauss_flows departs from `python-style` in four places, on purpose, because it follows FlowJax's conventions so that its layers mix with FlowJax's:
 
-- **Shapes** are the single-event convention of FlowJax, documented in each public docstring's `Shape:` section; inside a function, a non-trivial reshape, `vmap`, `rearrange` or `take_along_axis` carries a shape comment above it (`# x: (H, W, C) -> z: (H/2, W/2, C)`). Arrays are annotated `Array` / `ArrayLike`, not with jaxtyping dims.
+- **Shapes** are the single-event convention of FlowJax, documented in each public docstring's `Shape:` section; inside a function, a non-trivial reshape, `vmap`, `rearrange` or `take_along_axis` carries a shape comment above it (`# x: (H, W, C) -> z: (H/2, W/2, C)`). Arrays are annotated `Array` / `ArrayLike`, not with jaxtyping dims. This is a rule for the packages; the tutorial notebooks under `docs/notebooks/<part>/` deliberately annotate every array with jaxtyping dimension names (`SampleState = Float[ArrayLike, "sample state"]`), as the "Code Cells" section of `.github/instructions/docs-examples.instructions.md` sets out.
 - **PRNG keys** come first in constructors that draw random weights (`AffineCoupling(key, shape, ...)`), and second (after the event) in a surjection's `forward_and_log_det(x, key, cond=None)`, as in FlowJax, rather than keyword-only and last.
 - **Errors** are plain `ValueError`s with a message naming the argument; there is no package base exception.
 - **Rearranges** use einops where they are needed (`surjections/sort.py`, `surjections/pool.py`) rather than einx, and linear algebra uses `jnp.linalg` directly.

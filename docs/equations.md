@@ -307,4 +307,4 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 
 | Label | Equation | Derived in |
 | --- | --- | --- |
-| `eq-param-warm-order` | $f_{\mathrm{cold}} = (\mat{Q}_K \circ g_K) \circ \ldots \circ (\mat{Q}_1 \circ g_1), \qquad f_{\mathrm{warm}} = (g_K \circ \mat{Q}_K) \circ \ldots \circ (g_1 \circ \mat{Q}_1)$ | [1. What the warm start hands over](notebooks/04_parametric_flows/01_rbig_as_warm_start.ipynb), [](#eq-param-warm-order) |
+| `eq-param-warm-order` | $\begin{aligned} f_{\mathrm{cold}} &= (\mat{Q}_K \circ g_K) \circ \ldots \circ (\mat{Q}_1 \circ g_1), \\ f_{\mathrm{warm}} &= (g_K \circ \mat{Q}_K) \circ \ldots \circ (g_1 \circ \mat{Q}_1) \end{aligned}$ | [1. What the warm start hands over](notebooks/04_parametric_flows/01_rbig_as_warm_start.ipynb), [](#eq-param-warm-order) |
