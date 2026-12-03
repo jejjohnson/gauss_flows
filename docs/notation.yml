@@ -253,3 +253,13 @@
   meaning: empirical CDF of the projections $\vect{e}_j^\top \vect{z}_n$, and the largest Kolmogorov–Smirnov distance of a projection to $\mathcal{N}(0, 1)$
   shape: '[0, 1]'
   code: 'projection_ks'
+- symbol: '\beta'
+  meaning: strength of the shear that bends a standard-normal cloud into a banana
+  shape: '\mathbb{R}'
+- symbol: 'x_{k,d}'
+  meaning: coordinate $d$ of the state $\vect{x}_k$ after RBIG layer $k$
+  shape: '\mathbb{R}'
+- symbol: '\Delta_k, \Delta_\star'
+  meaning: KL divergence removed by RBIG layer $k$, the summed divergences of its input's marginals from $\mathcal{N}(0, 1)$, and the 95% quantile of its estimate on standard-normal data
+  shape: '\mathbb{R}_{\ge 0}'
+  code: 'traces, reduction_floor'

@@ -95,6 +95,9 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\hat{F}_{k,d}$ | midpoint empirical CDF of coordinate $d$ of the state $\vect{x}_{k-1}$, fitted by RBIG layer $k$ | $[0, 1]$ | `marginal` |
 | $\vect{e}_j, J$ | unit direction $j$ of the $J$ directions a projection test uses | $\mathbb{R}^{D_x}, \mathbb{N}$ | `directions` |
 | $\hat{F}_{N,j}, \mathrm{KS}_{\max}$ | empirical CDF of the projections $\vect{e}_j^\top \vect{z}_n$, and the largest Kolmogorov–Smirnov distance of a projection to $\mathcal{N}(0, 1)$ | $[0, 1]$ | `projection_ks` |
+| $\beta$ | strength of the shear that bends a standard-normal cloud into a banana | $\mathbb{R}$ | — |
+| $x_{k,d}$ | coordinate $d$ of the state $\vect{x}_k$ after RBIG layer $k$ | $\mathbb{R}$ | — |
+| $\Delta_k, \Delta_\star$ | KL divergence removed by RBIG layer $k$, the summed divergences of its input's marginals from $\mathcal{N}(0, 1)$, and the 95% quantile of its estimate on standard-normal data | $\mathbb{R}_{\ge 0}$ | `traces, reduction_floor` |
 
 ## Change of variables from scratch
 
@@ -267,3 +270,13 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-rbig-marginal` | $g_k(\vect{x})_d = \Phi^{-1}(\hat{F}_{k,d}(x_d))$ | [1. One RBIG layer](notebooks/03_iterative_rbig/00_rbig_loop.ipynb), [](#eq-rbig-marginal) |
 | `eq-rbig-ks-max` | $\mathrm{KS}_{\max} = \max_{j} \sup_{t} \vert \hat{F}_{N,j}(t) - \Phi(t) \vert$ | [2. The loop](notebooks/03_iterative_rbig/00_rbig_loop.ipynb), [](#eq-rbig-ks-max) |
 | `eq-rbig-inverse` | $f_k^{-1}(\vect{z}) = g_k^{-1}(\mat{Q}_k^\top \vect{z})$ | [3. Running the stack backwards](notebooks/03_iterative_rbig/00_rbig_loop.ipynb), [](#eq-rbig-inverse) |
+
+## Convergence and stopping
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-rbig-banana` | $\vect{x} = (w_1, w_2 + \beta (w_1^2 - 1))$ | [1. A dataset with a known answer](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-banana) |
+| `eq-rbig-banana-kl` | $\mathrm{KL}[p_x \Vert \mathcal{N}(\vect{0}, \mat{I})] = \beta^2$ | [1. A dataset with a known answer](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-banana-kl) |
+| `eq-rbig-reduction` | $\Delta_k = \sum_{d=1}^{D_x} \mathrm{KL}[p_{x_{k-1,d}} \Vert \mathcal{N}(0, 1)]$ | [2. What one layer removes](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-reduction) |
+| `eq-rbig-telescope` | $\mathrm{KL}[p_x \Vert \mathcal{N}(\vect{0}, \mat{I})] = \sum_{k=1}^{K} \Delta_k + \mathrm{KL}[p_{\vect{x}_K} \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [2. What one layer removes](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-telescope) |
+| `eq-rbig-tc-way` | $\mathrm{TC}[p_x] = \sum_{k=2}^{K} \Delta_k + \mathrm{KL}[p_{\vect{x}_K} \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [2. What one layer removes](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-tc-way) |
