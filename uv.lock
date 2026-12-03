@@ -540,7 +540,9 @@ dependencies = [
     { name = "jaxlib" },
     { name = "jaxtyping" },
     { name = "lineax" },
+    { name = "optax" },
     { name = "paramax" },
+    { name = "tqdm" },
 ]
 
 [package.metadata]
@@ -554,7 +556,9 @@ requires-dist = [
     { name = "jaxlib", specifier = ">=0.10" },
     { name = "jaxtyping", specifier = ">=0.3" },
     { name = "lineax", specifier = ">=0.1.1" },
+    { name = "optax", specifier = ">=0.2" },
     { name = "paramax" },
+    { name = "tqdm", specifier = ">=4.66" },
 ]
 
 [[package]]

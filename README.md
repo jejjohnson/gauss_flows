@@ -55,7 +55,7 @@ flow, losses = fit_gaussianization_flow(fit_key, flow, x_train)
 flow_entropy = entropy(flow, n_samples=5000, key=mc_key)
 ```
 
-None of it is a new framework. Every layer is a [`flowjax`](https://github.com/danielward27/flowjax) bijection and every flow a flowjax distribution, so flowjax's own layers, `Transformed` and `fit_to_data` mix in freely. Constrained parameters (positive scales, simplex weights) are [`paramax`](https://github.com/danielward27/paramax) leaves, inverses without a closed form are [`optimistix`](https://github.com/patrick-kidger/optimistix) root finds with an implicit adjoint, and `HistogramCDF` is a monotone interpolant from [`functax`](https://github.com/jejjohnson/functax). The Gaussian maths of the flows (log-densities, structured covariances, Kalman filters, traces) comes from [`gaussx`](https://github.com/jejjohnson/gaussx), and the ODE solves of `FFJORD` from [`diffrax`](https://github.com/patrick-kidger/diffrax).
+None of it is a new framework. Every layer is a [`flowjax`](https://github.com/danielward27/flowjax) bijection and every flow a flowjax distribution, so flowjax's own layers and `Transformed` mix in freely, and `fit_gaussianization_flow` trains any of them on gauss_flows's own loss. Constrained parameters (positive scales, simplex weights) are [`paramax`](https://github.com/danielward27/paramax) leaves, inverses without a closed form are [`optimistix`](https://github.com/patrick-kidger/optimistix) root finds with an implicit adjoint, and `HistogramCDF` is a monotone interpolant from [`functax`](https://github.com/jejjohnson/functax). The Gaussian maths of the flows (log-densities, structured covariances, Kalman filters, traces) comes from [`gaussx`](https://github.com/jejjohnson/gaussx), and the ODE solves of `FFJORD` from [`diffrax`](https://github.com/patrick-kidger/diffrax).
 
 <p align="center"><img src="https://raw.githubusercontent.com/jejjohnson/geostack/main/docs/images/libraries/gauss_flows_workspace_overview/gauss_flows_workspace_overview.png" alt="gauss_flows in one picture: you supply samples, an optional condition, a base and the constraints on the parameters; the log-likelihood is a term per layer, exact for a bijection, exact or a bound for a surjection or an injection, with each constrained parameter a map of a free one; gauss-flows-maps has a module for each kind of layer and gauss-flows-models one for flows, fits, bases, filters and measures; out come the density, samples, Gaussianized coordinates, information measures and layers for other libraries; flowjax and equinox, paramax, optimistix and lineax, functax, and gaussx and diffrax underneath" width="100%"></p>
 
@@ -164,7 +164,7 @@ flow_entropy = entropy(flow, n_samples=5000, key=mc_key)
 print(f"{exact_entropy:.3f} {cross_entropy:.3f} {flow_entropy:.3f}")
 ```
 
-This prints `5.109 5.275 5.258`: the exact entropy in nats, the held-out cross-entropy, 0.17 nats above it, and the flow's own entropy, 0.15 nats above it. The gap is the price of describing the sharp peak of each Laplace source with eight smooth Gaussian components per coordinate. Nothing here depends on the data being a linear mixture, so the same three calls estimate the entropy of retrieval errors or of an ensemble of model states.
+This prints `5.109 5.200 5.124`: the exact entropy in nats, the held-out cross-entropy, 0.09 nats above it, and the flow's own entropy, 0.02 nats above it. The gap is the price of describing the sharp peak of each Laplace source with eight smooth Gaussian components per coordinate. Nothing here depends on the data being a linear mixture, so the same three calls estimate the entropy of retrieval errors or of an ensemble of model states.
 
 The [quickstart](https://jejjohnson.github.io/gauss_flows/quickstart/) takes this further: the single-event calling convention, the same flow assembled by hand from `gauss-flows-maps` layers, and the closed-form RBIG fit as a warm start.
 
@@ -214,7 +214,7 @@ gauss_flows is part of the [GeoStack](https://github.com/jejjohnson/geostack): `
 
 | Concern | Owner |
 |---|---|
-| Bijections, distributions and the training loop the layers and flows extend | [`flowjax`](https://github.com/danielward27/flowjax) |
+| Bijections and distributions the layers and flows extend | [`flowjax`](https://github.com/danielward27/flowjax) |
 | Modules and pytrees | [`equinox`](https://github.com/patrick-kidger/equinox) |
 | Constrained parameters stored as leaves | [`paramax`](https://github.com/danielward27/paramax) |
 | Root finding with an implicit adjoint, and the linear solves under it | [`optimistix`](https://github.com/patrick-kidger/optimistix), [`lineax`](https://github.com/patrick-kidger/lineax) |

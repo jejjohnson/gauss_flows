@@ -49,7 +49,7 @@ tuned, losses = fit_gaussianization_flow(fit_key, warm, x_train)
 flow_entropy = entropy(tuned, n_samples=5000, key=mc_key)
 ```
 
-None of it is a new framework. The layers are [`gauss-flows-maps`](../gauss-flows-maps/README.md)' bijections and surjections, and every flow and base is a [`flowjax`](https://github.com/danielward27/flowjax) distribution, so `log_prob`, `sample` and flowjax's `fit_to_data` work on all of them. The Gaussian bases take their log-densities and draws from [`gaussx`](https://github.com/jejjohnson/gaussx) on [`lineax`](https://github.com/patrick-kidger/lineax) operators, so a low-rank or Kronecker covariance is not densified for it; the filters run gaussx's Kalman filters and ensemble analysis, and `FFJORD` integrates its ODE with [`diffrax`](https://github.com/patrick-kidger/diffrax) and takes the divergence as a gaussx trace.
+None of it is a new framework. The layers are [`gauss-flows-maps`](../gauss-flows-maps/README.md)' bijections and surjections, and every flow and base is a [`flowjax`](https://github.com/danielward27/flowjax) distribution, so `log_prob` and `sample` work on all of them, and `fit_gaussianization_flow` trains any of them, `SurVAEFlow` included. The Gaussian bases take their log-densities and draws from [`gaussx`](https://github.com/jejjohnson/gaussx) on [`lineax`](https://github.com/patrick-kidger/lineax) operators, so a low-rank or Kronecker covariance is not densified for it; the filters run gaussx's Kalman filters and ensemble analysis, and `FFJORD` integrates its ODE with [`diffrax`](https://github.com/patrick-kidger/diffrax) and takes the divergence as a gaussx trace.
 
 gauss-flows-models is one package of the gauss_flows workspace; the [workspace README](../../README.md) introduces it with the other.
 
@@ -147,7 +147,7 @@ tuned_cross_entropy = -tuned.log_prob(x_test).mean()
 print(f"{exact_entropy:.3f} {warm_cross_entropy:.3f} {tuned_cross_entropy:.3f}")
 ```
 
-This prints `5.109 5.298 5.265`: the exact entropy in nats, the closed-form RBIG fit 0.19 nats above it, and the refined fit 0.16 nats above it. Most of the remaining gap is the sharp peak of each Laplace source, which eight smooth Gaussian components per coordinate describe only roughly. Swap the samples for an ensemble of model states and the same two calls give its density.
+This prints `5.109 5.298 5.221`: the exact entropy in nats, the closed-form RBIG fit 0.19 nats above it, and the refined fit 0.11 nats above it. Most of the remaining gap is the sharp peak of each Laplace source, which eight smooth Gaussian components per coordinate describe only roughly. Swap the samples for an ensemble of model states and the same two calls give its density.
 
 The [quickstart](https://jejjohnson.github.io/gauss_flows/quickstart/) and the [information-theory tutorial](https://jejjohnson.github.io/gauss_flows/information-theory/) go on to entropy, total correlation and mutual information.
 
@@ -163,7 +163,7 @@ The [quickstart](https://jejjohnson.github.io/gauss_flows/quickstart/) and the [
 | Module | Symbols | Notes |
 |---|---|---|
 | `gauss_flows_models.flows` | `gaussianization_flow`, `coupling_gaussianization_flow`, `iterative_rbig`, `SurVAEFlow`, `ClassCondFlow`, `FFJORD`, `DiffeqMLP`, `DiffeqConcat` | Factories that return flowjax `Transformed` distributions, the SurVAE container, and the continuous flow with its vector fields |
-| `gauss_flows_models.inference` | `fit_gaussianization_flow`, `fit_rbig`, `fit_rbig_coupling` | Maximum likelihood on flowjax's `fit_to_data`, and the closed-form RBIG fits that also serve as warm starts |
+| `gauss_flows_models.inference` | `negative_log_likelihood`, `fit_gaussianization_flow`, `fit_rbig`, `fit_rbig_coupling` | The maximum-likelihood loss and a loop with early stopping around it, and the closed-form RBIG fits that also serve as warm starts |
 | `gauss_flows_models.distributions` | `AbstractOperatorGaussian`, `LowRankGaussian`, `StructuredGaussian`, `GMRFBase`, `GaussianFieldLike`, `LinearGaussianSSM`, `GaussianMixture`, `ConditionalDiagGaussian`, `ClassCondDiagGaussian`, `VonMisesFisher`, `UniformOnSphere` | Bases for a flow; the Gaussians on gaussx operators share `AbstractOperatorGaussian`, and `GMRFBase` takes any field that has what `GaussianFieldLike` lists |
 | `gauss_flows_models.filters` | `normalizing_kalman_filter`, `TransformFilter`, `ConjugateTransformFilter`, `rbig_conjugate_filter` | Kalman and ensemble filters run on Gaussianized states or observations |
 | `gauss_flows_models.info_theory` | `entropy`, `total_correlation`, `mutual_information`, `kl_divergence`, `negentropy`; `gaussian_entropy`, `gaussian_total_correlation`, `gaussian_mutual_information`, `gaussian_kl_divergence`; `entropy_reduction`, `total_correlation_reduction`, `kl_divergence_reduction`, `information_reduction` | Monte Carlo estimates from a fitted flow, closed forms for Gaussians on gaussx, and the RBIG-way estimates from samples |
@@ -189,7 +189,7 @@ gauss-flows-models sits in tier 0 of the GeoML layer of the [GeoStack](https://g
 | Concern | Owner |
 |---|---|
 | Bijections, surjections, conditioners and constrained parameters | [`gauss-flows-maps`](../gauss-flows-maps/README.md) |
-| Distributions, `Transformed`, `Scan` and the training loop | [`flowjax`](https://github.com/danielward27/flowjax) |
+| Distributions, `Transformed` and `Scan` | [`flowjax`](https://github.com/danielward27/flowjax) |
 | Gaussian log-densities and draws, structured covariances, Kalman filters, ensemble analysis and traces | [`gaussx`](https://github.com/jejjohnson/gaussx), on [`lineax`](https://github.com/patrick-kidger/lineax) |
 | ODE solves and their adjoints | [`diffrax`](https://github.com/patrick-kidger/diffrax) |
 | A flow as a NumPyro distribution, base or guide | [`pyrox-flows`](https://github.com/jejjohnson/pyrox/tree/main/packages/pyrox-flows) |

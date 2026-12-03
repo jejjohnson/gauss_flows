@@ -164,11 +164,11 @@ class TestFitRbigCoupling:
         the forward, and ``flow.sample`` collapses to a narrow blob.
         """
         import jax
-        from flowjax.train import fit_to_data
+        from gauss_flows_models.inference import fit_gaussianization_flow
 
         x = jr.normal(key, (512, 2))
         flow = fit_rbig_coupling(x, key2, n_layers=2, n_components=4)
-        trained, _ = fit_to_data(
+        trained, _ = fit_gaussianization_flow(
             jr.fold_in(key, 99),
             flow,
             x,

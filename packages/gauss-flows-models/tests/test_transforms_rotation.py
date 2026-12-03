@@ -75,7 +75,7 @@ def test_fixed_rotation_orthogonal_matrix_preserves_volume(key):
 
 def test_fixed_rotation_is_non_trainable(key):
     """``FixedRotation.matrix`` must sit in the non-trainable partition, else
-    ``fit_to_data`` will drift the matrix off the orthogonal manifold and
+    ``fit_gaussianization_flow`` will drift the matrix off the orthogonal manifold and
     ``flow.sample`` will silently produce collapsed output (while log_prob
     still reports plausible numbers — see `fit_rbig_coupling` regression).
     """
