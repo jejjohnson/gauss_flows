@@ -39,7 +39,7 @@ Parts 0 to 3 are written and Part 4 is under way; the rest are planned, and thei
   - 3.A · [The canonical RBIG loop](03_iterative_rbig/00_rbig_loop.ipynb)
   - 3.B · [Convergence and stopping criteria](03_iterative_rbig/01_convergence_stopping.ipynb)
   - 3.C · [Rotation-choice studies](03_iterative_rbig/02_rotation_choices.ipynb)
-  - 3.D · RBIG as a warm start for parametric flows (for now, the [warm-start example](03_rbig_warmstart.ipynb))
+  - 3.D · [RBIG as a warm start for parametric flows](04_parametric_flows/01_rbig_as_warm_start.ipynb), and the [warm-start example](03_rbig_warmstart.ipynb) for the start itself and for a coupling flow
   - 3.E · [Boundary issues and support extension](03_iterative_rbig/03_boundary_support.ipynb)
 - **[Part 4 · Parametric Gaussianization flows](04_parametric_flows/parametric_flows.md)**
   - 4.A · [NLL training of stacked blocks](04_parametric_flows/00_nll_training.ipynb)

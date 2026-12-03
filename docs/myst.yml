@@ -77,6 +77,7 @@ project:
         - file: notebooks/04_parametric_flows/parametric_flows.md
           children:
             - file: notebooks/04_parametric_flows/00_nll_training.ipynb
+            - file: notebooks/04_parametric_flows/01_rbig_as_warm_start.ipynb
         - file: equations.md
     - title: Examples
       children:

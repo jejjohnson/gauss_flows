@@ -302,3 +302,9 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-param-nll-split` | $\mathcal{L}(\theta) = \frac{1}{N} \sum_{n=1}^{N} \left( \frac{1}{2} \Vert f_\theta(\vect{x}_n) \Vert^2 + \frac{D_x}{2} \log 2\pi \right) - \frac{1}{N} \sum_{n=1}^{N} \log \vert \det \mat{J}_{f_\theta}(\vect{x}_n) \vert$ | [1. The objective, term by term](notebooks/04_parametric_flows/00_nll_training.ipynb), [](#eq-param-nll-split) |
 | `eq-param-scale` | $\mathcal{L}(\kappa) = \frac{\kappa^2}{2N} \sum_{n=1}^{N} \Vert \vect{x}_n \Vert^2 + \frac{D_x}{2} \log 2\pi - D_x \log \kappa$ | [1. The objective, term by term](notebooks/04_parametric_flows/00_nll_training.ipynb), [](#eq-param-scale) |
 | `eq-param-affine-base` | $\log \mathcal{N}(\vect{z}; \gvect{\mu}_z, \mathrm{diag}(\gvect{\sigma}_z^2)) = \log \mathcal{N}((\vect{z} - \gvect{\mu}_z) / \gvect{\sigma}_z; \vect{0}, \mat{I}) - \sum_{d=1}^{D_x} \log \sigma_{z,d}$ | [2. Training with pipekit-train](notebooks/04_parametric_flows/00_nll_training.ipynb), [](#eq-param-affine-base) |
+
+## RBIG as a warm start
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-param-warm-order` | $f_{\mathrm{cold}} = (\mat{Q}_K \circ g_K) \circ \ldots \circ (\mat{Q}_1 \circ g_1), \qquad f_{\mathrm{warm}} = (g_K \circ \mat{Q}_K) \circ \ldots \circ (g_1 \circ \mat{Q}_1)$ | [1. What the warm start hands over](notebooks/04_parametric_flows/01_rbig_as_warm_start.ipynb), [](#eq-param-warm-order) |
