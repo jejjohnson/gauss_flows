@@ -38,7 +38,7 @@ Parts 0 to 2 are written and Part 3 is under way; the rest are planned, and thei
 - **[Part 3 · Iterative Gaussianization (RBIG)](03_iterative_rbig/iterative_rbig.md)**
   - 3.A · [The canonical RBIG loop](03_iterative_rbig/00_rbig_loop.ipynb)
   - 3.B · [Convergence and stopping criteria](03_iterative_rbig/01_convergence_stopping.ipynb)
-  - 3.C · Rotation-choice studies
+  - 3.C · [Rotation-choice studies](03_iterative_rbig/02_rotation_choices.ipynb)
   - 3.D · RBIG as a warm start for parametric flows
   - 3.E · Boundary issues and support extension
 - **Part 4 · Parametric Gaussianization flows**

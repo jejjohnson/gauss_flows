@@ -72,6 +72,7 @@ project:
           children:
             - file: notebooks/03_iterative_rbig/00_rbig_loop.ipynb
             - file: notebooks/03_iterative_rbig/01_convergence_stopping.ipynb
+            - file: notebooks/03_iterative_rbig/02_rotation_choices.ipynb
         - file: equations.md
     - title: Examples
       children:
