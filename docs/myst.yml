@@ -44,7 +44,7 @@ project:
   toc:
     - file: index.md
     - file: quickstart.md
-    - title: Tutorials
+    - file: notebooks/tutorials.md
       children:
         - file: notebooks/00_foundations/foundations.md
           children:
