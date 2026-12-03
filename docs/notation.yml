@@ -6,12 +6,19 @@
 - symbol: '\vect{x}'
   meaning: input, a data point
   shape: '\mathbb{R}^{D_x}'
+  code: 'state'
 - symbol: '\vect{z}'
   meaning: latent, the Gaussianized point
   shape: '\mathbb{R}^{D_x}'
+  code: 'latent'
+- symbol: 'D_x'
+  meaning: dimension of the data and of the latent, which a bijection keeps equal
+  shape: '\mathbb{N}'
+  code: 'state, latent'
 - symbol: 'x, z'
   meaning: input and latent in one dimension
   shape: '\mathbb{R}'
+  code: 'state, latent'
 - symbol: 'f'
   meaning: the invertible map from data to latent, $\vect{z} = f(\vect{x})$
 - symbol: "f'(x)"
@@ -29,7 +36,7 @@
   meaning: identity matrix
   shape: '\mathbb{R}^{D_x \times D_x}'
 - symbol: '\mat{A}, \vect{b}'
-  meaning: matrix and offset of an affine map
+  meaning: matrix and offset of an affine map; the weight of a 1×1 convolution, and ActNorm's per-channel location
   shape: '\mathbb{R}^{D_x \times D_x}, \mathbb{R}^{D_x}'
 - symbol: '\mat{M}'
   meaning: fixed mixing matrix
@@ -40,7 +47,7 @@
   meaning: intermediate state after layer $k$, $\vect{x}_0 = \vect{x}$, $\vect{x}_K = \vect{z}$
   shape: '\mathbb{R}^{D_x}'
 - symbol: 'K'
-  meaning: number of layers in a composed map
+  meaning: number of layers in a composed map, or of reflections in a Householder product
   shape: '\mathbb{N}'
 - symbol: 'w, w_1, w_2'
   meaning: auxiliary standard-normal draws used to build toy data
@@ -54,6 +61,7 @@
 - symbol: 'N, \vect{x}_n'
   meaning: number of samples and sample $n$
   shape: '\mathbb{N}, \mathbb{R}^{D_x}'
+  code: 'sample'
 - symbol: 'F, F_d'
   meaning: CDF of a one-dimensional distribution, of coordinate $d$ of the data
   shape: '[0, 1]'
@@ -67,15 +75,18 @@
 - symbol: 'M'
   meaning: number of mixture components
   shape: '\mathbb{N}'
+  code: 'component'
 - symbol: 'w_m, \mu_m, \sigma_m'
   meaning: weight, mean and scale of mixture component $m$
   shape: '\mathbb{R}_{\ge 0}, \mathbb{R}, \mathbb{R}_{>0}'
 - symbol: '\tau'
   meaning: quantile level, $\tau = F(x)$
   shape: '(0, 1)'
+  code: 'quantile'
 - symbol: 'x^{(n)}, x^\star'
   meaning: bisection iterate after $n$ steps, and the root
   shape: '\mathbb{R}'
+  code: 'step'
 - symbol: '\varepsilon'
   meaning: clamp that keeps a CDF inside $[\varepsilon, 1 - \varepsilon]$ before the probit
   shape: '\mathbb{R}_{>0}'
@@ -105,3 +116,163 @@
 - symbol: '\vect{m}'
   meaning: the data after one marginal Gaussianization only
   shape: '\mathbb{R}^{D_x}'
+- symbol: 'T'
+  meaning: one-dimensional marginal map, $T = \Phi^{-1} \circ F$
+- symbol: '\hat{F}_N'
+  meaning: empirical CDF of $N$ samples
+  shape: '[0, 1]'
+- symbol: '\hat{F}, \hat{p}_x'
+  meaning: estimated CDF of one coordinate and its density, $\hat{p}_x = \hat{F}'$
+  shape: '[0, 1], \mathbb{R}_{\ge 0}'
+- symbol: '\mathcal{U}(0, 1)'
+  meaning: uniform distribution on the unit interval
+- symbol: '\lambda, \lambda_N'
+  meaning: gap in the DKW inequality, and its 95% band at $N$ samples
+  shape: '\mathbb{R}_{>0}'
+- symbol: 'L, l'
+  meaning: number of bins of a histogram or a spline, and the bin or knot index
+  shape: '\mathbb{N}'
+  code: 'bin, knot'
+- symbol: 'N_l'
+  meaning: number of samples in histogram bin $l$
+  shape: '\mathbb{N}'
+- symbol: 'h'
+  meaning: width of a histogram bin, or bandwidth of a kernel
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\hat{p}_h'
+  meaning: kernel density estimate with bandwidth $h$
+- symbol: 'x_n'
+  meaning: sample $n$ of a one-dimensional dataset
+  shape: '\mathbb{R}'
+- symbol: '\mathrm{BIC}(M)'
+  meaning: Bayesian information criterion of an $M$-component mixture
+  shape: '\mathbb{R}'
+- symbol: 'x_l, z_l'
+  meaning: input and output knots of a spline
+  shape: '\mathbb{R}'
+  code: 'knot'
+- symbol: 'B'
+  meaning: half-width of the spline interval $[-B, B]$
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\xi'
+  meaning: position of $x$ inside its spline bin
+  shape: '[0, 1]'
+- symbol: '\eta_l, s_l, \omega_l'
+  meaning: slope at knot $l$, slope of bin $l$, and $\eta_{l+1} + \eta_l - 2 s_l$
+  shape: '\mathbb{R}_{>0}, \mathbb{R}_{>0}, \mathbb{R}'
+- symbol: 'q_2, q_1, q_0'
+  meaning: coefficients of the quadratic that inverts a rational-quadratic spline
+  shape: '\mathbb{R}'
+- symbol: '\theta'
+  meaning: parameters of a CDF or of a trainable layer
+- symbol: '\mathcal{L}(\theta)'
+  meaning: mean negative log-likelihood of the data
+  shape: '\mathbb{R}'
+- symbol: '\alpha_m, \rho_m'
+  meaning: unconstrained logit and raw scale of mixture component $m$
+  shape: '\mathbb{R}'
+- symbol: "F'(x), F''(x)"
+  meaning: first and second derivative of a CDF $F$, the first being its density
+  shape: '\mathbb{R}'
+- symbol: 'a_n, b_n'
+  meaning: bracket around the root after $n$ steps
+  shape: '\mathbb{R}'
+- symbol: '\tilde{x}^{(n+1)}'
+  meaning: Newton proposal of the safeguarded hybrid
+  shape: '\mathbb{R}'
+- symbol: 'C'
+  meaning: constant of quadratic convergence
+  shape: '\mathbb{R}_{>0}'
+- symbol: '\mathrm{sg}, \hat{x}'
+  meaning: stop-gradient operator, and the one-step root
+- symbol: 'N_t, N_v, N_b'
+  meaning: numbers of training rows, held-out rows and points per batch
+  shape: '\mathbb{N}'
+  code: 'train, held_out, batch'
+- symbol: '\hat{\theta}'
+  meaning: trained parameters, from the epoch with the best held-out loss
+- symbol: '\mathrm{KL}[p \Vert q]'
+  meaning: Kullback–Leibler divergence of $p$ from $q$
+  shape: '\mathbb{R}_{\ge 0}'
+- symbol: '\mat{V}, \gmat{\Lambda}'
+  meaning: principal axes (the columns of $\mat{V}$) and the diagonal of variances along them, $\gmat{\Sigma}_x = \mat{V} \gmat{\Lambda} \mat{V}^\top$
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{G}, \mat{R}'
+  meaning: a matrix of independent standard normal entries and the upper-triangular factor of its QR factorisation
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{K}, \mat{W}'
+  meaning: Picard's whitening matrix and its orthogonal unmixing of the whitened data
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{U}_K, \mat{V}_K'
+  meaning: left and right singular vectors of $\mat{K}$
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\vect{u}, \vect{u}_k'
+  meaning: normal vector of a Householder reflection, of reflection $k$
+  shape: '\mathbb{R}^{D_x}'
+- symbol: '\mat{H}(\vect{u})'
+  meaning: Householder reflection across the hyperplane orthogonal to $\vect{u}$, $\mat{I} - 2 \vect{u} \vect{u}^\top / \Vert \vect{u} \Vert^2$
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{Q}_\star'
+  meaning: target orthogonal matrix of a fit
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\mat{S}, \psi'
+  meaning: skew-symmetric matrix, $\mat{S} = -\mat{S}^\top$, the parameter of the Cayley map and the matrix exponential, and the angle in one of its eigenvalues $\pm i \psi$
+  shape: '\mathbb{R}^{D_x \times D_x}, \mathbb{R}'
+- symbol: '\Vert \cdot \Vert_F'
+  meaning: Frobenius norm
+- symbol: '\mathcal{L}_0(\mat{A}), \mathcal{L}^\star(\mat{Q})'
+  meaning: the loss a flow reports when a free matrix's log-determinant is booked as zero, and the best mean negative log-likelihood over a per-coordinate affine map after the rotation $\mat{Q}$
+  shape: '\mathbb{R}'
+- symbol: '\vect{a}, \bar{\vect{x}}'
+  meaning: per-coordinate scales of an affine map, and the sample mean
+  shape: '\mathbb{R}^{D_x}'
+- symbol: 'P'
+  meaning: number of positions of an image, each holding a channel vector
+  shape: '\mathbb{N}'
+- symbol: '\mat{L}, \mat{U}'
+  meaning: unit lower-triangular and upper-triangular factors of $\mat{A}$, the diagonal of $\mat{U}$ positive
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\gmat{\Pi}'
+  meaning: a fixed permutation matrix
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\vect{s}'
+  meaning: ActNorm's positive per-channel scale
+  shape: '\mathbb{R}^{D_x}'
+- symbol: 'x_{(n)}'
+  meaning: the $n$-th smallest of the $N$ values of one coordinate (an order statistic)
+  shape: '\mathbb{R}'
+- symbol: '\hat{F}_{k,d}'
+  meaning: midpoint empirical CDF of coordinate $d$ of the state $\vect{x}_{k-1}$, fitted by RBIG layer $k$
+  shape: '[0, 1]'
+  code: 'marginal'
+- symbol: '\vect{e}_j, J'
+  meaning: unit direction $j$ of the $J$ directions a projection test uses
+  shape: '\mathbb{R}^{D_x}, \mathbb{N}'
+  code: 'directions'
+- symbol: '\hat{F}_{N,j}, \mathrm{KS}_{\max}'
+  meaning: empirical CDF of the projections $\vect{e}_j^\top \vect{z}_n$, and the largest Kolmogorov–Smirnov distance of a projection to $\mathcal{N}(0, 1)$
+  shape: '[0, 1]'
+  code: 'projection_ks'
+- symbol: '\beta'
+  meaning: strength of the shear that bends a standard-normal cloud into a banana
+  shape: '\mathbb{R}'
+- symbol: 'x_{k,d}'
+  meaning: coordinate $d$ of the state $\vect{x}_k$ after RBIG layer $k$
+  shape: '\mathbb{R}'
+- symbol: '\Delta_k, \Delta_\star'
+  meaning: KL divergence removed by RBIG layer $k$, the summed divergences of its input's marginals from $\mathcal{N}(0, 1)$, and the 95% quantile of its estimate on standard-normal data
+  shape: '\mathbb{R}_{\ge 0}'
+  code: 'traces, reduction_floor'
+- symbol: 'u_{\mathrm{s}}, x_{\mathrm{s}}'
+  meaning: level and value of the seam above which a parametric tail replaces the empirical CDF, mirrored below $1 - u_{\mathrm{s}}$
+  shape: '[0, 1], \mathbb{R}'
+  code: 'q_tail, seam'
+- symbol: 'G'
+  meaning: CDF of the generalised Pareto distribution fitted to the exceedances $x - x_{\mathrm{s}}$ over the seam
+- symbol: 'c, p_c'
+  meaning: a count, and the probabilities of the counts
+  shape: '\mathbb{N}'
+  code: 'counts'
+- symbol: 'u'
+  meaning: uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$
+  shape: '[0, 1)'

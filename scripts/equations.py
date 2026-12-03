@@ -171,13 +171,23 @@ def render(equations: list[Equation]) -> str:
     lines = [HEADER, "## Notation", ""]
     lines.append(
         "Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the "
-        "dimension of the data and of the latent, which a bijection keeps equal."
+        "dimension of the data and of the latent, which a bijection keeps equal. "
+        "In code gives the dimension name a notebook's jaxtyping annotations use "
+        'for the symbol (`Float[ArrayLike, "sample state"]`).'
     )
-    lines += ["", "| Symbol | Meaning | Shape |", "| --- | --- | --- |"]
+    lines += [
+        "",
+        "| Symbol | Meaning | Shape | In code |",
+        "| --- | --- | --- | --- |",
+    ]
     for entry in notation:
         shape = entry.get("shape")
         shape_cell = f"${shape}$" if shape else "—"
-        lines.append(f"| ${entry['symbol']}$ | {entry['meaning']} | {shape_cell} |")
+        code = entry.get("code")
+        code_cell = f"`{code}`" if code else "—"
+        lines.append(
+            f"| ${entry['symbol']}$ | {entry['meaning']} | {shape_cell} | {code_cell} |"
+        )
     page = None
     for eq in equations:
         if eq.page != page:
