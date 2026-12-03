@@ -287,3 +287,17 @@
   meaning: location and scale of a trainable normal base, $\mathcal{N}(\gvect{\mu}_z, \mathrm{diag}(\gvect{\sigma}_z^2))$
   shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}'
   code: 'base_dist.loc, base_dist.scale'
+- symbol: '\vect{x}_A, \vect{x}_B'
+  meaning: the passive half of a coupling layer's input, which it copies, and the active half, which it transforms
+  shape: '\mathbb{R}^{D_A}, \mathbb{R}^{D_B}'
+- symbol: 'D_A, D_B'
+  meaning: sizes of the passive and active halves of a coupling, $D_A + D_B = D_x$
+  shape: '\mathbb{N}'
+- symbol: 'c_\phi'
+  meaning: the conditioner of a coupling layer, a neural network with weights $\phi$ that maps the passive half to the transformer's parameters, $\theta = c_\phi(\vect{x}_A)$
+  code: 'nn_width, nn_depth'
+- symbol: 'T_\theta'
+  meaning: the transformer of a coupling layer, a monotone one-dimensional map with parameters $\theta$ applied to each active coordinate
+- symbol: '\gvect{\mu}_B, \gvect{\sigma}_B'
+  meaning: shift and positive scale of an affine coupling's active half, both functions of the passive half
+  shape: '\mathbb{R}^{D_B}, \mathbb{R}^{D_B}_{>0}'

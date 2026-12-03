@@ -46,8 +46,8 @@ Parts 0 to 3 are written and Part 4 is under way; the rest are planned, and thei
   - 4.B · Diagonal against coupling marginal flows (with the coupling flows, in Part 5)
   - 4.C · Factory walkthroughs: [`gaussianization_flow`](04_parametric_flows/00_nll_training.ipynb), and `coupling_gaussianization_flow` in Part 5
   - 4.D · [Layer-wise inspection](04_parametric_flows/02_layerwise_inspection.ipynb)
-- **Part 5 · Coupling-based Gaussianization**
-  - 5.A · The coupling pattern
+- **[Part 5 · Coupling-based Gaussianization](05_coupling/coupling_flows.md)**
+  - 5.A · [The coupling pattern](05_coupling/00_coupling_pattern.ipynb)
   - 5.B · The bijector menu for couplings
   - 5.C · Conditioner architectures
   - 5.D · Mask design

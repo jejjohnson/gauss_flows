@@ -79,6 +79,9 @@ project:
             - file: notebooks/04_parametric_flows/00_nll_training.ipynb
             - file: notebooks/04_parametric_flows/01_rbig_as_warm_start.ipynb
             - file: notebooks/04_parametric_flows/02_layerwise_inspection.ipynb
+        - file: notebooks/05_coupling/coupling_flows.md
+          children:
+            - file: notebooks/05_coupling/00_coupling_pattern.ipynb
         - file: equations.md
     - title: Examples
       children:
