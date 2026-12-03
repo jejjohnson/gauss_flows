@@ -1,0 +1,46 @@
+[project]
+name = "gauss-flows-docs"
+version = "0.0.0"
+description = "Shared helpers and dependencies for the gauss_flows tutorials (docs workspace; never published)."
+requires-python = ">=3.12"
+# The helpers themselves need only plotting; everything the notebooks import is in
+# the `notebooks` extra, so the library packages never depend on any of it.
+dependencies = [
+    "gauss-flows-maps",
+    "gauss-flows-models",
+    "matplotlib>=3.11.2",
+    "numpy",
+]
+
+[project.optional-dependencies]
+notebooks = [
+    # rbig is the maintainer's NumPy RBIG package, used by the tutorials as a second
+    # reference implementation. Installed from GitHub (see tool.uv.sources).
+    "rbig",
+    "scipy>=1.13",
+    # scikit-learn draws the toy datasets (make_moons); the package fits RBIG's
+    # mixtures in JAX.
+    "scikit-learn>=1.3",
+    "seaborn>=0.13",
+    "watermark>=2.6.0",
+    "ipykernel>=7.3.0",
+    # The notebooks train with pipekit-train's TrainingLoop on gauss_flows's own loss
+    # (gauss_flows#221). Pinned in tool.uv.sources to pipekit main after its stack #378-#392 merged,
+    # until a pipekit-train release carries it.
+    "pipekit-ops",
+    "pipekit-train[equinox]",
+]
+
+[tool.uv.sources]
+gauss-flows-maps = { workspace = true }
+gauss-flows-models = { workspace = true }
+pipekit-ops = { git = "https://github.com/jejjohnson/pipekit.git", rev = "7568691f7827607196d642dca20fd15a93049f91", subdirectory = "packages/pipekit-ops" }
+pipekit-train = { git = "https://github.com/jejjohnson/pipekit.git", rev = "7568691f7827607196d642dca20fd15a93049f91", subdirectory = "packages/pipekit-train" }
+rbig = { git = "https://github.com/jejjohnson/rbig.git", rev = "dc4c7ca1f1b0f4c6d005c073743b73e9a3622f65" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gauss_flows_docs"]

@@ -12,11 +12,12 @@ classifiers = ["Private :: Do Not Upload"]
 dependencies = []
 
 [tool.uv.workspace]
-members = ["packages/*"]
+members = ["packages/*", "docs"]
 
 [tool.uv.sources]
 gauss-flows-maps = { workspace = true }
 gauss-flows-models = { workspace = true }
+gauss-flows-docs = { workspace = true }
 
 [project.urls]
 Repository = "https://github.com/jejjohnson/gauss_flows"
@@ -53,21 +54,10 @@ docs = [
     "jupytext>=1.19.6",
     "ipykernel>=7.3.0",
     "nbconvert>=7.17.2",
-    # matplotlib, seaborn and watermark are needed only to re-execute the
-    # notebooks (the add-notebook skill); the docs build renders their stored
-    # outputs and never runs them.
-    "matplotlib>=3.11.2",
-    "seaborn>=0.13",
-    "watermark>=2.6.0",
-    # scikit-learn draws the notebooks' toy datasets (make_moons); the package
-    # itself fits RBIG's mixtures in JAX.
-    "scikit-learn>=1.3",
-    # The notebooks train with pipekit-train's TrainingLoop on gauss_flows's own
-    # loss (gauss_flows#221). Docs only: nothing under packages/ imports it. Pinned
-    # to the head of the pipekit stack #378-#392 (trainable leaves, key leaves,
-    # restore_best, clip_norm) until a pipekit-train release carries it.
-    "pipekit-ops @ git+https://github.com/jejjohnson/pipekit.git@7568691f7827607196d642dca20fd15a93049f91#subdirectory=packages/pipekit-ops",
-    "pipekit-train[equinox] @ git+https://github.com/jejjohnson/pipekit.git@7568691f7827607196d642dca20fd15a93049f91#subdirectory=packages/pipekit-train",
+    # Everything the notebooks import, with the shared helpers they use, comes from
+    # the docs workspace package (docs/pyproject.toml); the docs build renders the
+    # stored outputs and never runs the notebooks.
+    "gauss-flows-docs[notebooks]",
     # pygments 2.20.0 dropped the None -> '' coercion for HtmlFormatter(filename=...),
     # but pymdownx.highlight 10.21.x still passes the untitled-code-block title
     # through as None. Pin until a fixed pymdown-extensions release ships
@@ -95,7 +85,7 @@ ignore = ["E402", "E721", "E731", "E741", "RUF002"]
 # Docs notebooks mix pedagogical exposition with tight plotting calls;
 # allow longer lines, skip zip(strict=...) / closure-capture pedantry,
 # and accept Greek letters in math-heavy markdown.
-"docs/notebooks/*.ipynb" = ["E501", "B023", "B905", "F541", "RUF003", "I001"]
+"docs/notebooks/**/*.ipynb" = ["E501", "B023", "B905", "F541", "RUF003", "I001"]
 # The conditioners moved unchanged from geonnax, with its jaxtyping shape strings
 # (`Float[Array, " C"]`, which trip F722 and which UP037 must not unquote) and
 # Greek letters in comments.
