@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/jejjohnson/gauss_flows/compare/gauss-flows-maps-v0.3.0...gauss-flows-maps-v0.3.1) (2026-12-03)
+
+
+### Features
+
+* **inference:** fit flows on gauss_flows's own loss and loop, without flowjax.train ([10a8b4a](https://github.com/jejjohnson/gauss_flows/commit/10a8b4ac9e0b97a891a00d7a66107d3ed5d91c5e)), closes [#221](https://github.com/jejjohnson/gauss_flows/issues/221)
+* **inference:** fit flows on gauss_flows's own loss and loop, without flowjax.train ([#222](https://github.com/jejjohnson/gauss_flows/issues/222)) ([edf8a2e](https://github.com/jejjohnson/gauss_flows/commit/edf8a2e14aee15c2fae58634b18b68bf01c9f789))
+
 ## [0.3.0](https://github.com/jejjohnson/gauss_flows/compare/gauss-flows-maps-v0.2.1...gauss-flows-maps-v0.3.0) (2026-12-02)
 
 
