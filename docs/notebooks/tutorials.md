@@ -15,7 +15,7 @@ The normalizing-flow cousins of Gaussianization (MAF, IAF, NSF, Glow, FFJORD) ap
 
 ## Curriculum at a glance
 
-Parts 0 to 2 are written and Part 3 is under way; the rest are planned, and their notebooks will be linked here as they land.
+Parts 0 to 3 are written and Part 4 is under way; the rest are planned, and their notebooks will be linked here as they land.
 
 - **[Part 0 · Foundations](00_foundations/foundations.md)**
   - 0.A · Change of variables and the log-determinant: [change of variables](00_foundations/00_change_of_variables.ipynb), [composition](00_foundations/01_composition_logdet.ipynb), [forward and inverse](00_foundations/02_forward_vs_inverse.ipynb)
@@ -41,11 +41,11 @@ Parts 0 to 2 are written and Part 3 is under way; the rest are planned, and thei
   - 3.C · [Rotation-choice studies](03_iterative_rbig/02_rotation_choices.ipynb)
   - 3.D · RBIG as a warm start for parametric flows (for now, the [warm-start example](03_rbig_warmstart.ipynb))
   - 3.E · [Boundary issues and support extension](03_iterative_rbig/03_boundary_support.ipynb)
-- **Part 4 · Parametric Gaussianization flows**
-  - 4.A · NLL training of stacked blocks
-  - 4.B · Diagonal against coupling marginal flows
-  - 4.C · Factory walkthroughs
-  - 4.D · Layer-wise inspection
+- **[Part 4 · Parametric Gaussianization flows](04_parametric_flows/parametric_flows.md)**
+  - 4.A · [NLL training of stacked blocks](04_parametric_flows/00_nll_training.ipynb)
+  - 4.B · Diagonal against coupling marginal flows (with the coupling flows, in Part 5)
+  - 4.C · Factory walkthroughs: [`gaussianization_flow`](04_parametric_flows/00_nll_training.ipynb), and `coupling_gaussianization_flow` in Part 5
+  - 4.D · Layer-wise inspection (for now, the [Gaussianization flow example](01_gaussianization_flow_2d.ipynb))
 - **Part 5 · Coupling-based Gaussianization**
   - 5.A · The coupling pattern
   - 5.B · The bijector menu for couplings

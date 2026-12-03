@@ -102,6 +102,9 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $G$ | CDF of the generalised Pareto distribution fitted to the exceedances $x - x_{\mathrm{s}}$ over the seam | — | — |
 | $c, p_c$ | a count, and the probabilities of the counts | $\mathbb{N}$ | `counts` |
 | $u$ | uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$ | $[0, 1)$ | — |
+| $f_\theta$ | a flow from data to latent whose blocks have trainable parameters $\theta$ | — | `gaussianization_flow` |
+| $\kappa$ | scale of the toy map $f_\kappa(\vect{x}) = \kappa \vect{x}$ | $\mathbb{R}_{>0}$ | `scales` |
+| $\gvect{\mu}_z, \gvect{\sigma}_z$ | location and scale of a trainable normal base, $\mathcal{N}(\gvect{\mu}_z, \mathrm{diag}(\gvect{\sigma}_z^2))$ | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}$ | `base_dist.loc, base_dist.scale` |
 
 ## Change of variables from scratch
 
@@ -291,3 +294,11 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | --- | --- | --- |
 | `eq-rbig-pareto-tail` | $\hat{F}(x) = u_{\mathrm{s}} + (1 - u_{\mathrm{s}}) G(x - x_{\mathrm{s}})$ | [5. Generating beyond the range](notebooks/03_iterative_rbig/03_boundary_support.ipynb), [](#eq-rbig-pareto-tail) |
 | `eq-rbig-dequant` | $\log p_c(c) \ge \mathbb{E}_{u \sim \mathcal{U}(0, 1)}[\log p_x(c + u)]$ | [6. Discrete data](notebooks/03_iterative_rbig/03_boundary_support.ipynb), [](#eq-rbig-dequant) |
+
+## NLL training of a Gaussianization flow
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-param-nll-split` | $\mathcal{L}(\theta) = \frac{1}{N} \sum_{n=1}^{N} \left( \frac{1}{2} \Vert f_\theta(\vect{x}_n) \Vert^2 + \frac{D_x}{2} \log 2\pi \right) - \frac{1}{N} \sum_{n=1}^{N} \log \vert \det \mat{J}_{f_\theta}(\vect{x}_n) \vert$ | [1. The objective, term by term](notebooks/04_parametric_flows/00_nll_training.ipynb), [](#eq-param-nll-split) |
+| `eq-param-scale` | $\mathcal{L}(\kappa) = \frac{\kappa^2}{2N} \sum_{n=1}^{N} \Vert \vect{x}_n \Vert^2 + \frac{D_x}{2} \log 2\pi - D_x \log \kappa$ | [1. The objective, term by term](notebooks/04_parametric_flows/00_nll_training.ipynb), [](#eq-param-scale) |
+| `eq-param-affine-base` | $\log \mathcal{N}(\vect{z}; \gvect{\mu}_z, \mathrm{diag}(\gvect{\sigma}_z^2)) = \log \mathcal{N}((\vect{z} - \gvect{\mu}_z) / \gvect{\sigma}_z; \vect{0}, \mat{I}) - \sum_{d=1}^{D_x} \log \sigma_{z,d}$ | [2. Training with pipekit-train](notebooks/04_parametric_flows/00_nll_training.ipynb), [](#eq-param-affine-base) |

@@ -276,3 +276,14 @@
 - symbol: 'u'
   meaning: uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$
   shape: '[0, 1)'
+- symbol: 'f_\theta'
+  meaning: a flow from data to latent whose blocks have trainable parameters $\theta$
+  code: 'gaussianization_flow'
+- symbol: '\kappa'
+  meaning: scale of the toy map $f_\kappa(\vect{x}) = \kappa \vect{x}$
+  shape: '\mathbb{R}_{>0}'
+  code: 'scales'
+- symbol: '\gvect{\mu}_z, \gvect{\sigma}_z'
+  meaning: location and scale of a trainable normal base, $\mathcal{N}(\gvect{\mu}_z, \mathrm{diag}(\gvect{\sigma}_z^2))$
+  shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}'
+  code: 'base_dist.loc, base_dist.scale'

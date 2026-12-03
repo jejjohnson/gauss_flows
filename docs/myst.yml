@@ -74,6 +74,9 @@ project:
             - file: notebooks/03_iterative_rbig/01_convergence_stopping.ipynb
             - file: notebooks/03_iterative_rbig/02_rotation_choices.ipynb
             - file: notebooks/03_iterative_rbig/03_boundary_support.ipynb
+        - file: notebooks/04_parametric_flows/parametric_flows.md
+          children:
+            - file: notebooks/04_parametric_flows/00_nll_training.ipynb
         - file: equations.md
     - title: Examples
       children:
