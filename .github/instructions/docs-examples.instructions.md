@@ -221,6 +221,32 @@ In the tutorials (`docs/notebooks/<part>/`) every display equation is written on
 
 The tutorials in `docs/notebooks/<part>/` call `use_compact_figures()` from `gauss_flows_docs.plotting` (the docs workspace package, `docs/pyproject.toml`) once in their setup cell. It stores every figure as a 256-colour palette PNG, which looks the same and is about a third of the size. `tests/test_tutorial_notebook_sizes.py` checks that every figure is a palette PNG of at most 150 KB and every notebook at most 500 KB.
 
+## Code Cells
+
+The code cells of the tutorials read as maths first, in the form of the maintainer's `style-code-sketch`, so a reader can match each line to an equation.
+
+- **Above each operation**, in this order: a marker on a call into the stack (`# today (rbig)`, `# today (gauss_flows)`, `# today (pipekit)`) or on a function the notebook defines (`# user`), then the equation in Unicode or a short description. The equation never names its MyST label (`# τ = F̂_N(x)`, not `# τ = F̂_N(x), eq-ecdf-pit`); labels belong to the markdown.
+- **One operation per line**, a blank line between operations, descriptive names (`samples`, `levels_rbig`, never `x` or `z`), no comment beside code, no chained call that hides an intermediate result, and no cell over 15 lines of code: split it, with one sentence of markdown between the pieces.
+- **Shapes are jaxtyping annotations**, never comments: `levels: Float[ArrayLike, "sample state"] = ...`, with `from jaxtyping import ArrayLike, Float, Int`. `ArrayLike` covers NumPy and JAX arrays alike, so a shape has one annotation whichever library made the array. A tuple unpack declares each name on its own line just above it. Ruff's F722 is ignored for notebooks, since it reads a shape string as a forward annotation.
+- **A shape used twice gets an alias**, defined just above its first use and never in a block at the top: `PerSample = Float[ArrayLike, " sample"]`. The alias is the dimension names in CapWords (`SampleState`, `StateComponent`), `Per<Dim>` for one dimension (`PerSample`, `PerTestPoint`, `PerComponent`), and `Scalar` for `Float[ArrayLike, ""]`.
+- **The `# Shapes:` header** opens the cell where a dimension first appears and gives its maths size and its count: `# Shapes: sample (N) = 6,000; state (D_x) = 1; test = 400 evaluation points`.
+
+Dimension names come from one vocabulary, shared with the maintainer's `style-python` and recorded in the In code column of `docs/notation.yml`:
+
+| Dim | Maths size | Meaning |
+| --- | --- | --- |
+| `sample` | $N$ | draws of the data |
+| `state` | $D_x$ | coordinates of the data $\vect{x}$ |
+| `latent` | $D_x$ | coordinates of the latent $\vect{z}$ |
+| `test` | | points where a function is evaluated: a plotting grid, check points, points outside the data |
+| `component` | $M$ | mixture components |
+| `bin`, `knot` | $L$, $L + 1$ | histogram or spline bins, and their edges |
+| `quantile` | | levels $\tau$ at which an inverse is evaluated (`level` is kept for vertical levels) |
+| `step`, `epoch` | | iterations of a solver, epochs of training |
+| `train`, `held_out`, `batch` | $N_t$, $N_v$, $N_b$ | the training rows, the held-out rows, one batch |
+
+A notebook that needs another dimension (the sample sizes of a convergence study, say) names it once in its `# Shapes:` header. Two different grids that meet in one expression get distinct names (`test`, `sample`), and otherwise every evaluation grid is `test`.
+
 ## Matplotlib Style
 
 **Defaults only** — no `plt.style.use` and no `rcParams` tweaks:

@@ -6,12 +6,19 @@
 - symbol: '\vect{x}'
   meaning: input, a data point
   shape: '\mathbb{R}^{D_x}'
+  code: 'state'
 - symbol: '\vect{z}'
   meaning: latent, the Gaussianized point
   shape: '\mathbb{R}^{D_x}'
+  code: 'latent'
+- symbol: 'D_x'
+  meaning: dimension of the data and of the latent, which a bijection keeps equal
+  shape: '\mathbb{N}'
+  code: 'state, latent'
 - symbol: 'x, z'
   meaning: input and latent in one dimension
   shape: '\mathbb{R}'
+  code: 'state, latent'
 - symbol: 'f'
   meaning: the invertible map from data to latent, $\vect{z} = f(\vect{x})$
 - symbol: "f'(x)"
@@ -54,6 +61,7 @@
 - symbol: 'N, \vect{x}_n'
   meaning: number of samples and sample $n$
   shape: '\mathbb{N}, \mathbb{R}^{D_x}'
+  code: 'sample'
 - symbol: 'F, F_d'
   meaning: CDF of a one-dimensional distribution, of coordinate $d$ of the data
   shape: '[0, 1]'
@@ -67,15 +75,18 @@
 - symbol: 'M'
   meaning: number of mixture components
   shape: '\mathbb{N}'
+  code: 'component'
 - symbol: 'w_m, \mu_m, \sigma_m'
   meaning: weight, mean and scale of mixture component $m$
   shape: '\mathbb{R}_{\ge 0}, \mathbb{R}, \mathbb{R}_{>0}'
 - symbol: '\tau'
   meaning: quantile level, $\tau = F(x)$
   shape: '(0, 1)'
+  code: 'quantile'
 - symbol: 'x^{(n)}, x^\star'
   meaning: bisection iterate after $n$ steps, and the root
   shape: '\mathbb{R}'
+  code: 'step'
 - symbol: '\varepsilon'
   meaning: clamp that keeps a CDF inside $[\varepsilon, 1 - \varepsilon]$ before the probit
   shape: '\mathbb{R}_{>0}'
@@ -121,6 +132,7 @@
 - symbol: 'L, l'
   meaning: number of bins of a histogram or a spline, and the bin or knot index
   shape: '\mathbb{N}'
+  code: 'bin, knot'
 - symbol: 'N_l'
   meaning: number of samples in histogram bin $l$
   shape: '\mathbb{N}'
@@ -138,6 +150,7 @@
 - symbol: 'x_l, z_l'
   meaning: input and output knots of a spline
   shape: '\mathbb{R}'
+  code: 'knot'
 - symbol: 'B'
   meaning: half-width of the spline interval $[-B, B]$
   shape: '\mathbb{R}_{>0}'
@@ -175,5 +188,6 @@
 - symbol: 'N_t, N_v, N_b'
   meaning: numbers of training rows, held-out rows and points per batch
   shape: '\mathbb{N}'
+  code: 'train, held_out, batch'
 - symbol: '\hat{\theta}'
   meaning: trained parameters, from the epoch with the best held-out loss
