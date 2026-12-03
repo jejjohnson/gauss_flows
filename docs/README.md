@@ -21,6 +21,12 @@ mystmd is a Node CLI (`npm install -g mystmd`), not a uv dependency. CI installs
 
 The notebooks in `docs/notebooks/` are executed by hand and committed with their outputs; mystmd renders those outputs and never re-executes a notebook (the build does not pass `--execute`). Training a flow on every docs build would take minutes, so a notebook is re-run only when its code changes (the `add-notebook` skill).
 
+## The docs workspace
+
+The tutorials in `docs/notebooks/<part>/` import a small helper package that lives in the docs folder itself: `docs/pyproject.toml` defines `gauss-flows-docs` (import `gauss_flows_docs`, a uv workspace member that is never published). Its `notebooks` extra pulls in everything the notebooks need (rbig from GitHub, scipy, scikit-learn, seaborn, watermark, the pinned pipekit-train), and the root `docs` dependency group installs it, so `uv sync --group docs` is still the one install. `gauss_flows_docs.plotting` gives every figure one look and stores it as a palette PNG, and `gauss_flows_docs.environment` prints the version readout.
+
+Every display equation of the tutorials is written once, with an `eq-<topic>-<name>` label, and referenced elsewhere by that label. `uv run poe equations` collects them, with the notation table in `docs/notation.yml`, into the equation bank `docs/equations.md`.
+
 ## Why the split
 
 mystmd is much better at prose: real cross-references, first-class notebook
