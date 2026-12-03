@@ -66,8 +66,8 @@ docs = [
     # loss (gauss_flows#221). Docs only: nothing under packages/ imports it. Pinned
     # to the head of the pipekit stack #378-#392 (trainable leaves, key leaves,
     # restore_best, clip_norm) until a pipekit-train release carries it.
-    "pipekit-ops @ git+https://github.com/jejjohnson/pipekit.git@b3873560fd752b34c6824b3a2548c82e94fbaed0#subdirectory=packages/pipekit-ops",
-    "pipekit-train[equinox] @ git+https://github.com/jejjohnson/pipekit.git@b3873560fd752b34c6824b3a2548c82e94fbaed0#subdirectory=packages/pipekit-train",
+    "pipekit-ops @ git+https://github.com/jejjohnson/pipekit.git@7568691f7827607196d642dca20fd15a93049f91#subdirectory=packages/pipekit-ops",
+    "pipekit-train[equinox] @ git+https://github.com/jejjohnson/pipekit.git@7568691f7827607196d642dca20fd15a93049f91#subdirectory=packages/pipekit-train",
     # pygments 2.20.0 dropped the None -> '' coercion for HtmlFormatter(filename=...),
     # but pymdownx.highlight 10.21.x still passes the untitled-code-block title
     # through as None. Pin until a fixed pymdown-extensions release ships

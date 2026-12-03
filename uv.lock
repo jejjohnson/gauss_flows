@@ -960,8 +960,8 @@ docs = [
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.6" },
     { name = "nbconvert", specifier = ">=7.17.2" },
-    { name = "pipekit-ops", git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-ops&rev=b3873560fd752b34c6824b3a2548c82e94fbaed0" },
-    { name = "pipekit-train", extras = ["equinox"], git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-train&rev=b3873560fd752b34c6824b3a2548c82e94fbaed0" },
+    { name = "pipekit-ops", git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-ops&rev=7568691f7827607196d642dca20fd15a93049f91" },
+    { name = "pipekit-train", extras = ["equinox"], git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-train&rev=7568691f7827607196d642dca20fd15a93049f91" },
     { name = "pygments", specifier = ">=2.21.0,<2.22" },
     { name = "scikit-learn", specifier = ">=1.3" },
     { name = "seaborn", specifier = ">=0.13" },
@@ -2327,15 +2327,24 @@ wheels = [
 ]
 
 [[package]]
+name = "pipekit-experiment"
+version = "0.2.2"
+source = { git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-experiment&rev=7568691f7827607196d642dca20fd15a93049f91#7568691f7827607196d642dca20fd15a93049f91" }
+dependencies = [
+    { name = "pipekit-ops" },
+]
+
+[[package]]
 name = "pipekit-ops"
 version = "0.4.0"
-source = { git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-ops&rev=b3873560fd752b34c6824b3a2548c82e94fbaed0#b3873560fd752b34c6824b3a2548c82e94fbaed0" }
+source = { git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-ops&rev=7568691f7827607196d642dca20fd15a93049f91#7568691f7827607196d642dca20fd15a93049f91" }
 
 [[package]]
 name = "pipekit-train"
-version = "0.3.3"
-source = { git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-train&rev=b3873560fd752b34c6824b3a2548c82e94fbaed0#b3873560fd752b34c6824b3a2548c82e94fbaed0" }
+version = "0.3.4"
+source = { git = "https://github.com/jejjohnson/pipekit.git?subdirectory=packages%2Fpipekit-train&rev=7568691f7827607196d642dca20fd15a93049f91#7568691f7827607196d642dca20fd15a93049f91" }
 dependencies = [
+    { name = "pipekit-experiment" },
     { name = "pipekit-ops" },
 ]
 
