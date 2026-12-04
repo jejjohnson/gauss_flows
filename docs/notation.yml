@@ -20,7 +20,7 @@
   shape: '\mathbb{R}'
   code: 'state, latent'
 - symbol: 'f'
-  meaning: the invertible map from data to latent, $\vect{z} = f(\vect{x})$
+  meaning: the invertible map from data to latent, $\vect{z} = f(\vect{x})$; a conditional flow's map $f(\vect{x}; \vect{y})$ is invertible in $\vect{x}$ for each context $\vect{y}$
 - symbol: "f'(x)"
   meaning: derivative of a 1-D map
   shape: '\mathbb{R}'
@@ -277,7 +277,7 @@
   meaning: uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$
   shape: '[0, 1)'
 - symbol: 'f_\theta'
-  meaning: a flow from data to latent whose blocks have trainable parameters $\theta$
+  meaning: a flow from data to latent whose blocks have trainable parameters $\theta$; $f_\theta(\vect{x}; y)$ when it reads a context
   code: 'gaussianization_flow'
 - symbol: '\kappa'
   meaning: scale of the toy map $f_\kappa(\vect{x}) = \kappa \vect{x}$
@@ -294,7 +294,7 @@
   meaning: sizes of the passive and active halves of a coupling, $D_A + D_B = D_x$
   shape: '\mathbb{N}'
 - symbol: 'c_\phi'
-  meaning: the conditioner of a coupling layer, a neural network with weights $\phi$ that maps the passive half to the transformer's parameters, $\theta = c_\phi(\vect{x}_A)$
+  meaning: the conditioner of a coupling layer, a neural network with weights $\phi$ that maps the passive half to the transformer's parameters, $\theta = c_\phi(\vect{x}_A)$; a conditional coupling also reads the context, $\theta = c_\phi(\vect{x}_A, \vect{y})$
   code: 'nn_width, nn_depth'
 - symbol: 'T_\theta'
   meaning: the transformer of a coupling layer, a monotone one-dimensional map with parameters $\theta$ applied to each active coordinate
@@ -371,22 +371,22 @@
   code: 'observation'
 - symbol: '\mathrm{dec}_\theta'
   meaning: decoder of a latent ODE, with generative weights $\theta$ shared with its field $\vect{v}_\theta$
-- symbol: '\vect{v}_\phi, \vect{h}, D_h'
-  meaning: encoder's vector field, its hidden state and the hidden dimension
-  shape: ', \mathbb{R}^{D_h}, \mathbb{N}'
+- symbol: '\vect{v}_\phi, \vect{h}, \vect{h}'', D_h'
+  meaning: encoder's vector field, a hidden activation (in Part 6 the encoder's hidden state, in Part 7 the activation a conditioning layer modulates), the modulated activation, and the hidden dimension
+  shape: ', \mathbb{R}^{D_h}, \mathbb{R}^{D_h}, \mathbb{N}'
   code: 'hidden'
 - symbol: '\hat{\vect{x}}(t)'
   meaning: piecewise-linear path through one trajectory's observations
   shape: '\mathbb{R}^{D_x}'
 - symbol: '\sigma_{\mathrm{obs}}'
-  meaning: fixed noise scale of a latent ODE's observations
+  meaning: fixed noise scale of a latent ODE's observations; the noise standard deviation of an inverse problem's observation
   shape: '\mathbb{R}_{>0}'
 - symbol: 'q_\phi(\vect{z}_0 \mid \mathcal{X}), \gvect{\mu}_\phi, \gvect{\sigma}_\phi'
   meaning: encoder's diagonal Gaussian posterior over the code, its mean and its standard deviations
   shape: ', \mathbb{R}^{D_z}, \mathbb{R}^{D_z}_{>0}'
 - symbol: '\gvect{\varepsilon}'
-  meaning: standard-normal draw of a reparametrised sample, $\vect{z}_0 = \gvect{\mu}_\phi + \gvect{\sigma}_\phi \odot \gvect{\varepsilon}$
-  shape: '\mathbb{R}^{D_z}'
+  meaning: standard-normal draw of a reparametrised sample, $\vect{z}_0 = \gvect{\mu}_\phi + \gvect{\sigma}_\phi \odot \gvect{\varepsilon}$; in Part 7, the noise of an observation, $\gvect{\varepsilon} \sim \mathcal{N}(\vect{0}, \sigma_{\mathrm{obs}}^2 \mat{I})$
+  shape: '\mathbb{R}^{D_z}, \mathbb{R}^{D_y}'
 - symbol: '\bar{q}'
   meaning: aggregate posterior, the average of the training trajectories' posteriors
 - symbol: 'I_q[n; \vect{z}_0]'
@@ -395,3 +395,49 @@
 - symbol: '\alpha(t), \alpha_0, s'
   meaning: angle of a toy spiral, its start angle and its direction of turn ($\pm 1$)
   shape: '\mathbb{R}, [0, 2\pi), \{-1, 1\}'
+- symbol: 'y, \vect{y}, D_y'
+  meaning: context of a conditional flow (a one-hot label, a covariate, or the observation $\vect{y} = \mat{H} \vect{x} + \gvect{\varepsilon}$ of an inverse problem) and its dimension; the flow learns $p_x(\vect{x} \mid \vect{y})$
+  shape: '\mathbb{R}^{D_y}, \mathbb{N}'
+  code: 'condition, cond_dim, context, observation'
+- symbol: '\gvect{\beta}(\vect{y}), \gvect{\gamma}(\vect{y})'
+  meaning: shift and positive scale that a context sets by FiLM, as in `Conditioner`'s $\gvect{\gamma}(\vect{y}) \odot g(\vect{x}) + \gvect{\beta}(\vect{y})$; for a conditional diagonal Gaussian base, its mean and standard deviations
+  shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}'
+  code: 'modulation(condition)'
+- symbol: 'g'
+  meaning: in Part 7, the inner bijection that `Conditioner` wraps between FiLM steps on its input and its output
+- symbol: '\tilde{\vect{z}}'
+  meaning: the latent standardised by a conditional base, $(f(\vect{x}; \vect{y}) - \gvect{\beta}(\vect{y})) \oslash \gvect{\gamma}(\vect{y})$
+  shape: '\mathbb{R}^{D_x}'
+  code: 'latent'
+- symbol: '\vect{w}'
+  meaning: standard-normal noise that generates a toy conditional family
+  shape: '\mathbb{R}^{D_x}'
+- symbol: 'p_d(x_d \mid y)'
+  meaning: conditional marginal density of coordinate $d$, the factor an elementwise conditional flow learns
+- symbol: '\chi^2_2, F_{\chi^2_2}'
+  meaning: chi-square distribution with two degrees of freedom, the law of $\lVert \vect{z} \rVert^2$ for $\vect{z} \sim \mathcal{N}(\vect{0}, \mat{I}_2)$, and its CDF $1 - e^{-s/2}$
+- symbol: '\tilde{u}'
+  meaning: probability integral transform of $\lVert \vect{z} \rVert^2$, uniform on $[0, 1]$ for a calibrated two-dimensional flow
+  shape: '[0, 1]'
+  code: 'pit'
+- symbol: '\mat{H}'
+  meaning: linear observation operator of an inverse problem (Householder's $\mat{H}(\vect{u})$ always carries its argument)
+  shape: '\mathbb{R}^{D_y \times D_x}'
+  code: 'observation_operator'
+- symbol: 'p(\vect{x} \mid \vect{y})'
+  meaning: exact posterior of the state given an observation
+- symbol: 'q_\theta(\vect{x} \mid \vect{y})'
+  meaning: amortised posterior, a conditional flow trained on simulated pairs $(\vect{x}, \vect{y})$
+- symbol: '\gvect{\mu}_{x \mid y}, \gmat{\Sigma}_{x \mid y}'
+  meaning: mean and covariance of the Gaussian posterior of a linear-Gaussian inverse problem
+  shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}'
+  code: 'posterior_mean, posterior_cov'
+- symbol: 'H[\vect{x} \mid \vect{y}]'
+  meaning: conditional entropy of the state given the observation, the floor of the conditional NLL
+  shape: '\mathbb{R}'
+- symbol: '\Delta'
+  meaning: amortisation gap, $\mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})]$
+  shape: '\mathbb{R}_{\ge 0}'
+- symbol: 'a(\vect{x})'
+  meaning: acceptance probability of the rejection sampler, the likelihood scaled to a maximum of 1
+  shape: '[0, 1]'
