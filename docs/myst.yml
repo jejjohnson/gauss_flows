@@ -79,6 +79,16 @@ project:
             - file: notebooks/04_parametric_flows/00_nll_training.ipynb
             - file: notebooks/04_parametric_flows/01_rbig_as_warm_start.ipynb
             - file: notebooks/04_parametric_flows/02_layerwise_inspection.ipynb
+        - file: notebooks/05_coupling/coupling_flows.md
+          children:
+            - file: notebooks/05_coupling/00_coupling_pattern.ipynb
+            - file: notebooks/05_coupling/01_bijector_menu.ipynb
+            - file: notebooks/05_coupling/02_conditioner_architectures.ipynb
+            - file: notebooks/05_coupling/03_mask_design.ipynb
+            - file: notebooks/05_coupling/04_diagonal_vs_coupling.ipynb
+            - file: notebooks/05_coupling/05_coupling_warm_start.ipynb
+            - file: notebooks/05_coupling/06_coupling_diagonal_equivalence.ipynb
+            - file: notebooks/05_coupling/07_depth_residual_stability.ipynb
         - file: equations.md
     - title: Examples
       children:

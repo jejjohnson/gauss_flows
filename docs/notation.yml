@@ -287,3 +287,43 @@
   meaning: location and scale of a trainable normal base, $\mathcal{N}(\gvect{\mu}_z, \mathrm{diag}(\gvect{\sigma}_z^2))$
   shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}'
   code: 'base_dist.loc, base_dist.scale'
+- symbol: '\vect{x}_A, \vect{x}_B'
+  meaning: the passive half of a coupling layer's input, which it copies, and the active half, which it transforms
+  shape: '\mathbb{R}^{D_A}, \mathbb{R}^{D_B}'
+- symbol: 'D_A, D_B'
+  meaning: sizes of the passive and active halves of a coupling, $D_A + D_B = D_x$
+  shape: '\mathbb{N}'
+- symbol: 'c_\phi'
+  meaning: the conditioner of a coupling layer, a neural network with weights $\phi$ that maps the passive half to the transformer's parameters, $\theta = c_\phi(\vect{x}_A)$
+  code: 'nn_width, nn_depth'
+- symbol: 'T_\theta'
+  meaning: the transformer of a coupling layer, a monotone one-dimensional map with parameters $\theta$ applied to each active coordinate
+- symbol: '\gvect{\mu}_B, \gvect{\sigma}_B'
+  meaning: shift and positive scale of an affine coupling's active half, both functions of the passive half
+  shape: '\mathbb{R}^{D_B}, \mathbb{R}^{D_B}_{>0}'
+- symbol: 'r_0, t_0'
+  meaning: positive scale and shift of the linear part of a deep-sigmoid transformer
+  shape: '\mathbb{R}_{>0}, \mathbb{R}'
+  code: 'base_scale, bias'
+- symbol: 'r_m, k_m, t_m'
+  meaning: positive amplitude, positive slope and shift of sigmoid unit $m$ of a deep-sigmoid transformer
+  shape: '\mathbb{R}_{>0}, \mathbb{R}_{>0}, \mathbb{R}'
+  code: 'amplitudes, slopes, shifts'
+- symbol: '\varsigma'
+  meaning: the logistic sigmoid, $\varsigma(u) = 1 / (1 + e^{-u})$
+- symbol: 'b'
+  meaning: the bound on a mixture-CDF coupling's log-scales, which pass through $b \tanh(u)$
+  shape: '\mathbb{R}_{>0}'
+  code: 'log_scale_bound'
+- symbol: '\mat{W}_{\mathrm{out}}, \vect{b}_{\mathrm{out}}'
+  meaning: weight and bias of a conditioner's readout layer; a fresh gauss_flows coupling has $\mat{W}_{\mathrm{out}} = \mat{0}$, so its parameters are $\vect{b}_{\mathrm{out}}$ whatever the copied half
+- symbol: '\vect{v}(\vect{x}_A)'
+  meaning: output of the conditioner's last hidden layer, the features the readout weighs
+- symbol: 'r'
+  meaning: residual branch of a residual map $y = x + r(x)$
+- symbol: 'a_r, \omega_r'
+  meaning: amplitude and frequency of the toy residual branch $r(x) = a_r \sin(\omega_r x)$
+  shape: '\mathbb{R}'
+- symbol: '\mathrm{Lip}(r)'
+  meaning: Lipschitz constant of $r$; the residual map is invertible when it is below 1
+  shape: '\mathbb{R}'
