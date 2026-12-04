@@ -356,7 +356,7 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 
 | Label | Equation | Derived in |
 | --- | --- | --- |
-| `eq-cpl-warm-readout` | $\theta = \mat{W}_{\mathrm{out}} \vect{v}(\vect{x}_A) + \vect{b}_{\mathrm{out}}$ | [2. Both starts are marginal maps](notebooks/05_coupling/05_coupling_warm_start.ipynb), [](#eq-cpl-warm-readout) |
+| `eq-cpl-warm-readout` | $\theta = \mat{W}_{\mathrm{out}} \vect{v}(\vect{x}_A) + \vect{b}_{\mathrm{out}}$ | [2. The warm start is a marginal map](notebooks/05_coupling/05_coupling_warm_start.ipynb), [](#eq-cpl-warm-readout) |
 
 ## Coupling and diagonal equivalence
 
