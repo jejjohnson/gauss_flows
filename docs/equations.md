@@ -110,6 +110,15 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $c_\phi$ | the conditioner of a coupling layer, a neural network with weights $\phi$ that maps the passive half to the transformer's parameters, $\theta = c_\phi(\vect{x}_A)$ | — | `nn_width, nn_depth` |
 | $T_\theta$ | the transformer of a coupling layer, a monotone one-dimensional map with parameters $\theta$ applied to each active coordinate | — | — |
 | $\gvect{\mu}_B, \gvect{\sigma}_B$ | shift and positive scale of an affine coupling's active half, both functions of the passive half | $\mathbb{R}^{D_B}, \mathbb{R}^{D_B}_{>0}$ | — |
+| $r_0, t_0$ | positive scale and shift of the linear part of a deep-sigmoid transformer | $\mathbb{R}_{>0}, \mathbb{R}$ | `base_scale, bias` |
+| $r_m, k_m, t_m$ | positive amplitude, positive slope and shift of sigmoid unit $m$ of a deep-sigmoid transformer | $\mathbb{R}_{>0}, \mathbb{R}_{>0}, \mathbb{R}$ | `amplitudes, slopes, shifts` |
+| $\varsigma$ | the logistic sigmoid, $\varsigma(u) = 1 / (1 + e^{-u})$ | — | — |
+| $b$ | the bound on a mixture-CDF coupling's log-scales, which pass through $b \tanh(u)$ | $\mathbb{R}_{>0}$ | `log_scale_bound` |
+| $\mat{W}_{\mathrm{out}}, \vect{b}_{\mathrm{out}}$ | weight and bias of a conditioner's readout layer; a fresh gauss_flows coupling has $\mat{W}_{\mathrm{out}} = \mat{0}$, so its parameters are $\vect{b}_{\mathrm{out}}$ whatever the copied half | — | — |
+| $\vect{v}(\vect{x}_A)$ | output of the conditioner's last hidden layer, the features the readout weighs | — | — |
+| $r$ | residual branch of a residual map $y = x + r(x)$ | — | — |
+| $a_r, \omega_r$ | amplitude and frequency of the toy residual branch $r(x) = a_r \sin(\omega_r x)$ | $\mathbb{R}$ | — |
+| $\mathrm{Lip}(r)$ | Lipschitz constant of $r$; the residual map is invertible when it is below 1 | $\mathbb{R}$ | — |
 
 ## Change of variables from scratch
 
@@ -323,3 +332,41 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-cpl-jacobian` | $\mat{J}_f(\vect{x}) = \begin{pmatrix} \mat{I} & \mat{0} \\ \partial \vect{z}_B / \partial \vect{x}_A & \mathrm{diag}(\gvect{\sigma}_B(\vect{x}_A)) \end{pmatrix}$ | [2. The triangular Jacobian](notebooks/05_coupling/00_coupling_pattern.ipynb), [](#eq-cpl-jacobian) |
 | `eq-cpl-logdet` | $\log \vert \det \mat{J}_f(\vect{x}) \vert = \sum_{d \in B} \log \sigma_{B,d}(\vect{x}_A)$ | [2. The triangular Jacobian](notebooks/05_coupling/00_coupling_pattern.ipynb), [](#eq-cpl-logdet) |
 | `eq-cpl-inverse` | $\begin{aligned} \vect{x}_A &= \vect{z}_A, \\ \theta &= c_\phi(\vect{z}_A), \\ \vect{x}_B &= T_\theta^{-1}(\vect{z}_B) \end{aligned}$ | [3. The inverse never inverts the network](notebooks/05_coupling/00_coupling_pattern.ipynb), [](#eq-cpl-inverse) |
+
+## The transformer menu for coupling
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cpl-menu-sigmoid` | $T_\theta(x) = r_0 x + t_0 + \sum_{m=1}^{M} r_m \varsigma(k_m x + t_m)$ | [](notebooks/05_coupling/01_bijector_menu.ipynb), [](#eq-cpl-menu-sigmoid) |
+
+## Mask design for coupling flows
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cpl-mask-fixed` | $f(\vect{x})_A = (f_K \circ \ldots \circ f_1)(\vect{x})_A = \vect{x}_A$ | [1. The same mask in every layer](notebooks/05_coupling/03_mask_design.ipynb), [](#eq-cpl-mask-fixed) |
+| `eq-cpl-mask-alternate` | $f = (\gmat{\Pi} \circ f_K) \circ \ldots \circ (\gmat{\Pi} \circ f_1)$ | [2. Flipping the coordinates between layers](notebooks/05_coupling/03_mask_design.ipynb), [](#eq-cpl-mask-alternate) |
+
+## Diagonal against coupling flows
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cpl-diag-jacobian` | $\mat{J}_{g_k}(\vect{x}) = \mathrm{diag}(T_1'(x_1), \ldots, T_{D_x}'(x_{D_x}))$ | [](notebooks/05_coupling/04_diagonal_vs_coupling.ipynb), [](#eq-cpl-diag-jacobian) |
+
+## RBIG warm start for coupling flows
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cpl-warm-readout` | $\theta = \mat{W}_{\mathrm{out}} \vect{v}(\vect{x}_A) + \vect{b}_{\mathrm{out}}$ | [2. Both starts are marginal maps](notebooks/05_coupling/05_coupling_warm_start.ipynb), [](#eq-cpl-warm-readout) |
+
+## Coupling and diagonal equivalence
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cpl-equiv-constant` | $\begin{aligned} \vect{z}_A &= \vect{x}_A, \\ \vect{z}_B &= T_{\vect{b}_{\mathrm{out}}}(\vect{x}_B) \end{aligned}$ | [1. Why a zero readout gives a marginal map](notebooks/05_coupling/06_coupling_diagonal_equivalence.ipynb), [](#eq-cpl-equiv-constant) |
+
+## Depth, gradients and residual maps
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cpl-depth-residual` | $y = x + r(x)$ | [3. Residual maps](notebooks/05_coupling/07_depth_residual_stability.ipynb), [](#eq-cpl-depth-residual) |
+| `eq-cpl-depth-fixed-point` | $x^{(n+1)} = y - r(x^{(n)})$ | [3. Residual maps](notebooks/05_coupling/07_depth_residual_stability.ipynb), [](#eq-cpl-depth-fixed-point) |

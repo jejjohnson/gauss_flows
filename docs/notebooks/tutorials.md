@@ -39,20 +39,21 @@ Parts 0 to 3 are written and Part 4 is under way; the rest are planned, and thei
   - 3.A · [The canonical RBIG loop](03_iterative_rbig/00_rbig_loop.ipynb)
   - 3.B · [Convergence and stopping criteria](03_iterative_rbig/01_convergence_stopping.ipynb)
   - 3.C · [Rotation-choice studies](03_iterative_rbig/02_rotation_choices.ipynb)
-  - 3.D · [RBIG as a warm start for parametric flows](04_parametric_flows/01_rbig_as_warm_start.ipynb), and the [warm-start example](03_rbig_warmstart.ipynb) for the start itself and for a coupling flow
+  - 3.D · [RBIG as a warm start for parametric flows](04_parametric_flows/01_rbig_as_warm_start.ipynb), and the [warm-start example](03_rbig_warmstart.ipynb) for the start itself and for a coupling flow, which [Part 5](05_coupling/05_coupling_warm_start.ipynb) trains
   - 3.E · [Boundary issues and support extension](03_iterative_rbig/03_boundary_support.ipynb)
 - **[Part 4 · Parametric Gaussianization flows](04_parametric_flows/parametric_flows.md)**
   - 4.A · [NLL training of stacked blocks](04_parametric_flows/00_nll_training.ipynb)
-  - 4.B · Diagonal against coupling marginal flows (with the coupling flows, in Part 5)
-  - 4.C · Factory walkthroughs: [`gaussianization_flow`](04_parametric_flows/00_nll_training.ipynb), and `coupling_gaussianization_flow` in Part 5
+  - 4.B · [Diagonal against coupling marginal flows](05_coupling/04_diagonal_vs_coupling.ipynb), in Part 5
+  - 4.C · Factory walkthroughs: [`gaussianization_flow`](04_parametric_flows/00_nll_training.ipynb), and [`coupling_gaussianization_flow`](05_coupling/04_diagonal_vs_coupling.ipynb) in Part 5
   - 4.D · [Layer-wise inspection](04_parametric_flows/02_layerwise_inspection.ipynb)
 - **[Part 5 · Coupling-based Gaussianization](05_coupling/coupling_flows.md)**
   - 5.A · [The coupling pattern](05_coupling/00_coupling_pattern.ipynb)
-  - 5.B · The bijector menu for couplings
-  - 5.C · Conditioner architectures
-  - 5.D · Mask design
-  - 5.E · Coupling and diagonal equivalence
-  - 5.F · Depth, residual coupling and stability
+  - 5.B · [The transformer menu for couplings](05_coupling/01_bijector_menu.ipynb)
+  - 5.C · [Conditioner architectures](05_coupling/02_conditioner_architectures.ipynb)
+  - 5.D · [Mask design](05_coupling/03_mask_design.ipynb)
+  - 5.E · [RBIG warm start for coupling flows](05_coupling/05_coupling_warm_start.ipynb)
+  - 5.F · [Coupling and diagonal equivalence](05_coupling/06_coupling_diagonal_equivalence.ipynb)
+  - 5.G · [Depth, gradients and residual maps](05_coupling/07_depth_residual_stability.ipynb)
 - **Part 6 · Continuous-time Gaussianization** (a bridge)
   - 6.A · FFJORD
   - 6.B · The Hutchinson trace estimator
