@@ -47,7 +47,7 @@
   meaning: intermediate state after layer $k$, $\vect{x}_0 = \vect{x}$, $\vect{x}_K = \vect{z}$
   shape: '\mathbb{R}^{D_x}'
 - symbol: 'K'
-  meaning: number of layers in a composed map, or of reflections in a Householder product
+  meaning: number of layers in a composed map, or of reflections in a Householder product; in Part 8, notebook 01, the number of importance draws
   shape: '\mathbb{N}'
 - symbol: 'w, w_1, w_2'
   meaning: auxiliary standard-normal draws used to build toy data
@@ -99,7 +99,7 @@
 - symbol: '\mathcal{P}(\gvect{\mu}_x, \gmat{\Sigma}_x)'
   meaning: set of all densities with that mean and covariance
 - symbol: '\mathbb{H}[p]'
-  meaning: differential entropy of a density, in nats
+  meaning: differential entropy of a density, in nats; $\mathbb{H}[s]$ is the entropy of a discrete sign
   shape: '\mathbb{R}'
 - symbol: '\mathrm{Neg}[p]'
   meaning: negentropy, the entropy gap to the Gaussian with the same mean and covariance
@@ -114,7 +114,7 @@
   meaning: energy distance from $p_z$ to $\mathcal{N}(\vect{0}, \mat{I})$
   shape: '\mathbb{R}_{\ge 0}'
 - symbol: '\vect{m}'
-  meaning: the data after one marginal Gaussianization only
+  meaning: the data after one marginal Gaussianization only; in Part 8, notebook 01, the mean that standardises dequantised counts
   shape: '\mathbb{R}^{D_x}'
 - symbol: 'T'
   meaning: one-dimensional marginal map, $T = \Phi^{-1} \circ F$
@@ -201,7 +201,7 @@
   meaning: a matrix of independent standard normal entries and the upper-triangular factor of its QR factorisation
   shape: '\mathbb{R}^{D_x \times D_x}'
 - symbol: '\mat{K}, \mat{W}'
-  meaning: Picard's whitening matrix and its orthogonal unmixing of the whitened data
+  meaning: Picard's whitening matrix and its orthogonal unmixing of the whitened data; in Part 8, $\mat{W} \in \mathbb{R}^{D_x \times D_z}$ is the loading of probabilistic PCA
   shape: '\mathbb{R}^{D_x \times D_x}'
 - symbol: '\mat{U}_K, \mat{V}_K'
   meaning: left and right singular vectors of $\mat{K}$
@@ -233,10 +233,10 @@
   meaning: unit lower-triangular and upper-triangular factors of $\mat{A}$, the diagonal of $\mat{U}$ positive
   shape: '\mathbb{R}^{D_x \times D_x}'
 - symbol: '\gmat{\Pi}'
-  meaning: a fixed permutation matrix
+  meaning: a fixed permutation matrix; in Part 8, one drawn uniformly from the $D_x!$ permutations by a stochastic permutation layer
   shape: '\mathbb{R}^{D_x \times D_x}'
 - symbol: '\vect{s}'
-  meaning: ActNorm's positive per-channel scale
+  meaning: ActNorm's positive per-channel scale; in Part 8, a pattern of signs, one per coordinate, in $\{-1, 1\}^{D_x}$; in Part 8, notebook 01, also the standard deviation that standardises dequantised counts
   shape: '\mathbb{R}^{D_x}'
 - symbol: 'x_{(n)}'
   meaning: the $n$-th smallest of the $N$ values of one coordinate (an order statistic)
@@ -270,11 +270,11 @@
 - symbol: 'G'
   meaning: CDF of the generalised Pareto distribution fitted to the exceedances $x - x_{\mathrm{s}}$ over the seam
 - symbol: 'c, p_c'
-  meaning: a count, and the probabilities of the counts
+  meaning: a count, and the probabilities of the counts; $p_c(\vect{c})$ for a vector of counts
   shape: '\mathbb{N}'
   code: 'counts'
 - symbol: 'u'
-  meaning: uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$
+  meaning: uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$; in Part 8, $\vect{u} \sim \mathcal{U}[0, 1)^{D_x}$ dequantises a vector of counts
   shape: '[0, 1)'
 - symbol: 'f_\theta'
   meaning: a flow from data to latent whose blocks have trainable parameters $\theta$; $f_\theta(\vect{x}; y)$ when it reads a context
@@ -288,10 +288,10 @@
   shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}'
   code: 'base_dist.loc, base_dist.scale'
 - symbol: '\vect{x}_A, \vect{x}_B'
-  meaning: the passive half of a coupling layer's input, which it copies, and the active half, which it transforms
+  meaning: the passive half of a coupling layer's input, which it copies, and the active half, which it transforms; in Part 8, the coordinates a slice keeps and drops
   shape: '\mathbb{R}^{D_A}, \mathbb{R}^{D_B}'
 - symbol: 'D_A, D_B'
-  meaning: sizes of the passive and active halves of a coupling, $D_A + D_B = D_x$
+  meaning: sizes of the passive and active halves of a coupling, $D_A + D_B = D_x$; in Part 8, the numbers of coordinates a slice keeps and drops
   shape: '\mathbb{N}'
 - symbol: 'c_\phi'
   meaning: the conditioner of a coupling layer, a neural network with weights $\phi$ that maps the passive half to the transformer's parameters, $\theta = c_\phi(\vect{x}_A)$; a conditional coupling also reads the context, $\theta = c_\phi(\vect{x}_A, \vect{y})$
@@ -360,7 +360,7 @@
   meaning: sample mean and sample covariance (divided by $N$) of the training rows
   shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}'
 - symbol: '\vect{z}_0, D_z'
-  meaning: code of a latent ODE, the state of its latent ODE at $t = 0$, and its dimension
+  meaning: code of a latent ODE, the state of its latent ODE at $t = 0$, and its dimension; in Part 8, $D_z$ is the latent dimension of a VAE layer
   shape: '\mathbb{R}^{D_z}, \mathbb{N}'
   code: 'code'
 - symbol: '\mathcal{X}, \mathcal{X}_n'
@@ -379,7 +379,7 @@
   meaning: piecewise-linear path through one trajectory's observations
   shape: '\mathbb{R}^{D_x}'
 - symbol: '\sigma_{\mathrm{obs}}'
-  meaning: fixed noise scale of a latent ODE's observations; the noise standard deviation of an inverse problem's observation
+  meaning: fixed noise scale of a latent ODE's observations; the noise standard deviation of an inverse problem's observation; in Part 8, the isotropic noise scale of probabilistic PCA
   shape: '\mathbb{R}_{>0}'
 - symbol: 'q_\phi(\vect{z}_0 \mid \mathcal{X}), \gvect{\mu}_\phi, \gvect{\sigma}_\phi'
   meaning: encoder's diagonal Gaussian posterior over the code, its mean and its standard deviations
@@ -393,10 +393,10 @@
   meaning: mutual information between the index of a training trajectory and its code under the encoder
   shape: '\mathbb{R}_{\ge 0}'
 - symbol: '\alpha(t), \alpha_0, s'
-  meaning: angle of a toy spiral, its start angle and its direction of turn ($\pm 1$)
+  meaning: angle of a toy spiral, its start angle and its direction of turn ($\pm 1$); in Part 8, $s$ is the sign of a one-dimensional point
   shape: '\mathbb{R}, [0, 2\pi), \{-1, 1\}'
 - symbol: 'y, \vect{y}, D_y'
-  meaning: context of a conditional flow (a one-hot label, a covariate, or the observation $\vect{y} = \mat{H} \vect{x} + \gvect{\varepsilon}$ of an inverse problem) and its dimension; the flow learns $p_x(\vect{x} \mid \vect{y})$
+  meaning: context of a conditional flow (a one-hot label, a covariate, or the observation $\vect{y} = \mat{H} \vect{x} + \gvect{\varepsilon}$ of an inverse problem) and its dimension; the flow learns $p_x(\vect{x} \mid \vect{y})$; in Part 8, notebook 00, $y$ is the magnitude $\vert z \vert$ of the generative absolute value
   shape: '\mathbb{R}^{D_y}, \mathbb{N}'
   code: 'condition, cond_dim, context, observation'
 - symbol: '\gvect{\beta}(\vect{y}), \gvect{\gamma}(\vect{y})'
@@ -433,7 +433,7 @@
   shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}'
   code: 'posterior_mean, posterior_cov'
 - symbol: 'H[\vect{x} \mid \vect{y}]'
-  meaning: conditional entropy of the state given the observation, the floor of the conditional NLL
+  meaning: conditional entropy of the state given the observation, the floor of the conditional NLL; $H[x_3 \mid \vect{x}_A]$ is the floor of a slice decoder's NLL
   shape: '\mathbb{R}'
 - symbol: '\Delta'
   meaning: amortisation gap, $\mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})]$
@@ -441,3 +441,54 @@
 - symbol: 'a(\vect{x})'
   meaning: acceptance probability of the rejection sampler, the likelihood scaled to a maximum of 1
   shape: '[0, 1]'
+- symbol: 'q(\vect{z} \mid \vect{x}), p(\vect{x} \mid \vect{z})'
+  meaning: a SurVAE layer's inference and generative conditionals, from data to latent and back (a stochastic layer's encoder and decoder); a point mass for a deterministic direction
+- symbol: 'p(\vect{z} \mid \vect{x})'
+  meaning: the true posterior of a layer's latent given its input, at which the gap of the layer vanishes
+- symbol: '\mathcal{V}(\vect{x}, \vect{z}), \mathcal{V}_k, \mathcal{V}_\ell'
+  meaning: a layer's likelihood contribution, $\log p(\vect{x} \mid \vect{z}) - \log q(\vect{z} \mid \vect{x})$ at one draw $\vect{z} \sim q(\vect{z} \mid \vect{x})$, and that of layer $k$ or $\ell$ of a chain; a log-determinant for a bijection
+  shape: '\mathbb{R}'
+- symbol: '\mathcal{E}(\vect{x}, \vect{z})'
+  meaning: a layer's gap, $\log q(\vect{z} \mid \vect{x}) - \log p(\vect{z} \mid \vect{x})$; zero for bijections and inference surjections, a KL divergence on average otherwise
+  shape: '\mathbb{R}'
+- symbol: 'p_{\mathrm{sym}}'
+  meaning: the symmetric counterpart of a density, its average over the $2^{D_x}$ sign patterns
+- symbol: 'a, a_s'
+  meaning: the probability that the sign is positive, and the probability of the sign a point actually has
+  shape: '[0, 1]'
+- symbol: 'p_y, z_k'
+  meaning: in the generative direction of the absolute value, the density of the magnitude $y = \vert z \vert$, and the preimages $z_k$ it sums over
+- symbol: 'D_x!'
+  meaning: the number of orders of $D_x$ distinct coordinates, the branches of sort
+  shape: '\mathbb{N}'
+- symbol: '\mu, \sigma'
+  meaning: the trainable mean and standard deviation of a one-dimensional normal base
+  shape: '\mathbb{R}, \mathbb{R}_{> 0}'
+- symbol: 'p_\phi(\vect{x}_B \mid \vect{x}_A), p_\theta(\vect{x}_A)'
+  meaning: a slice's decoder, the conditional density of the dropped coordinates given the kept ones, and the density of the flow below the slice; their product is the model's density
+- symbol: 'I[\vect{x}_A; \vect{x}_B]'
+  meaning: mutual information between the kept and the dropped coordinates, what a slice whose decoder ignores $\vect{x}_A$ loses on average
+  shape: '\mathbb{R}_{\ge 0}'
+- symbol: '\vect{u}, q_\phi(\vect{u} \mid \vect{x})'
+  meaning: auxiliary coordinates appended by an augmentation layer, and the encoder they are drawn from
+  shape: '\mathbb{R}^{D_u}'
+- symbol: 'p_\theta(\vect{x}, \vect{u}), p_\theta(\vect{u} \mid \vect{x})'
+  meaning: an augmented flow's joint density of the data and the auxiliary coordinates, and its posterior of the auxiliary coordinates, at which the gap of the bound vanishes
+- symbol: 'u_j, \Delta u'
+  meaning: quadrature nodes for integrating out a one-dimensional auxiliary coordinate, and their spacing
+  shape: '\mathbb{R}, \mathbb{R}_{>0}'
+- symbol: '\vect{c}, P_\theta(\vect{c})'
+  meaning: a vector of counts, and the model's probability of it, the mass its density puts on the unit box $\vect{c} + [0, 1)^{D_x}$
+  shape: '\mathbb{N}^{D_x}, [0, 1]'
+- symbol: '\vect{v}, \tilde{\vect{v}}, \tilde{p}_\theta'
+  meaning: dequantised counts $\vect{c} + \vect{u}$, the same standardised, $(\vect{v} - \vect{m}) / \vect{s}$, and the flow's density in standardised units
+  shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x}'
+- symbol: '\gvect{\mu}_x'
+  meaning: offset of probabilistic PCA, the mean of its data
+  shape: '\mathbb{R}^{D_x}'
+- symbol: '\gvect{\mu}_{z \mid x}, \gmat{\Sigma}_{z \mid x}, \gmat{\Lambda}_{z \mid x}'
+  meaning: mean, covariance and precision of probabilistic PCA's exact posterior $p(\vect{z} \mid \vect{x})$; the covariance and the precision are the same for every $\vect{x}$
+  shape: '\mathbb{R}^{D_z}, \mathbb{R}^{D_z \times D_z}, \mathbb{R}^{D_z \times D_z}'
+- symbol: '\vect{x}^{+}'
+  meaning: positive data, $e^{\vect{x}}$ elementwise, made by stacking an exponential bijection on a VAE layer
+  shape: '\mathbb{R}^{D_x}_{>0}'

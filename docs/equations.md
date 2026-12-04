@@ -26,7 +26,7 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\mat{M}$ | fixed mixing matrix | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $f_k$ | layer $k$ of a composed map $f = f_K \circ \ldots \circ f_1$ | — | — |
 | $\vect{x}_k$ | intermediate state after layer $k$, $\vect{x}_0 = \vect{x}$, $\vect{x}_K = \vect{z}$ | $\mathbb{R}^{D_x}$ | — |
-| $K$ | number of layers in a composed map, or of reflections in a Householder product | $\mathbb{N}$ | — |
+| $K$ | number of layers in a composed map, or of reflections in a Householder product; in Part 8, notebook 01, the number of importance draws | $\mathbb{N}$ | — |
 | $w, w_1, w_2$ | auxiliary standard-normal draws used to build toy data | $\mathbb{R}$ | — |
 | $d$ | coordinate index, $d = 1, \ldots, D_x$ | $\mathbb{N}$ | — |
 | $z_d$ | coordinate $d$ of $\vect{z}$, with density $p_{z_d}$, mean $\mu_d$ and standard deviation $\sigma_d$ | $\mathbb{R}$ | — |
@@ -43,12 +43,12 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\delta$ | tolerance of the round-trip test | $\mathbb{R}_{>0}$ | — |
 | $\gvect{\mu}_x, \gmat{\Sigma}_x$ | mean and covariance of the input | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}$ | — |
 | $\mathcal{P}(\gvect{\mu}_x, \gmat{\Sigma}_x)$ | set of all densities with that mean and covariance | — | — |
-| $\mathbb{H}[p]$ | differential entropy of a density, in nats | $\mathbb{R}$ | — |
+| $\mathbb{H}[p]$ | differential entropy of a density, in nats; $\mathbb{H}[s]$ is the entropy of a discrete sign | $\mathbb{R}$ | — |
 | $\mathrm{Neg}[p]$ | negentropy, the entropy gap to the Gaussian with the same mean and covariance | $\mathbb{R}_{\ge 0}$ | — |
 | $\mathrm{TC}[p_z]$ | total correlation, the sum of marginal entropies minus the joint entropy | $\mathbb{R}_{\ge 0}$ | — |
 | $\gamma_{1,d}, \gamma_{2,d}$ | skewness and excess kurtosis of coordinate $d$ | $\mathbb{R}$ | — |
 | $\mathrm{ED}[p_z]$ | energy distance from $p_z$ to $\mathcal{N}(\vect{0}, \mat{I})$ | $\mathbb{R}_{\ge 0}$ | — |
-| $\vect{m}$ | the data after one marginal Gaussianization only | $\mathbb{R}^{D_x}$ | — |
+| $\vect{m}$ | the data after one marginal Gaussianization only; in Part 8, notebook 01, the mean that standardises dequantised counts | $\mathbb{R}^{D_x}$ | — |
 | $T$ | one-dimensional marginal map, $T = \Phi^{-1} \circ F$ | — | — |
 | $\hat{F}_N$ | empirical CDF of $N$ samples | $[0, 1]$ | — |
 | $\hat{F}, \hat{p}_x$ | estimated CDF of one coordinate and its density, $\hat{p}_x = \hat{F}'$ | $[0, 1], \mathbb{R}_{\ge 0}$ | — |
@@ -78,7 +78,7 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\mathrm{KL}[p \Vert q]$ | Kullback–Leibler divergence of $p$ from $q$ | $\mathbb{R}_{\ge 0}$ | — |
 | $\mat{V}, \gmat{\Lambda}$ | principal axes (the columns of $\mat{V}$) and the diagonal of variances along them, $\gmat{\Sigma}_x = \mat{V} \gmat{\Lambda} \mat{V}^\top$ | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $\mat{G}, \mat{R}$ | a matrix of independent standard normal entries and the upper-triangular factor of its QR factorisation | $\mathbb{R}^{D_x \times D_x}$ | — |
-| $\mat{K}, \mat{W}$ | Picard's whitening matrix and its orthogonal unmixing of the whitened data | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\mat{K}, \mat{W}$ | Picard's whitening matrix and its orthogonal unmixing of the whitened data; in Part 8, $\mat{W} \in \mathbb{R}^{D_x \times D_z}$ is the loading of probabilistic PCA | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $\mat{U}_K, \mat{V}_K$ | left and right singular vectors of $\mat{K}$ | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $\vect{u}, \vect{u}_k$ | normal vector of a Householder reflection, of reflection $k$ | $\mathbb{R}^{D_x}$ | — |
 | $\mat{H}(\vect{u})$ | Householder reflection across the hyperplane orthogonal to $\vect{u}$, $\mat{I} - 2 \vect{u} \vect{u}^\top / \Vert \vect{u} \Vert^2$ | $\mathbb{R}^{D_x \times D_x}$ | — |
@@ -89,8 +89,8 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\vect{a}, \bar{\vect{x}}$ | per-coordinate scales of an affine map, and the sample mean | $\mathbb{R}^{D_x}$ | — |
 | $P$ | number of positions of an image, each holding a channel vector | $\mathbb{N}$ | — |
 | $\mat{L}, \mat{U}$ | unit lower-triangular and upper-triangular factors of $\mat{A}$, the diagonal of $\mat{U}$ positive | $\mathbb{R}^{D_x \times D_x}$ | — |
-| $\gmat{\Pi}$ | a fixed permutation matrix | $\mathbb{R}^{D_x \times D_x}$ | — |
-| $\vect{s}$ | ActNorm's positive per-channel scale | $\mathbb{R}^{D_x}$ | — |
+| $\gmat{\Pi}$ | a fixed permutation matrix; in Part 8, one drawn uniformly from the $D_x!$ permutations by a stochastic permutation layer | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\vect{s}$ | ActNorm's positive per-channel scale; in Part 8, a pattern of signs, one per coordinate, in $\{-1, 1\}^{D_x}$; in Part 8, notebook 01, also the standard deviation that standardises dequantised counts | $\mathbb{R}^{D_x}$ | — |
 | $x_{(n)}$ | the $n$-th smallest of the $N$ values of one coordinate (an order statistic) | $\mathbb{R}$ | — |
 | $\hat{F}_{k,d}$ | midpoint empirical CDF of coordinate $d$ of the state $\vect{x}_{k-1}$, fitted by RBIG layer $k$ | $[0, 1]$ | `marginal` |
 | $\vect{e}_j, J$ | unit direction $j$ of the $J$ directions a projection test uses | $\mathbb{R}^{D_x}, \mathbb{N}$ | `directions` |
@@ -100,13 +100,13 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\Delta_k, \Delta_\star$ | KL divergence removed by RBIG layer $k$, the summed divergences of its input's marginals from $\mathcal{N}(0, 1)$, and the 95% quantile of its estimate on standard-normal data | $\mathbb{R}_{\ge 0}$ | `traces, reduction_floor` |
 | $u_{\mathrm{s}}, x_{\mathrm{s}}$ | level and value of the seam above which a parametric tail replaces the empirical CDF, mirrored below $1 - u_{\mathrm{s}}$ | $[0, 1], \mathbb{R}$ | `q_tail, seam` |
 | $G$ | CDF of the generalised Pareto distribution fitted to the exceedances $x - x_{\mathrm{s}}$ over the seam | — | — |
-| $c, p_c$ | a count, and the probabilities of the counts | $\mathbb{N}$ | `counts` |
-| $u$ | uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$ | $[0, 1)$ | — |
+| $c, p_c$ | a count, and the probabilities of the counts; $p_c(\vect{c})$ for a vector of counts | $\mathbb{N}$ | `counts` |
+| $u$ | uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$; in Part 8, $\vect{u} \sim \mathcal{U}[0, 1)^{D_x}$ dequantises a vector of counts | $[0, 1)$ | — |
 | $f_\theta$ | a flow from data to latent whose blocks have trainable parameters $\theta$; $f_\theta(\vect{x}; y)$ when it reads a context | — | `gaussianization_flow` |
 | $\kappa$ | scale of the toy map $f_\kappa(\vect{x}) = \kappa \vect{x}$ | $\mathbb{R}_{>0}$ | `scales` |
 | $\gvect{\mu}_z, \gvect{\sigma}_z$ | location and scale of a trainable normal base, $\mathcal{N}(\gvect{\mu}_z, \mathrm{diag}(\gvect{\sigma}_z^2))$ | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}$ | `base_dist.loc, base_dist.scale` |
-| $\vect{x}_A, \vect{x}_B$ | the passive half of a coupling layer's input, which it copies, and the active half, which it transforms | $\mathbb{R}^{D_A}, \mathbb{R}^{D_B}$ | — |
-| $D_A, D_B$ | sizes of the passive and active halves of a coupling, $D_A + D_B = D_x$ | $\mathbb{N}$ | — |
+| $\vect{x}_A, \vect{x}_B$ | the passive half of a coupling layer's input, which it copies, and the active half, which it transforms; in Part 8, the coordinates a slice keeps and drops | $\mathbb{R}^{D_A}, \mathbb{R}^{D_B}$ | — |
+| $D_A, D_B$ | sizes of the passive and active halves of a coupling, $D_A + D_B = D_x$; in Part 8, the numbers of coordinates a slice keeps and drops | $\mathbb{N}$ | — |
 | $c_\phi$ | the conditioner of a coupling layer, a neural network with weights $\phi$ that maps the passive half to the transformer's parameters, $\theta = c_\phi(\vect{x}_A)$; a conditional coupling also reads the context, $\theta = c_\phi(\vect{x}_A, \vect{y})$ | — | `nn_width, nn_depth` |
 | $T_\theta$ | the transformer of a coupling layer, a monotone one-dimensional map with parameters $\theta$ applied to each active coordinate | — | — |
 | $\gvect{\mu}_B, \gvect{\sigma}_B$ | shift and positive scale of an affine coupling's active half, both functions of the passive half | $\mathbb{R}^{D_B}, \mathbb{R}^{D_B}_{>0}$ | — |
@@ -129,19 +129,19 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\bar{\epsilon}_{12}$ | mean of $\epsilon_{i,1} \epsilon_{i,2}$ over a 2-D FFJORD's fixed Rademacher probes, which sets its trace error | $[-1, 1]$ | — |
 | $\varphi$ | time gate of a matrix-exponential layer, a scalar function with $\varphi(0) = 0$ (`TimeIdentity`, `TimeTanh`, `TimeFourier`) | — | — |
 | $\hat{\gvect{\mu}}_x, \hat{\gmat{\Sigma}}_x$ | sample mean and sample covariance (divided by $N$) of the training rows | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}$ | — |
-| $\vect{z}_0, D_z$ | code of a latent ODE, the state of its latent ODE at $t = 0$, and its dimension | $\mathbb{R}^{D_z}, \mathbb{N}$ | `code` |
+| $\vect{z}_0, D_z$ | code of a latent ODE, the state of its latent ODE at $t = 0$, and its dimension; in Part 8, $D_z$ is the latent dimension of a VAE layer | $\mathbb{R}^{D_z}, \mathbb{N}$ | `code` |
 | $\mathcal{X}, \mathcal{X}_n$ | observations $\{(t_i, \vect{x}_i)\}_{i=1}^{N_o}$ of one trajectory, and of training trajectory $n$ | — | — |
 | $t_i, N_o$ | observed times of one trajectory and their number | $\mathbb{R}, \mathbb{N}$ | `observation` |
 | $\mathrm{dec}_\theta$ | decoder of a latent ODE, with generative weights $\theta$ shared with its field $\vect{v}_\theta$ | — | — |
 | $\vect{v}_\phi, \vect{h}, \vect{h}', D_h$ | encoder's vector field, a hidden activation (in Part 6 the encoder's hidden state, in Part 7 the activation a conditioning layer modulates), the modulated activation, and the hidden dimension | $, \mathbb{R}^{D_h}, \mathbb{R}^{D_h}, \mathbb{N}$ | `hidden` |
 | $\hat{\vect{x}}(t)$ | piecewise-linear path through one trajectory's observations | $\mathbb{R}^{D_x}$ | — |
-| $\sigma_{\mathrm{obs}}$ | fixed noise scale of a latent ODE's observations; the noise standard deviation of an inverse problem's observation | $\mathbb{R}_{>0}$ | — |
+| $\sigma_{\mathrm{obs}}$ | fixed noise scale of a latent ODE's observations; the noise standard deviation of an inverse problem's observation; in Part 8, the isotropic noise scale of probabilistic PCA | $\mathbb{R}_{>0}$ | — |
 | $q_\phi(\vect{z}_0 \mid \mathcal{X}), \gvect{\mu}_\phi, \gvect{\sigma}_\phi$ | encoder's diagonal Gaussian posterior over the code, its mean and its standard deviations | $, \mathbb{R}^{D_z}, \mathbb{R}^{D_z}_{>0}$ | — |
 | $\gvect{\varepsilon}$ | standard-normal draw of a reparametrised sample, $\vect{z}_0 = \gvect{\mu}_\phi + \gvect{\sigma}_\phi \odot \gvect{\varepsilon}$; in Part 7, the noise of an observation, $\gvect{\varepsilon} \sim \mathcal{N}(\vect{0}, \sigma_{\mathrm{obs}}^2 \mat{I})$ | $\mathbb{R}^{D_z}, \mathbb{R}^{D_y}$ | — |
 | $\bar{q}$ | aggregate posterior, the average of the training trajectories' posteriors | — | — |
 | $I_q[n; \vect{z}_0]$ | mutual information between the index of a training trajectory and its code under the encoder | $\mathbb{R}_{\ge 0}$ | — |
-| $\alpha(t), \alpha_0, s$ | angle of a toy spiral, its start angle and its direction of turn ($\pm 1$) | $\mathbb{R}, [0, 2\pi), \{-1, 1\}$ | — |
-| $y, \vect{y}, D_y$ | context of a conditional flow (a one-hot label, a covariate, or the observation $\vect{y} = \mat{H} \vect{x} + \gvect{\varepsilon}$ of an inverse problem) and its dimension; the flow learns $p_x(\vect{x} \mid \vect{y})$ | $\mathbb{R}^{D_y}, \mathbb{N}$ | `condition, cond_dim, context, observation` |
+| $\alpha(t), \alpha_0, s$ | angle of a toy spiral, its start angle and its direction of turn ($\pm 1$); in Part 8, $s$ is the sign of a one-dimensional point | $\mathbb{R}, [0, 2\pi), \{-1, 1\}$ | — |
+| $y, \vect{y}, D_y$ | context of a conditional flow (a one-hot label, a covariate, or the observation $\vect{y} = \mat{H} \vect{x} + \gvect{\varepsilon}$ of an inverse problem) and its dimension; the flow learns $p_x(\vect{x} \mid \vect{y})$; in Part 8, notebook 00, $y$ is the magnitude $\vert z \vert$ of the generative absolute value | $\mathbb{R}^{D_y}, \mathbb{N}$ | `condition, cond_dim, context, observation` |
 | $\gvect{\beta}(\vect{y}), \gvect{\gamma}(\vect{y})$ | shift and positive scale that a context sets by FiLM, as in `Conditioner`'s $\gvect{\gamma}(\vect{y}) \odot g(\vect{x}) + \gvect{\beta}(\vect{y})$; for a conditional diagonal Gaussian base, its mean and standard deviations | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}$ | `modulation(condition)` |
 | $g$ | in Part 7, the inner bijection that `Conditioner` wraps between FiLM steps on its input and its output | — | — |
 | $\tilde{\vect{z}}$ | the latent standardised by a conditional base, $(f(\vect{x}; \vect{y}) - \gvect{\beta}(\vect{y})) \oslash \gvect{\gamma}(\vect{y})$ | $\mathbb{R}^{D_x}$ | `latent` |
@@ -153,9 +153,28 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $p(\vect{x} \mid \vect{y})$ | exact posterior of the state given an observation | — | — |
 | $q_\theta(\vect{x} \mid \vect{y})$ | amortised posterior, a conditional flow trained on simulated pairs $(\vect{x}, \vect{y})$ | — | — |
 | $\gvect{\mu}_{x \mid y}, \gmat{\Sigma}_{x \mid y}$ | mean and covariance of the Gaussian posterior of a linear-Gaussian inverse problem | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}$ | `posterior_mean, posterior_cov` |
-| $H[\vect{x} \mid \vect{y}]$ | conditional entropy of the state given the observation, the floor of the conditional NLL | $\mathbb{R}$ | — |
+| $H[\vect{x} \mid \vect{y}]$ | conditional entropy of the state given the observation, the floor of the conditional NLL; $H[x_3 \mid \vect{x}_A]$ is the floor of a slice decoder's NLL | $\mathbb{R}$ | — |
 | $\Delta$ | amortisation gap, $\mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})]$ | $\mathbb{R}_{\ge 0}$ | — |
 | $a(\vect{x})$ | acceptance probability of the rejection sampler, the likelihood scaled to a maximum of 1 | $[0, 1]$ | — |
+| $q(\vect{z} \mid \vect{x}), p(\vect{x} \mid \vect{z})$ | a SurVAE layer's inference and generative conditionals, from data to latent and back (a stochastic layer's encoder and decoder); a point mass for a deterministic direction | — | — |
+| $p(\vect{z} \mid \vect{x})$ | the true posterior of a layer's latent given its input, at which the gap of the layer vanishes | — | — |
+| $\mathcal{V}(\vect{x}, \vect{z}), \mathcal{V}_k, \mathcal{V}_\ell$ | a layer's likelihood contribution, $\log p(\vect{x} \mid \vect{z}) - \log q(\vect{z} \mid \vect{x})$ at one draw $\vect{z} \sim q(\vect{z} \mid \vect{x})$, and that of layer $k$ or $\ell$ of a chain; a log-determinant for a bijection | $\mathbb{R}$ | — |
+| $\mathcal{E}(\vect{x}, \vect{z})$ | a layer's gap, $\log q(\vect{z} \mid \vect{x}) - \log p(\vect{z} \mid \vect{x})$; zero for bijections and inference surjections, a KL divergence on average otherwise | $\mathbb{R}$ | — |
+| $p_{\mathrm{sym}}$ | the symmetric counterpart of a density, its average over the $2^{D_x}$ sign patterns | — | — |
+| $a, a_s$ | the probability that the sign is positive, and the probability of the sign a point actually has | $[0, 1]$ | — |
+| $p_y, z_k$ | in the generative direction of the absolute value, the density of the magnitude $y = \vert z \vert$, and the preimages $z_k$ it sums over | — | — |
+| $D_x!$ | the number of orders of $D_x$ distinct coordinates, the branches of sort | $\mathbb{N}$ | — |
+| $\mu, \sigma$ | the trainable mean and standard deviation of a one-dimensional normal base | $\mathbb{R}, \mathbb{R}_{> 0}$ | — |
+| $p_\phi(\vect{x}_B \mid \vect{x}_A), p_\theta(\vect{x}_A)$ | a slice's decoder, the conditional density of the dropped coordinates given the kept ones, and the density of the flow below the slice; their product is the model's density | — | — |
+| $I[\vect{x}_A; \vect{x}_B]$ | mutual information between the kept and the dropped coordinates, what a slice whose decoder ignores $\vect{x}_A$ loses on average | $\mathbb{R}_{\ge 0}$ | — |
+| $\vect{u}, q_\phi(\vect{u} \mid \vect{x})$ | auxiliary coordinates appended by an augmentation layer, and the encoder they are drawn from | $\mathbb{R}^{D_u}$ | — |
+| $p_\theta(\vect{x}, \vect{u}), p_\theta(\vect{u} \mid \vect{x})$ | an augmented flow's joint density of the data and the auxiliary coordinates, and its posterior of the auxiliary coordinates, at which the gap of the bound vanishes | — | — |
+| $u_j, \Delta u$ | quadrature nodes for integrating out a one-dimensional auxiliary coordinate, and their spacing | $\mathbb{R}, \mathbb{R}_{>0}$ | — |
+| $\vect{c}, P_\theta(\vect{c})$ | a vector of counts, and the model's probability of it, the mass its density puts on the unit box $\vect{c} + [0, 1)^{D_x}$ | $\mathbb{N}^{D_x}, [0, 1]$ | — |
+| $\vect{v}, \tilde{\vect{v}}, \tilde{p}_\theta$ | dequantised counts $\vect{c} + \vect{u}$, the same standardised, $(\vect{v} - \vect{m}) / \vect{s}$, and the flow's density in standardised units | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x}$ | — |
+| $\gvect{\mu}_x$ | offset of probabilistic PCA, the mean of its data | $\mathbb{R}^{D_x}$ | — |
+| $\gvect{\mu}_{z \mid x}, \gmat{\Sigma}_{z \mid x}, \gmat{\Lambda}_{z \mid x}$ | mean, covariance and precision of probabilistic PCA's exact posterior $p(\vect{z} \mid \vect{x})$; the covariance and the precision are the same for every $\vect{x}$ | $\mathbb{R}^{D_z}, \mathbb{R}^{D_z \times D_z}, \mathbb{R}^{D_z \times D_z}$ | — |
+| $\vect{x}^{+}$ | positive data, $e^{\vect{x}}$ elementwise, made by stacking an exponential bijection on a VAE layer | $\mathbb{R}^{D_x}_{>0}$ | — |
 
 ## Change of variables from scratch
 
@@ -479,3 +498,47 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-cond-post-gauss` | $\begin{aligned} \gmat{\Sigma}_{x \mid y} &= (\gmat{\Sigma}_x^{-1} + \sigma_{\mathrm{obs}}^{-2} \mat{H}^\top \mat{H})^{-1}, \\ \gvect{\mu}_{x \mid y} &= \gmat{\Sigma}_{x \mid y} (\gmat{\Sigma}_x^{-1} \gvect{\mu}_x + \sigma_{\mathrm{obs}}^{-2} \mat{H}^\top \vect{y}) \end{aligned}$ | [2. A linear-Gaussian problem, solved exactly](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-gauss) |
 | `eq-cond-post-gap` | $\Delta = \mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})] \approx \frac{1}{N_v} \sum_{n=1}^{N_v} [\log p(\vect{x}_n \mid \vect{y}_n) - \log q_\theta(\vect{x}_n \mid \vect{y}_n)]$ | [4. The amortisation gap](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-gap) |
 | `eq-cond-post-accept` | $a(\vect{x}) = \exp \left( -\frac{\Vert \vect{y} - \mat{H} \vect{x} \Vert^2}{2 \sigma_{\mathrm{obs}}^2} \right)$ | [5. A posterior with several modes](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-accept) |
+
+## The SurVAE taxonomy
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-survae-tax-identity` | $\log p(\vect{x}) = \log p(\vect{z}) + \mathcal{V}(\vect{x}, \vect{z}) + \mathcal{E}(\vect{x}, \vect{z})$ | [1. One identity for every layer](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-identity) |
+| `eq-survae-tax-terms` | $\begin{aligned} \mathcal{V}(\vect{x}, \vect{z}) &= \log p(\vect{x} \mid \vect{z}) - \log q(\vect{z} \mid \vect{x}), \\ \mathcal{E}(\vect{x}, \vect{z}) &= \log q(\vect{z} \mid \vect{x}) - \log p(\vect{z} \mid \vect{x}) \end{aligned}$ | [1. One identity for every layer](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-terms) |
+| `eq-survae-tax-bound` | $\mathbb{E}_{q(\vect{z} \mid \vect{x})}[\log p(\vect{z}) + \mathcal{V}(\vect{x}, \vect{z})] = \log p(\vect{x}) - \mathrm{KL}[q(\vect{z} \mid \vect{x}) \Vert p(\vect{z} \mid \vect{x})]$ | [1. One identity for every layer](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-bound) |
+| `eq-survae-tax-abs` | $p_x(\vect{x}) = 2^{-D_x} p_z(\vert \vect{x} \vert)$ | [3. The absolute value, an exact surjection](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-abs) |
+| `eq-survae-tax-sym` | $\min_{\theta} \mathbb{E}_{p}[-\log p_\theta(\vect{x})] - \mathbb{H}[p] = \mathrm{KL}[p \Vert p_{\mathrm{sym}}]$ | [4. What the symmetry costs](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-sym) |
+| `eq-survae-tax-sign` | $\mathrm{KL}[p \Vert p_{\mathrm{sym}}] = \log 2 - \mathbb{H}[s] = \log 2 + a \log a + (1 - a) \log(1 - a)$ | [4. What the symmetry costs](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-sign) |
+| `eq-survae-tax-branches` | $p_y(y) = \sum_{k} \frac{p_z(z_k)}{\vert \det \mat{J}_f(z_k) \vert} = p_z(y) + p_z(-y)$ | [5. The same map the other way: a bound](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-branches) |
+| `eq-survae-tax-signgap` | $\mathbb{E}_{q(s \mid y)}[\log p_z(s y) - \log q(s \mid y)] = \log p_y(y) - \mathrm{KL}[q(s \mid y) \Vert p(s \mid y)]$ | [5. The same map the other way: a bound](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-signgap) |
+| `eq-survae-tax-sort` | $p_x(\vect{x}) = \frac{p_z(\mathrm{sort}(\vect{x}))}{D_x!}$ | [6. Sort, a surjection with $D_x!$ branches](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-sort) |
+| `eq-survae-tax-chain` | $\log p_x(\vect{x}) \ge \mathbb{E}_{q(\vect{z}_{1:K} \mid \vect{x})}[\log p_z(\vect{z}_K) + \sum_{k=1}^{K} \mathcal{V}_k(\vect{z}_{k-1}, \vect{z}_k)]$ | [7. The bookkeeping of a SurVAEFlow](notebooks/08_survae/00_survae_taxonomy.ipynb), [](#eq-survae-tax-chain) |
+
+## Slicing, augmentation and dequantisation
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-survae-aug-slice` | $\log p_\theta(\vect{x}) = \log p_\theta(\vect{x}_A) + \log p_\phi(\vect{x}_B \mid \vect{x}_A)$ | [1. Slicing keeps the density exact](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-slice) |
+| `eq-survae-aug-slicegap` | $\mathbb{E}_{p(\vect{x})}[\log p(\vect{x}) - \log p_\theta(\vect{x})] = \mathrm{KL}[p(\vect{x}_A) \Vert p_\theta(\vect{x}_A)] + \mathbb{E}_{p(\vect{x}_A)} \mathrm{KL}[p(\vect{x}_B \mid \vect{x}_A) \Vert p_\phi(\vect{x}_B \mid \vect{x}_A)]$ | [1. Slicing keeps the density exact](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-slicegap) |
+| `eq-survae-aug-mi` | $\mathbb{E}_{p(\vect{x})}[\log p(\vect{x}) - \log p_\theta(\vect{x})] = I[\vect{x}_A; \vect{x}_B]$ | [1. Slicing keeps the density exact](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-mi) |
+| `eq-survae-aug-moons3` | $\begin{aligned} x_3 &= \sin(2 x_1) + 0.5 x_2 + 0.2 \varepsilon, \\ \varepsilon &\sim \mathcal{N}(0, 1) \end{aligned}$ | [2. A learned slice](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-moons3) |
+| `eq-survae-aug-bound` | $\log p_\theta(\vect{x}) \ge \mathbb{E}_{q_\phi(\vect{u} \mid \vect{x})}[\log p_\theta(\vect{x}, \vect{u}) - \log q_\phi(\vect{u} \mid \vect{x})]$ | [3. Augmentation gives a coordinate a partner](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-bound) |
+| `eq-survae-aug-gap` | $\log p_\theta(\vect{x}) - \mathbb{E}_{q_\phi}[\log p_\theta(\vect{x}, \vect{u}) - \log q_\phi(\vect{u} \mid \vect{x})] = \mathrm{KL}[q_\phi(\vect{u} \mid \vect{x}) \Vert p_\theta(\vect{u} \mid \vect{x})]$ | [3. Augmentation gives a coordinate a partner](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-gap) |
+| `eq-survae-aug-mixture` | $p(x) = \frac{1}{2} \mathcal{N}(x; -2, 0.5^2) + \frac{1}{2} \mathcal{N}(x; 2, 0.5^2)$ | [3. Augmentation gives a coordinate a partner](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-mixture) |
+| `eq-survae-aug-quad` | $\log p_\theta(x) \approx \log \sum_j p_\theta(x, u_j) \Delta u$ | [4. Measuring the gap](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-quad) |
+| `eq-survae-aug-iw` | $\begin{aligned} \log p_\theta(\vect{x}) &\ge \mathbb{E}\left[\log \frac{1}{K} \sum_{k=1}^{K} \frac{p_\theta(\vect{x}, \vect{u}_k)}{q_\phi(\vect{u}_k \mid \vect{x})}\right], \\ \vect{u}_k &\sim q_\phi(\vect{u} \mid \vect{x}) \end{aligned}$ | [4. Measuring the gap](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-iw) |
+| `eq-survae-aug-deq` | $\log P_\theta(\vect{c}) = \log \int_{[0, 1)^{D_x}} p_\theta(\vect{c} + \vect{u}) \mathrm{d}\vect{u} \ge \mathbb{E}_{\vect{u} \sim \mathcal{U}[0, 1)^{D_x}}[\log p_\theta(\vect{c} + \vect{u})]$ | [5. Dequantisation of counts](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-deq) |
+| `eq-survae-aug-deqgap` | $\log P_\theta(\vect{c}) - \mathbb{E}_{\vect{u}}[\log p_\theta(\vect{c} + \vect{u})] = \mathrm{KL}[\mathcal{U}[0, 1)^{D_x} \Vert p_\theta(\vect{c} + \vect{u}) / P_\theta(\vect{c})]$ | [5. Dequantisation of counts](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-deqgap) |
+| `eq-survae-aug-std` | $\log p_\theta(\vect{v}) = \log \tilde{p}_\theta((\vect{v} - \vect{m}) / \vect{s}) - \sum_{d=1}^{D_x} \log s_d$ | [5. Dequantisation of counts](notebooks/08_survae/01_slicing_and_augmentation.ipynb), [](#eq-survae-aug-std) |
+
+## Stochastic transforms and the VAE layer
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-survae-stoch-identity` | $\log p(\vect{x}) = \mathbb{E}_{q(\vect{z} \mid \vect{x})}[\log p(\vect{z}) + \log p(\vect{x} \mid \vect{z}) - \log q(\vect{z} \mid \vect{x})] + \mathrm{KL}[q(\vect{z} \mid \vect{x}) \Vert p(\vect{z} \mid \vect{x})]$ | [1. What a stochastic layer contributes](notebooks/08_survae/02_stochastic_transforms.ipynb), [](#eq-survae-stoch-identity) |
+| `eq-survae-stoch-contribution` | $\begin{aligned} \mathcal{V}(\vect{x}, \vect{z}) &= \log p(\vect{x} \mid \vect{z}) - \log q(\vect{z} \mid \vect{x}), \\ \vect{z} &\sim q(\vect{z} \mid \vect{x}) \end{aligned}$ | [1. What a stochastic layer contributes](notebooks/08_survae/02_stochastic_transforms.ipynb), [](#eq-survae-stoch-contribution) |
+| `eq-survae-stoch-ppca` | $\begin{aligned} \vect{z} &\sim \mathcal{N}(\vect{0}, \mat{I}), \\ \vect{x} \mid \vect{z} &\sim \mathcal{N}(\mat{W} \vect{z} + \gvect{\mu}_x, \sigma_{\mathrm{obs}}^2 \mat{I}), \\ \vect{x} &\sim \mathcal{N}(\gvect{\mu}_x, \mat{W} \mat{W}^\top + \sigma_{\mathrm{obs}}^2 \mat{I}) \end{aligned}$ | [2. Probabilistic PCA, a VAE whose likelihood is exact](notebooks/08_survae/02_stochastic_transforms.ipynb), [](#eq-survae-stoch-ppca) |
+| `eq-survae-stoch-posterior` | $\begin{aligned} p(\vect{z} \mid \vect{x}) &= \mathcal{N}(\gvect{\mu}_{z \mid x}, \gmat{\Sigma}_{z \mid x}), \\ \gmat{\Lambda}_{z \mid x} &= \gmat{\Sigma}_{z \mid x}^{-1} = \mat{I} + \sigma_{\mathrm{obs}}^{-2} \mat{W}^\top \mat{W}, \\ \gvect{\mu}_{z \mid x} &= \sigma_{\mathrm{obs}}^{-2} \gmat{\Sigma}_{z \mid x} \mat{W}^\top (\vect{x} - \gvect{\mu}_x) \end{aligned}$ | [2. Probabilistic PCA, a VAE whose likelihood is exact](notebooks/08_survae/02_stochastic_transforms.ipynb), [](#eq-survae-stoch-posterior) |
+| `eq-survae-stoch-floor` | $\min_{q \text{ diagonal}} \mathrm{KL}[q \Vert p(\vect{z} \mid \vect{x})] = \frac{1}{2} \sum_{k=1}^{D_z} \log (\gmat{\Lambda}_{z \mid x})_{kk} - \frac{1}{2} \log \det \gmat{\Lambda}_{z \mid x}$ | [4. Training the encoder closes the gap, down to a floor](notebooks/08_survae/02_stochastic_transforms.ipynb), [](#eq-survae-stoch-floor) |
+| `eq-survae-stoch-sum` | $\log p(\vect{x}) \ge \mathbb{E}[\log p(\vect{z}_L) + \sum_{\ell=1}^{L} \mathcal{V}_\ell]$ | [5. A stack of layers, a sum of contributions](notebooks/08_survae/02_stochastic_transforms.ipynb), [](#eq-survae-stoch-sum) |
+| `eq-survae-stoch-perm` | $\begin{aligned} p(\vect{x}) &= \frac{1}{D_x!} \sum_{\gmat{\Pi}} p_z(\gmat{\Pi} \vect{x}), \\ \mathbb{E}_{\gmat{\Pi}}[\log p_z(\gmat{\Pi} \vect{x})] &= \frac{1}{D_x!} \sum_{\gmat{\Pi}} \log p_z(\gmat{\Pi} \vect{x}) \le \log p(\vect{x}) \end{aligned}$ | [6. A stochastic permutation, and when its bound is exact](notebooks/08_survae/02_stochastic_transforms.ipynb), [](#eq-survae-stoch-perm) |

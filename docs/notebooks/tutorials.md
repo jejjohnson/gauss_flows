@@ -64,10 +64,10 @@ Parts 0 to 3 are written and Part 4 is under way; the rest are planned, and thei
   - 7.B · [Conditional density estimation](07_conditional/01_conditional_density.ipynb)
   - 7.C · [The three-pattern conditional flow](07_conditional/00_three_ways_to_condition.ipynb)
   - 7.D · [Conditioning for inverse problems](07_conditional/02_amortised_posterior.ipynb)
-- **Part 8 · SurVAE: surjections and stochastic transforms**
-  - 8.A · The bijection, surjection and stochastic taxonomy
-  - 8.B · Slicing and augmentation surjections
-  - 8.C · Stochastic transforms and the ELBO
+- **[Part 8 · SurVAE: surjections and stochastic transforms](08_survae/survae.md)**
+  - 8.A · [The bijection, surjection and stochastic taxonomy](08_survae/00_survae_taxonomy.ipynb)
+  - 8.B · [Slicing and augmentation surjections](08_survae/01_slicing_and_augmentation.ipynb)
+  - 8.C · [Stochastic transforms and the ELBO](08_survae/02_stochastic_transforms.ipynb)
 - **Part 9 · Relaxed bijectivity and non-invertible flows**
   - 9.A · Injective and lossy Gaussianization
   - 9.B · Augmented and lifted flows

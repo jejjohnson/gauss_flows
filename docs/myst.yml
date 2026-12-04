@@ -100,6 +100,11 @@ project:
             - file: notebooks/07_conditional/00_three_ways_to_condition.ipynb
             - file: notebooks/07_conditional/01_conditional_density.ipynb
             - file: notebooks/07_conditional/02_amortised_posterior.ipynb
+        - file: notebooks/08_survae/survae.md
+          children:
+            - file: notebooks/08_survae/00_survae_taxonomy.ipynb
+            - file: notebooks/08_survae/01_slicing_and_augmentation.ipynb
+            - file: notebooks/08_survae/02_stochastic_transforms.ipynb
         - file: equations.md
     - title: Examples
       children:
