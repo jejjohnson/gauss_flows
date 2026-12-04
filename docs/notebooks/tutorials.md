@@ -54,11 +54,11 @@ Parts 0 to 3 are written and Part 4 is under way; the rest are planned, and thei
   - 5.E · [RBIG warm start for coupling flows](05_coupling/05_coupling_warm_start.ipynb)
   - 5.F · [Coupling and diagonal equivalence](05_coupling/06_coupling_diagonal_equivalence.ipynb)
   - 5.G · [Depth, gradients and residual maps](05_coupling/07_depth_residual_stability.ipynb)
-- **Part 6 · Continuous-time Gaussianization** (a bridge)
-  - 6.A · FFJORD
-  - 6.B · The Hutchinson trace estimator
-  - 6.C · Matrix-exponential and linear neural flows
-  - 6.D · Latent ODEs
+- **[Part 6 · Continuous-time Gaussianization](06_continuous_time/continuous_time.md)** (a bridge)
+  - 6.A · [FFJORD](06_continuous_time/00_ffjord_two_moons.ipynb)
+  - 6.B · [The Hutchinson trace estimator](06_continuous_time/01_hutchinson_trace.ipynb)
+  - 6.C · [Matrix-exponential and linear neural flows](06_continuous_time/02_matrix_exponential_flow.ipynb)
+  - 6.D · [Latent ODEs](06_continuous_time/03_latent_ode_gaussianization.ipynb)
 - **Part 7 · Conditional Gaussianization**
   - 7.A · A conditioner zoo for marginals and couplings
   - 7.B · Conditional density estimation

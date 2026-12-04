@@ -36,7 +36,7 @@
   meaning: identity matrix
   shape: '\mathbb{R}^{D_x \times D_x}'
 - symbol: '\mat{A}, \vect{b}'
-  meaning: matrix and offset of an affine map; the weight of a 1×1 convolution, and ActNorm's per-channel location
+  meaning: matrix and offset of an affine map; the weight of a 1×1 convolution, and ActNorm's per-channel location; the generator and offset of a matrix-exponential layer, $\vect{z} = e^{t \mat{A}} \vect{x} + \varphi(t) \vect{b}$; in Part 6 also a square matrix whose trace is estimated
   shape: '\mathbb{R}^{D_x \times D_x}, \mathbb{R}^{D_x}'
 - symbol: '\mat{M}'
   meaning: fixed mixing matrix
@@ -327,3 +327,71 @@
 - symbol: '\mathrm{Lip}(r)'
   meaning: Lipschitz constant of $r$; the residual map is invertible when it is below 1
   shape: '\mathbb{R}'
+- symbol: '\vect{v}_\theta(t, \vect{x})'
+  meaning: vector field of a continuous flow, a neural network with weights $\theta$; in a latent ODE, the field of the latent state
+  shape: '\mathbb{R}^{D_x}'
+  code: 'DiffeqMLP, vector_field'
+- symbol: 't'
+  meaning: time of a continuous flow, from the latent at $t = 0$ to the data at $t = 1$; a matrix-exponential layer takes it as its condition through `pack_time_control`
+  shape: '[0, 1]'
+  code: 't_span'
+- symbol: '\vect{x}(t)'
+  meaning: state of the ODE at time $t$, with $\vect{x}(0) = \vect{z}$ and $\vect{x}(1) = \vect{x}$
+  shape: '\mathbb{R}^{D_x}'
+- symbol: '\mat{J}_v'
+  meaning: Jacobian $\partial \vect{v}_\theta / \partial \vect{x}$ of the vector field, whose trace is the divergence
+  shape: '\mathbb{R}^{D_x \times D_x}'
+- symbol: '\gvect{\epsilon}, \gvect{\epsilon}_i'
+  meaning: probe of Hutchinson's estimator, with zero mean and $\mathbb{E}[\gvect{\epsilon} \gvect{\epsilon}^\top] = \mat{I}$ (Rademacher or standard normal)
+  shape: '\mathbb{R}^{D_x}'
+- symbol: 'N_p'
+  meaning: number of Hutchinson probes
+  shape: '\mathbb{N}'
+  code: 'num_probes, n_hutchinson_samples, probe_count'
+- symbol: '\widehat{\mathrm{tr}}(\mat{A})'
+  meaning: Hutchinson's estimate of the trace of $\mat{A}$ from $N_p$ probes
+  shape: '\mathbb{R}'
+- symbol: '\bar{\epsilon}_{12}'
+  meaning: mean of $\epsilon_{i,1} \epsilon_{i,2}$ over a 2-D FFJORD's fixed Rademacher probes, which sets its trace error
+  shape: '[-1, 1]'
+- symbol: '\varphi'
+  meaning: time gate of a matrix-exponential layer, a scalar function with $\varphi(0) = 0$ (`TimeIdentity`, `TimeTanh`, `TimeFourier`)
+- symbol: '\hat{\gvect{\mu}}_x, \hat{\gmat{\Sigma}}_x'
+  meaning: sample mean and sample covariance (divided by $N$) of the training rows
+  shape: '\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}'
+- symbol: '\vect{z}_0, D_z'
+  meaning: code of a latent ODE, the state of its latent ODE at $t = 0$, and its dimension
+  shape: '\mathbb{R}^{D_z}, \mathbb{N}'
+  code: 'code'
+- symbol: '\mathcal{X}, \mathcal{X}_n'
+  meaning: observations $\{(t_i, \vect{x}_i)\}_{i=1}^{N_o}$ of one trajectory, and of training trajectory $n$
+- symbol: 't_i, N_o'
+  meaning: observed times of one trajectory and their number
+  shape: '\mathbb{R}, \mathbb{N}'
+  code: 'observation'
+- symbol: '\mathrm{dec}_\theta'
+  meaning: decoder of a latent ODE, with generative weights $\theta$ shared with its field $\vect{v}_\theta$
+- symbol: '\vect{v}_\phi, \vect{h}, D_h'
+  meaning: encoder's vector field, its hidden state and the hidden dimension
+  shape: ', \mathbb{R}^{D_h}, \mathbb{N}'
+  code: 'hidden'
+- symbol: '\hat{\vect{x}}(t)'
+  meaning: piecewise-linear path through one trajectory's observations
+  shape: '\mathbb{R}^{D_x}'
+- symbol: '\sigma_{\mathrm{obs}}'
+  meaning: fixed noise scale of a latent ODE's observations
+  shape: '\mathbb{R}_{>0}'
+- symbol: 'q_\phi(\vect{z}_0 \mid \mathcal{X}), \gvect{\mu}_\phi, \gvect{\sigma}_\phi'
+  meaning: encoder's diagonal Gaussian posterior over the code, its mean and its standard deviations
+  shape: ', \mathbb{R}^{D_z}, \mathbb{R}^{D_z}_{>0}'
+- symbol: '\gvect{\varepsilon}'
+  meaning: standard-normal draw of a reparametrised sample, $\vect{z}_0 = \gvect{\mu}_\phi + \gvect{\sigma}_\phi \odot \gvect{\varepsilon}$
+  shape: '\mathbb{R}^{D_z}'
+- symbol: '\bar{q}'
+  meaning: aggregate posterior, the average of the training trajectories' posteriors
+- symbol: 'I_q[n; \vect{z}_0]'
+  meaning: mutual information between the index of a training trajectory and its code under the encoder
+  shape: '\mathbb{R}_{\ge 0}'
+- symbol: '\alpha(t), \alpha_0, s'
+  meaning: angle of a toy spiral, its start angle and its direction of turn ($\pm 1$)
+  shape: '\mathbb{R}, [0, 2\pi), \{-1, 1\}'

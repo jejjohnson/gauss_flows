@@ -22,7 +22,7 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $p_x, p_z$ | densities of the input and of the latent | — | — |
 | $\mathcal{N}(\vect{z}; \vect{0}, \mat{I})$ | standard-normal density, the base of every flow here | $\mathbb{R}_{>0}$ | — |
 | $\mat{I}$ | identity matrix | $\mathbb{R}^{D_x \times D_x}$ | — |
-| $\mat{A}, \vect{b}$ | matrix and offset of an affine map; the weight of a 1×1 convolution, and ActNorm's per-channel location | $\mathbb{R}^{D_x \times D_x}, \mathbb{R}^{D_x}$ | — |
+| $\mat{A}, \vect{b}$ | matrix and offset of an affine map; the weight of a 1×1 convolution, and ActNorm's per-channel location; the generator and offset of a matrix-exponential layer, $\vect{z} = e^{t \mat{A}} \vect{x} + \varphi(t) \vect{b}$; in Part 6 also a square matrix whose trace is estimated | $\mathbb{R}^{D_x \times D_x}, \mathbb{R}^{D_x}$ | — |
 | $\mat{M}$ | fixed mixing matrix | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $f_k$ | layer $k$ of a composed map $f = f_K \circ \ldots \circ f_1$ | — | — |
 | $\vect{x}_k$ | intermediate state after layer $k$, $\vect{x}_0 = \vect{x}$, $\vect{x}_K = \vect{z}$ | $\mathbb{R}^{D_x}$ | — |
@@ -119,6 +119,28 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $r$ | residual branch of a residual map $y = x + r(x)$ | — | — |
 | $a_r, \omega_r$ | amplitude and frequency of the toy residual branch $r(x) = a_r \sin(\omega_r x)$ | $\mathbb{R}$ | — |
 | $\mathrm{Lip}(r)$ | Lipschitz constant of $r$; the residual map is invertible when it is below 1 | $\mathbb{R}$ | — |
+| $\vect{v}_\theta(t, \vect{x})$ | vector field of a continuous flow, a neural network with weights $\theta$; in a latent ODE, the field of the latent state | $\mathbb{R}^{D_x}$ | `DiffeqMLP, vector_field` |
+| $t$ | time of a continuous flow, from the latent at $t = 0$ to the data at $t = 1$; a matrix-exponential layer takes it as its condition through `pack_time_control` | $[0, 1]$ | `t_span` |
+| $\vect{x}(t)$ | state of the ODE at time $t$, with $\vect{x}(0) = \vect{z}$ and $\vect{x}(1) = \vect{x}$ | $\mathbb{R}^{D_x}$ | — |
+| $\mat{J}_v$ | Jacobian $\partial \vect{v}_\theta / \partial \vect{x}$ of the vector field, whose trace is the divergence | $\mathbb{R}^{D_x \times D_x}$ | — |
+| $\gvect{\epsilon}, \gvect{\epsilon}_i$ | probe of Hutchinson's estimator, with zero mean and $\mathbb{E}[\gvect{\epsilon} \gvect{\epsilon}^\top] = \mat{I}$ (Rademacher or standard normal) | $\mathbb{R}^{D_x}$ | — |
+| $N_p$ | number of Hutchinson probes | $\mathbb{N}$ | `num_probes, n_hutchinson_samples, probe_count` |
+| $\widehat{\mathrm{tr}}(\mat{A})$ | Hutchinson's estimate of the trace of $\mat{A}$ from $N_p$ probes | $\mathbb{R}$ | — |
+| $\bar{\epsilon}_{12}$ | mean of $\epsilon_{i,1} \epsilon_{i,2}$ over a 2-D FFJORD's fixed Rademacher probes, which sets its trace error | $[-1, 1]$ | — |
+| $\varphi$ | time gate of a matrix-exponential layer, a scalar function with $\varphi(0) = 0$ (`TimeIdentity`, `TimeTanh`, `TimeFourier`) | — | — |
+| $\hat{\gvect{\mu}}_x, \hat{\gmat{\Sigma}}_x$ | sample mean and sample covariance (divided by $N$) of the training rows | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}$ | — |
+| $\vect{z}_0, D_z$ | code of a latent ODE, the state of its latent ODE at $t = 0$, and its dimension | $\mathbb{R}^{D_z}, \mathbb{N}$ | `code` |
+| $\mathcal{X}, \mathcal{X}_n$ | observations $\{(t_i, \vect{x}_i)\}_{i=1}^{N_o}$ of one trajectory, and of training trajectory $n$ | — | — |
+| $t_i, N_o$ | observed times of one trajectory and their number | $\mathbb{R}, \mathbb{N}$ | `observation` |
+| $\mathrm{dec}_\theta$ | decoder of a latent ODE, with generative weights $\theta$ shared with its field $\vect{v}_\theta$ | — | — |
+| $\vect{v}_\phi, \vect{h}, D_h$ | encoder's vector field, its hidden state and the hidden dimension | $, \mathbb{R}^{D_h}, \mathbb{N}$ | `hidden` |
+| $\hat{\vect{x}}(t)$ | piecewise-linear path through one trajectory's observations | $\mathbb{R}^{D_x}$ | — |
+| $\sigma_{\mathrm{obs}}$ | fixed noise scale of a latent ODE's observations | $\mathbb{R}_{>0}$ | — |
+| $q_\phi(\vect{z}_0 \mid \mathcal{X}), \gvect{\mu}_\phi, \gvect{\sigma}_\phi$ | encoder's diagonal Gaussian posterior over the code, its mean and its standard deviations | $, \mathbb{R}^{D_z}, \mathbb{R}^{D_z}_{>0}$ | — |
+| $\gvect{\varepsilon}$ | standard-normal draw of a reparametrised sample, $\vect{z}_0 = \gvect{\mu}_\phi + \gvect{\sigma}_\phi \odot \gvect{\varepsilon}$ | $\mathbb{R}^{D_z}$ | — |
+| $\bar{q}$ | aggregate posterior, the average of the training trajectories' posteriors | — | — |
+| $I_q[n; \vect{z}_0]$ | mutual information between the index of a training trajectory and its code under the encoder | $\mathbb{R}_{\ge 0}$ | — |
+| $\alpha(t), \alpha_0, s$ | angle of a toy spiral, its start angle and its direction of turn ($\pm 1$) | $\mathbb{R}, [0, 2\pi), \{-1, 1\}$ | — |
 
 ## Change of variables from scratch
 
@@ -370,3 +392,43 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | --- | --- | --- |
 | `eq-cpl-depth-residual` | $y = x + r(x)$ | [3. Residual maps](notebooks/05_coupling/07_depth_residual_stability.ipynb), [](#eq-cpl-depth-residual) |
 | `eq-cpl-depth-fixed-point` | $x^{(n+1)} = y - r(x^{(n)})$ | [3. Residual maps](notebooks/05_coupling/07_depth_residual_stability.ipynb), [](#eq-cpl-depth-fixed-point) |
+
+## FFJORD on two moons
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cnf-ffjord-ode` | $\begin{aligned} \frac{\mathrm{d} \vect{x}(t)}{\mathrm{d} t} &= \vect{v}_\theta(t, \vect{x}(t)), \\ \vect{x}(0) &= \vect{z}, \\ \vect{x}(1) &= \vect{x} \end{aligned}$ | [The continuous change of variables](notebooks/06_continuous_time/00_ffjord_two_moons.ipynb), [](#eq-cnf-ffjord-ode) |
+| `eq-cnf-ffjord-logdet` | $\log \left\vert \det \frac{\partial \vect{x}(1)}{\partial \vect{x}(0)} \right\vert = \int_0^1 \mathrm{tr}(\mat{J}_v(t, \vect{x}(t))) \mathrm{d} t$ | [The continuous change of variables](notebooks/06_continuous_time/00_ffjord_two_moons.ipynb), [](#eq-cnf-ffjord-logdet) |
+| `eq-cnf-ffjord-instant` | $\frac{\mathrm{d} \log p(\vect{x}(t))}{\mathrm{d} t} = -\mathrm{tr}(\mat{J}_v(t, \vect{x}(t)))$ | [The continuous change of variables](notebooks/06_continuous_time/00_ffjord_two_moons.ipynb), [](#eq-cnf-ffjord-instant) |
+| `eq-cnf-ffjord-logp` | $\log p_x(\vect{x}) = \log \mathcal{N}(\vect{z}; \vect{0}, \mat{I}) - \int_0^1 \mathrm{tr}(\mat{J}_v(t, \vect{x}(t))) \mathrm{d} t$ | [The continuous change of variables](notebooks/06_continuous_time/00_ffjord_two_moons.ipynb), [](#eq-cnf-ffjord-logp) |
+
+## Hutchinson's trace estimator
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cnf-hutch-identity` | $\mathrm{tr}(\mat{A}) = \mathbb{E}_{\gvect{\epsilon}}[\gvect{\epsilon}^\top \mat{A} \gvect{\epsilon}]$ | [The estimator](notebooks/06_continuous_time/01_hutchinson_trace.ipynb), [](#eq-cnf-hutch-identity) |
+| `eq-cnf-hutch-estimator` | $\widehat{\mathrm{tr}}(\mat{A}) = \frac{1}{N_p} \sum_{i=1}^{N_p} \gvect{\epsilon}_i^\top \mat{A} \gvect{\epsilon}_i$ | [The estimator](notebooks/06_continuous_time/01_hutchinson_trace.ipynb), [](#eq-cnf-hutch-estimator) |
+| `eq-cnf-hutch-variance` | $\begin{aligned} \mathrm{Var}_{\mathrm{Rademacher}}[\gvect{\epsilon}^\top \mat{A} \gvect{\epsilon}] &= 2 \left( \Vert \mat{A} \Vert_F^2 - \sum_{d=1}^{D_x} A_{dd}^2 \right), \\ \mathrm{Var}_{\mathrm{Gauss}}[\gvect{\epsilon}^\top \mat{A} \gvect{\epsilon}] &= 2 \Vert \mat{A} \Vert_F^2 \end{aligned}$ | [2. Rademacher or Gaussian probes](notebooks/06_continuous_time/01_hutchinson_trace.ipynb), [](#eq-cnf-hutch-variance) |
+| `eq-cnf-hutch-2d` | $\gvect{\epsilon}^\top \mat{J}_v \gvect{\epsilon} = \mathrm{tr}(\mat{J}_v) + \epsilon_1 \epsilon_2 (J_{12} + J_{21})$ | [5. Fixed probes](notebooks/06_continuous_time/01_hutchinson_trace.ipynb), [](#eq-cnf-hutch-2d) |
+
+## The matrix-exponential flow
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cnf-expm-map` | $\vect{z} = e^{t \mat{A}} \vect{x} + \varphi(t) \vect{b}$ | [1. The layer](notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb), [](#eq-cnf-expm-map) |
+| `eq-cnf-expm-logdet` | $\log \vert \det \mat{J}(\vect{x}) \vert = \log \det e^{t \mat{A}} = t \mathrm{tr}(\mat{A})$ | [2. The log-determinant and the inverse in closed form](notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb), [](#eq-cnf-expm-logdet) |
+| `eq-cnf-expm-inverse` | $\vect{x} = e^{-t \mat{A}} (\vect{z} - \varphi(t) \vect{b})$ | [2. The log-determinant and the inverse in closed form](notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb), [](#eq-cnf-expm-inverse) |
+| `eq-cnf-expm-semigroup` | $e^{s \mat{A}} e^{t \mat{A}} = e^{(s + t) \mat{A}}$ | [3. A flow, but of which ODE?](notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb), [](#eq-cnf-expm-semigroup) |
+| `eq-cnf-expm-field` | $\frac{d\vect{z}}{dt} = \mat{A} \vect{z} + (\varphi'(t) \mat{I} - \varphi(t) \mat{A}) \vect{b}$ | [3. A flow, but of which ODE?](notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb), [](#eq-cnf-expm-field) |
+| `eq-cnf-expm-ceiling` | $\min_{\text{affine}} \mathcal{L}(\theta) = \frac{1}{2} \log \det(2 \pi e \hat{\gmat{\Sigma}}_x)$ | [4. Trained at $t = 1$: the ceiling of an affine map](notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb), [](#eq-cnf-expm-ceiling) |
+
+## Latent ODEs and the Gaussian they ask for
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cnf-latent-model` | $\begin{aligned} \vect{z}_0 &\sim \mathcal{N}(\vect{0}, \mat{I}), \\ \frac{d\vect{z}}{dt} &= \vect{v}_\theta(t, \vect{z}), \\ \vect{x}_i &\sim \mathcal{N}(\mathrm{dec}_\theta(\vect{z}(t_i)), \sigma_{\mathrm{obs}}^2 \mat{I}) \end{aligned}$ | [2. The model and its lower bound](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-model) |
+| `eq-cnf-latent-elbo` | $\log p_\theta(\mathcal{X}) \ge \mathbb{E}_{q_\phi(\vect{z}_0 \mid \mathcal{X})} \left[ \sum_{i=1}^{N_o} \log \mathcal{N}(\vect{x}_i; \mathrm{dec}_\theta(\vect{z}(t_i)), \sigma_{\mathrm{obs}}^2 \mat{I}) \right] - \mathrm{KL}[q_\phi(\vect{z}_0 \mid \mathcal{X}) \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [2. The model and its lower bound](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-elbo) |
+| `eq-cnf-latent-kl` | $\mathrm{KL}[q_\phi(\vect{z}_0 \mid \mathcal{X}) \Vert \mathcal{N}(\vect{0}, \mat{I})] = \frac{1}{2} \sum_{k=1}^{D_z} (\sigma_{\phi,k}^2 + \mu_{\phi,k}^2 - 1 - \log \sigma_{\phi,k}^2)$ | [2. The model and its lower bound](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-kl) |
+| `eq-cnf-latent-aggregate` | $\bar{q}(\vect{z}_0) = \frac{1}{N_t} \sum_{n=1}^{N_t} q_\phi(\vect{z}_0 \mid \mathcal{X}_n)$ | [4. How far the codes are from the prior](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-aggregate) |
+| `eq-cnf-latent-split` | $\frac{1}{N_t} \sum_{n=1}^{N_t} \mathrm{KL}[q_\phi(\vect{z}_0 \mid \mathcal{X}_n) \Vert \mathcal{N}(\vect{0}, \mat{I})] = I_q[n; \vect{z}_0] + \mathrm{KL}[\bar{q} \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [4. How far the codes are from the prior](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-split) |
+| `eq-cnf-latent-gap` | $\mathrm{KL}[\bar{q} \Vert \mathcal{N}(\vect{0}, \mat{I})] \ge \frac{1}{N_t} \sum_{n=1}^{N_t} \mathrm{KL}[q_\phi(\vect{z}_0 \mid \mathcal{X}_n) \Vert \mathcal{N}(\vect{0}, \mat{I})] - \log N_t$ | [4. How far the codes are from the prior](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-gap) |

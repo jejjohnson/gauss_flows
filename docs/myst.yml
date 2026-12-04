@@ -89,6 +89,12 @@ project:
             - file: notebooks/05_coupling/05_coupling_warm_start.ipynb
             - file: notebooks/05_coupling/06_coupling_diagonal_equivalence.ipynb
             - file: notebooks/05_coupling/07_depth_residual_stability.ipynb
+        - file: notebooks/06_continuous_time/continuous_time.md
+          children:
+            - file: notebooks/06_continuous_time/00_ffjord_two_moons.ipynb
+            - file: notebooks/06_continuous_time/01_hutchinson_trace.ipynb
+            - file: notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb
+            - file: notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb
         - file: equations.md
     - title: Examples
       children:
