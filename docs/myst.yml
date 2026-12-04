@@ -95,6 +95,11 @@ project:
             - file: notebooks/06_continuous_time/01_hutchinson_trace.ipynb
             - file: notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb
             - file: notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb
+        - file: notebooks/07_conditional/conditional.md
+          children:
+            - file: notebooks/07_conditional/00_three_ways_to_condition.ipynb
+            - file: notebooks/07_conditional/01_conditional_density.ipynb
+            - file: notebooks/07_conditional/02_amortised_posterior.ipynb
         - file: equations.md
     - title: Examples
       children:

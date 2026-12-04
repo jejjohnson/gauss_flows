@@ -16,7 +16,7 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\vect{z}$ | latent, the Gaussianized point | $\mathbb{R}^{D_x}$ | `latent` |
 | $D_x$ | dimension of the data and of the latent, which a bijection keeps equal | $\mathbb{N}$ | `state, latent` |
 | $x, z$ | input and latent in one dimension | $\mathbb{R}$ | `state, latent` |
-| $f$ | the invertible map from data to latent, $\vect{z} = f(\vect{x})$ | — | — |
+| $f$ | the invertible map from data to latent, $\vect{z} = f(\vect{x})$; a conditional flow's map $f(\vect{x}; \vect{y})$ is invertible in $\vect{x}$ for each context $\vect{y}$ | — | — |
 | $f'(x)$ | derivative of a 1-D map | $\mathbb{R}$ | — |
 | $\mat{J}_f(\vect{x})$ | Jacobian of $f$ at $\vect{x}$, rows are outputs | $\mathbb{R}^{D_x \times D_x}$ | — |
 | $p_x, p_z$ | densities of the input and of the latent | — | — |
@@ -102,12 +102,12 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $G$ | CDF of the generalised Pareto distribution fitted to the exceedances $x - x_{\mathrm{s}}$ over the seam | — | — |
 | $c, p_c$ | a count, and the probabilities of the counts | $\mathbb{N}$ | `counts` |
 | $u$ | uniform noise added to a count to dequantise it, $u \sim \mathcal{U}(0, 1)$ | $[0, 1)$ | — |
-| $f_\theta$ | a flow from data to latent whose blocks have trainable parameters $\theta$ | — | `gaussianization_flow` |
+| $f_\theta$ | a flow from data to latent whose blocks have trainable parameters $\theta$; $f_\theta(\vect{x}; y)$ when it reads a context | — | `gaussianization_flow` |
 | $\kappa$ | scale of the toy map $f_\kappa(\vect{x}) = \kappa \vect{x}$ | $\mathbb{R}_{>0}$ | `scales` |
 | $\gvect{\mu}_z, \gvect{\sigma}_z$ | location and scale of a trainable normal base, $\mathcal{N}(\gvect{\mu}_z, \mathrm{diag}(\gvect{\sigma}_z^2))$ | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}$ | `base_dist.loc, base_dist.scale` |
 | $\vect{x}_A, \vect{x}_B$ | the passive half of a coupling layer's input, which it copies, and the active half, which it transforms | $\mathbb{R}^{D_A}, \mathbb{R}^{D_B}$ | — |
 | $D_A, D_B$ | sizes of the passive and active halves of a coupling, $D_A + D_B = D_x$ | $\mathbb{N}$ | — |
-| $c_\phi$ | the conditioner of a coupling layer, a neural network with weights $\phi$ that maps the passive half to the transformer's parameters, $\theta = c_\phi(\vect{x}_A)$ | — | `nn_width, nn_depth` |
+| $c_\phi$ | the conditioner of a coupling layer, a neural network with weights $\phi$ that maps the passive half to the transformer's parameters, $\theta = c_\phi(\vect{x}_A)$; a conditional coupling also reads the context, $\theta = c_\phi(\vect{x}_A, \vect{y})$ | — | `nn_width, nn_depth` |
 | $T_\theta$ | the transformer of a coupling layer, a monotone one-dimensional map with parameters $\theta$ applied to each active coordinate | — | — |
 | $\gvect{\mu}_B, \gvect{\sigma}_B$ | shift and positive scale of an affine coupling's active half, both functions of the passive half | $\mathbb{R}^{D_B}, \mathbb{R}^{D_B}_{>0}$ | — |
 | $r_0, t_0$ | positive scale and shift of the linear part of a deep-sigmoid transformer | $\mathbb{R}_{>0}, \mathbb{R}$ | `base_scale, bias` |
@@ -133,14 +133,29 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | $\mathcal{X}, \mathcal{X}_n$ | observations $\{(t_i, \vect{x}_i)\}_{i=1}^{N_o}$ of one trajectory, and of training trajectory $n$ | — | — |
 | $t_i, N_o$ | observed times of one trajectory and their number | $\mathbb{R}, \mathbb{N}$ | `observation` |
 | $\mathrm{dec}_\theta$ | decoder of a latent ODE, with generative weights $\theta$ shared with its field $\vect{v}_\theta$ | — | — |
-| $\vect{v}_\phi, \vect{h}, D_h$ | encoder's vector field, its hidden state and the hidden dimension | $, \mathbb{R}^{D_h}, \mathbb{N}$ | `hidden` |
+| $\vect{v}_\phi, \vect{h}, \vect{h}', D_h$ | encoder's vector field, a hidden activation (in Part 6 the encoder's hidden state, in Part 7 the activation a conditioning layer modulates), the modulated activation, and the hidden dimension | $, \mathbb{R}^{D_h}, \mathbb{R}^{D_h}, \mathbb{N}$ | `hidden` |
 | $\hat{\vect{x}}(t)$ | piecewise-linear path through one trajectory's observations | $\mathbb{R}^{D_x}$ | — |
-| $\sigma_{\mathrm{obs}}$ | fixed noise scale of a latent ODE's observations | $\mathbb{R}_{>0}$ | — |
+| $\sigma_{\mathrm{obs}}$ | fixed noise scale of a latent ODE's observations; the noise standard deviation of an inverse problem's observation | $\mathbb{R}_{>0}$ | — |
 | $q_\phi(\vect{z}_0 \mid \mathcal{X}), \gvect{\mu}_\phi, \gvect{\sigma}_\phi$ | encoder's diagonal Gaussian posterior over the code, its mean and its standard deviations | $, \mathbb{R}^{D_z}, \mathbb{R}^{D_z}_{>0}$ | — |
-| $\gvect{\varepsilon}$ | standard-normal draw of a reparametrised sample, $\vect{z}_0 = \gvect{\mu}_\phi + \gvect{\sigma}_\phi \odot \gvect{\varepsilon}$ | $\mathbb{R}^{D_z}$ | — |
+| $\gvect{\varepsilon}$ | standard-normal draw of a reparametrised sample, $\vect{z}_0 = \gvect{\mu}_\phi + \gvect{\sigma}_\phi \odot \gvect{\varepsilon}$; in Part 7, the noise of an observation, $\gvect{\varepsilon} \sim \mathcal{N}(\vect{0}, \sigma_{\mathrm{obs}}^2 \mat{I})$ | $\mathbb{R}^{D_z}, \mathbb{R}^{D_y}$ | — |
 | $\bar{q}$ | aggregate posterior, the average of the training trajectories' posteriors | — | — |
 | $I_q[n; \vect{z}_0]$ | mutual information between the index of a training trajectory and its code under the encoder | $\mathbb{R}_{\ge 0}$ | — |
 | $\alpha(t), \alpha_0, s$ | angle of a toy spiral, its start angle and its direction of turn ($\pm 1$) | $\mathbb{R}, [0, 2\pi), \{-1, 1\}$ | — |
+| $y, \vect{y}, D_y$ | context of a conditional flow (a one-hot label, a covariate, or the observation $\vect{y} = \mat{H} \vect{x} + \gvect{\varepsilon}$ of an inverse problem) and its dimension; the flow learns $p_x(\vect{x} \mid \vect{y})$ | $\mathbb{R}^{D_y}, \mathbb{N}$ | `condition, cond_dim, context, observation` |
+| $\gvect{\beta}(\vect{y}), \gvect{\gamma}(\vect{y})$ | shift and positive scale that a context sets by FiLM, as in `Conditioner`'s $\gvect{\gamma}(\vect{y}) \odot g(\vect{x}) + \gvect{\beta}(\vect{y})$; for a conditional diagonal Gaussian base, its mean and standard deviations | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x}_{>0}$ | `modulation(condition)` |
+| $g$ | in Part 7, the inner bijection that `Conditioner` wraps between FiLM steps on its input and its output | — | — |
+| $\tilde{\vect{z}}$ | the latent standardised by a conditional base, $(f(\vect{x}; \vect{y}) - \gvect{\beta}(\vect{y})) \oslash \gvect{\gamma}(\vect{y})$ | $\mathbb{R}^{D_x}$ | `latent` |
+| $\vect{w}$ | standard-normal noise that generates a toy conditional family | $\mathbb{R}^{D_x}$ | — |
+| $p_d(x_d \mid y)$ | conditional marginal density of coordinate $d$, the factor an elementwise conditional flow learns | — | — |
+| $\chi^2_2, F_{\chi^2_2}$ | chi-square distribution with two degrees of freedom, the law of $\lVert \vect{z} \rVert^2$ for $\vect{z} \sim \mathcal{N}(\vect{0}, \mat{I}_2)$, and its CDF $1 - e^{-s/2}$ | — | — |
+| $\tilde{u}$ | probability integral transform of $\lVert \vect{z} \rVert^2$, uniform on $[0, 1]$ for a calibrated two-dimensional flow | $[0, 1]$ | `pit` |
+| $\mat{H}$ | linear observation operator of an inverse problem (Householder's $\mat{H}(\vect{u})$ always carries its argument) | $\mathbb{R}^{D_y \times D_x}$ | `observation_operator` |
+| $p(\vect{x} \mid \vect{y})$ | exact posterior of the state given an observation | — | — |
+| $q_\theta(\vect{x} \mid \vect{y})$ | amortised posterior, a conditional flow trained on simulated pairs $(\vect{x}, \vect{y})$ | — | — |
+| $\gvect{\mu}_{x \mid y}, \gmat{\Sigma}_{x \mid y}$ | mean and covariance of the Gaussian posterior of a linear-Gaussian inverse problem | $\mathbb{R}^{D_x}, \mathbb{R}^{D_x \times D_x}$ | `posterior_mean, posterior_cov` |
+| $H[\vect{x} \mid \vect{y}]$ | conditional entropy of the state given the observation, the floor of the conditional NLL | $\mathbb{R}$ | — |
+| $\Delta$ | amortisation gap, $\mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})]$ | $\mathbb{R}_{\ge 0}$ | — |
+| $a(\vect{x})$ | acceptance probability of the rejection sampler, the likelihood scaled to a maximum of 1 | $[0, 1]$ | — |
 
 ## Change of variables from scratch
 
@@ -432,3 +447,35 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-cnf-latent-aggregate` | $\bar{q}(\vect{z}_0) = \frac{1}{N_t} \sum_{n=1}^{N_t} q_\phi(\vect{z}_0 \mid \mathcal{X}_n)$ | [4. How far the codes are from the prior](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-aggregate) |
 | `eq-cnf-latent-split` | $\frac{1}{N_t} \sum_{n=1}^{N_t} \mathrm{KL}[q_\phi(\vect{z}_0 \mid \mathcal{X}_n) \Vert \mathcal{N}(\vect{0}, \mat{I})] = I_q[n; \vect{z}_0] + \mathrm{KL}[\bar{q} \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [4. How far the codes are from the prior](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-split) |
 | `eq-cnf-latent-gap` | $\mathrm{KL}[\bar{q} \Vert \mathcal{N}(\vect{0}, \mat{I})] \ge \frac{1}{N_t} \sum_{n=1}^{N_t} \mathrm{KL}[q_\phi(\vect{z}_0 \mid \mathcal{X}_n) \Vert \mathcal{N}(\vect{0}, \mat{I})] - \log N_t$ | [4. How far the codes are from the prior](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-gap) |
+
+## Three ways to condition a flow
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cond-three-cov` | $\log p(\vect{x} \mid \vect{y}) = \log p_z(f(\vect{x}; \vect{y}) \mid \vect{y}) + \log \vert \det \mat{J}_f(\vect{x}; \vect{y}) \vert$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-cov) |
+| `eq-cond-three-base` | $p_z(\vect{z} \mid \vect{y}) = \mathcal{N}(\vect{z}; \gvect{\beta}(\vect{y}), \mathrm{diag}(\gvect{\gamma}(\vect{y}))^2)$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-base) |
+| `eq-cond-three-coupling` | $\begin{aligned} \vect{z}_B &= T_\theta(\vect{x}_B), \\ \theta &= c_\phi(\vect{x}_A, \vect{y}) \end{aligned}$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-coupling) |
+| `eq-cond-three-film` | $\vect{h}' = \gvect{\gamma}(\vect{y}) \odot g(\vect{h}) + \gvect{\beta}(\vect{y})$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-film) |
+| `eq-cond-three-standardise` | $\tilde{\vect{z}} = (f(\vect{x}; \vect{y}) - \gvect{\beta}(\vect{y})) \oslash \gvect{\gamma}(\vect{y})$ | [4. How Gaussian is each slice?](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-standardise) |
+| `eq-cond-three-layers` | $\begin{aligned} \text{concatenation:} & \vect{h}' = \mat{W} [\vect{h}; \vect{y}] + \vect{b}, \\ \text{FiLM:} & \vect{h}' = \gvect{\gamma}(\vect{y}) \odot \vect{h} + \gvect{\beta}(\vect{y}), \\ \text{hypernetwork:} & \vect{h}' = \mat{W}(\vect{y}) \vect{h} + \vect{b}(\vect{y}) \end{aligned}$ | [6. The conditioning layers](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-layers) |
+
+## Conditional density estimation
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cond-dens-family` | $\begin{aligned} x_1 &= 0.8 w_1, \\ x_2 &= 0.6 w_2 + 1.5 y \tanh(1.2 w_1) \end{aligned}$ | [1. A family that bends with the context](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-family) |
+| `eq-cond-dens-exact` | $\log p_x(\vect{x} \mid y) = \log \mathcal{N}(w_1; 0, 1) + \log \mathcal{N}(w_2; 0, 1) - \log 0.8 - \log 0.6$ | [1. A family that bends with the context](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-exact) |
+| `eq-cond-dens-cov` | $\log p_x(\vect{x} \mid y) = \log \mathcal{N}(f_\theta(\vect{x}; y); \vect{0}, \mat{I}) + \log \lvert \det \mat{J}_{f_\theta}(\vect{x}; y) \rvert$ | [2. A conditional coupling flow](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-cov) |
+| `eq-cond-dens-pit` | $\tilde{u} = F_{\chi^2_2}(\lVert \vect{z} \rVert^2) = 1 - e^{-\lVert \vect{z} \rVert^2 / 2}$ | [5. A calibration test](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-pit) |
+| `eq-cond-dens-marginal` | $p_x(\vect{x} \mid y) = \prod_{d=1}^{D_x} p_d(x_d \mid y)$ | [6. When elementwise maps are enough](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-marginal) |
+
+## A conditional flow as an amortised posterior
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cond-post-forward` | $\vect{y} = \mat{H} \vect{x} + \gvect{\varepsilon}$ | [1. An inverse problem and its posterior](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-forward) |
+| `eq-cond-post-bayes` | $p(\vect{x} \mid \vect{y}) = \frac{p(\vect{y} \mid \vect{x}) p(\vect{x})}{p(\vect{y})}$ | [1. An inverse problem and its posterior](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-bayes) |
+| `eq-cond-post-objective` | $\mathbb{E}_{p(\vect{x}, \vect{y})}[-\log q_\theta(\vect{x} \mid \vect{y})] = H[\vect{x} \mid \vect{y}] + \mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})]$ | [1. An inverse problem and its posterior](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-objective) |
+| `eq-cond-post-gauss` | $\begin{aligned} \gmat{\Sigma}_{x \mid y} &= (\gmat{\Sigma}_x^{-1} + \sigma_{\mathrm{obs}}^{-2} \mat{H}^\top \mat{H})^{-1}, \\ \gvect{\mu}_{x \mid y} &= \gmat{\Sigma}_{x \mid y} (\gmat{\Sigma}_x^{-1} \gvect{\mu}_x + \sigma_{\mathrm{obs}}^{-2} \mat{H}^\top \vect{y}) \end{aligned}$ | [2. A linear-Gaussian problem, solved exactly](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-gauss) |
+| `eq-cond-post-gap` | $\Delta = \mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})] \approx \frac{1}{N_v} \sum_{n=1}^{N_v} [\log p(\vect{x}_n \mid \vect{y}_n) - \log q_\theta(\vect{x}_n \mid \vect{y}_n)]$ | [4. The amortisation gap](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-gap) |
+| `eq-cond-post-accept` | $a(\vect{x}) = \exp \left( -\frac{\Vert \vect{y} - \mat{H} \vect{x} \Vert^2}{2 \sigma_{\mathrm{obs}}^2} \right)$ | [5. A posterior with several modes](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-accept) |

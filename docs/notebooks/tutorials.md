@@ -59,11 +59,11 @@ Parts 0 to 3 are written and Part 4 is under way; the rest are planned, and thei
   - 6.B · [The Hutchinson trace estimator](06_continuous_time/01_hutchinson_trace.ipynb)
   - 6.C · [Matrix-exponential and linear neural flows](06_continuous_time/02_matrix_exponential_flow.ipynb)
   - 6.D · [Latent ODEs](06_continuous_time/03_latent_ode_gaussianization.ipynb)
-- **Part 7 · Conditional Gaussianization**
-  - 7.A · A conditioner zoo for marginals and couplings
-  - 7.B · Conditional density estimation
-  - 7.C · The three-pattern conditional flow
-  - 7.D · Conditioning for inverse problems
+- **[Part 7 · Conditional Gaussianization](07_conditional/conditional.md)**
+  - 7.A · [A conditioner zoo for marginals and couplings](07_conditional/00_three_ways_to_condition.ipynb)
+  - 7.B · [Conditional density estimation](07_conditional/01_conditional_density.ipynb)
+  - 7.C · [The three-pattern conditional flow](07_conditional/00_three_ways_to_condition.ipynb)
+  - 7.D · [Conditioning for inverse problems](07_conditional/02_amortised_posterior.ipynb)
 - **Part 8 · SurVAE: surjections and stochastic transforms**
   - 8.A · The bijection, surjection and stochastic taxonomy
   - 8.B · Slicing and augmentation surjections
