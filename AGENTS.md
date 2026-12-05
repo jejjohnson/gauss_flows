@@ -62,7 +62,7 @@ Each foundation brings a rule. Breaking one runs fine on your example and fails 
 | **FlowJax** | `AbstractBijection` (every bijection), `AbstractDistribution` (every base distribution), `Transformed`, `Chain`, `Scan` | **Single event.** A method sees one event, `x.shape == self.shape`, and returns a scalar `log_det`; FlowJax enforces the shape at run time and vmaps over batches itself. `transform` is the sampling direction (base → data) and `inverse` the density direction (data → base). |
 | **Equinox** | Every transform, distribution and flow is an `eqx.Module` | Modules are immutable pytrees: array leaves are the trainable parameters, `eqx.filter` / `eqx.filter_vmap` / `eqx.tree_at` handle them, and no `jax.jit` sits inside the library (the caller compiles once). |
 | **paramax** | Constrained and frozen parameters (`paramax.Parameterize`, `paramax.NonTrainable`, `paramax.unwrap`) | Constrain a parameter through paramax, not by clipping in the forward pass. |
-| **diffrax, gaussx** | `FFJORD`'s ODE solve, and its divergence as `gaussx.trace` of the vector field's Jacobian operator (`lineax.JacobianLinearOperator`) | The solver and the trace estimator are chosen in the constructor; never hand-roll an integrator or a trace estimator. |
+| **diffrax, gaussx** | `FFJORD`'s ODE solve, and its divergence as `gaussx_linalg.trace` of the vector field's Jacobian operator (`lineax.JacobianLinearOperator`) | The solver and the trace estimator are chosen in the constructor; never hand-roll an integrator or a trace estimator. |
 | **optimistix** | Bisection inverses of the mixture-CDF and deep-sigmoid couplings | Root finds go through optimistix or `utils.bisection_inverse`, so gradients follow the implicit function theorem. |
 | **functax** | The interpolants behind `HistogramCDF` | Interpolation and axes come from `functax.interp` and `functax.geometry`. |
 
@@ -70,7 +70,7 @@ Each foundation brings a rule. Breaking one runs fine on your example and fails 
 
 Before writing a bijection, a log-density, an inverse or a measure, find out whether it exists:
 
-1. **Search the capability index.** [`docs/api/capabilities.md`](docs/api/capabilities.md) lists every public name once, grouped by the module that defines it, with a one-line summary, followed by the public API of flowjax, equinox, paramax, functax, optimistix, diffrax and numpyro (gaussx, like jax, is left out: FFJORD uses only `gaussx.trace`). It is generated (`uv run poe capabilities`) and checked by `tests/test_capabilities.py`, so it is current.
+1. **Search the capability index.** [`docs/api/capabilities.md`](docs/api/capabilities.md) lists every public name once, grouped by the module that defines it, with a one-line summary, followed by the public API of flowjax, equinox, paramax, functax, optimistix, diffrax and numpyro (gaussx, like jax, is left out: FFJORD uses only `gaussx_linalg.trace`). It is generated (`uv run poe capabilities`) and checked by `tests/test_capabilities.py`, so it is current.
 2. **Search the private helpers** in the table below: several invariants live in exactly one place each.
 3. **If it is missing, add it to the module that owns the concept**, at the lowest layer every caller can reach, not inline in the one caller you have today; a helper two modules need goes into `_src/utils.py`.
 4. **One object, one name.** A name means one thing across both packages and the libraries it builds on (`tests/test_capabilities.py` fails when a gauss_flows name shadows an upstream one); a deliberate exception is listed with its reason in `ALLOWED_SHARED_NAMES` in `scripts/capabilities.py`.
@@ -82,7 +82,7 @@ Before writing a bijection, a log-density, an inverse or a measure, find out whe
 | A training loop or a maximum-likelihood loss | `fit_gaussianization_flow`, or `negative_log_likelihood` inside your own loop; the docs train with pipekit-train (a docs dependency only) on the same loss |
 | A data-driven initialisation of a Gaussianization flow | `fit_rbig`, `fit_rbig_coupling`, `iterative_rbig` |
 | A bisection or Newton loop to invert a monotone map | `utils.bisection_inverse` (correct gradients), or `optimistix.root_find` with `optimistix.Bisection` |
-| The divergence of a vector field | `gaussx.trace` of `lineax.JacobianLinearOperator(f, x, jac="fwd")`, exact or with `stochastic=True` (as `FFJORD._divergence` does) |
+| The divergence of a vector field | `gaussx_linalg.trace` of `lineax.JacobianLinearOperator(f, x, jac="fwd")`, exact or with `stochastic=True` (as `FFJORD._divergence` does) |
 | A Gaussian entropy, total correlation, mutual information or KL in closed form | `gaussian_entropy`, `gaussian_total_correlation`, `gaussian_mutual_information`, `gaussian_kl_divergence` |
 | A histogram marginal-entropy estimate | `info_theory._marginal_entropy_hist`, `_marginal_entropy_sum` |
 | An empirical CDF with interpolation | `HistogramCDF` (built on `functax.interp`) |

@@ -1,6 +1,6 @@
 """Tests for information-theoretic measures."""
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -165,7 +165,7 @@ def _operators():
     dim = 6
     rng = np.random.default_rng(2)
     diagonal = lx.DiagonalLinearOperator(jnp.asarray(rng.uniform(0.5, 2.0, dim)))
-    low_rank = gx.low_rank_plus_diag(
+    low_rank = gaussx_linalg.low_rank_plus_diag(
         jnp.asarray(rng.uniform(0.5, 2.0, dim)),
         jnp.asarray(0.5 * rng.normal(size=(dim, 2))),
         psd=True,
@@ -220,7 +220,7 @@ def test_gaussian_mutual_information_keeps_low_rank_blocks():
     from gauss_flows_models._src.info_theory import _diagonal_block
 
     block = _diagonal_block(_operators()["low_rank_plus_diag"], 2, 6)
-    assert isinstance(block, gx.LowRankUpdate)
+    assert isinstance(block, gaussx_linalg.LowRankUpdate)
     assert block.in_size() == 4
 
 

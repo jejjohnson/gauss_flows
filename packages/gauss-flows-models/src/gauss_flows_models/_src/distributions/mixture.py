@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -245,7 +245,7 @@ class GaussianMixture(AbstractDistribution):
                     L_k @ L_k.T, lx.positive_semidefinite_tag
                 )
                 # log N(x; μₖ, Σₖ)
-                return gx.gaussian_log_prob(loc_k, covariance, x)
+                return gaussx_infer.gaussian_log_prob(loc_k, covariance, x)
 
             # (K, D), (K, D, D) → (K,)
             log_pdfs = jax.vmap(_component_logpdf)(self.loc, L)

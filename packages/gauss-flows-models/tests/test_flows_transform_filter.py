@@ -10,7 +10,7 @@ NLPD 0.24 vs 1.35; ensemble negatives 0/8000 vs 743/8000.
 """
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -105,8 +105,8 @@ def latent_states():
             integrator=integrator,
         )
         for name, integrator in [
-            ("ekf", gaussx.TaylorIntegrator()),
-            ("ukf", gaussx.UnscentedIntegrator()),
+            ("ekf", gaussx_infer.TaylorIntegrator()),
+            ("ukf", gaussx_infer.UnscentedIntegrator()),
         ]
     }
 
@@ -115,7 +115,7 @@ def latent_states():
 def physical_states():
     """Physical-coordinate competitor runs, matched at the operating point."""
     return {
-        name: gaussx.nonlinear_kalman_filter(
+        name: gaussx_infer.nonlinear_kalman_filter(
             growth_map,
             observe,
             Q_PHYS,
@@ -126,8 +126,8 @@ def physical_states():
             integrator=integrator,
         )
         for name, integrator in [
-            ("ekf", gaussx.TaylorIntegrator()),
-            ("ukf", gaussx.UnscentedIntegrator()),
+            ("ekf", gaussx_infer.TaylorIntegrator()),
+            ("ukf", gaussx_infer.UnscentedIntegrator()),
         ]
     }
 
@@ -148,13 +148,13 @@ def test_latent_dynamics_composition_is_exact():
 
 @pytest.mark.parametrize("noise_frame", ["latent", "physical"])
 def test_identity_warp_reproduces_the_inner_filter_bit_for_bit(noise_frame):
-    """No warps -> the wrapper IS gaussx.nonlinear_kalman_filter, both frames.
+    """No warps -> the wrapper IS gaussx_infer.nonlinear_kalman_filter, both frames.
 
     The physical-noise loop linearises the warps per step; for the identity
     the Jacobians are exactly the identity matrix and the reduction is
     bitwise, not approximate.
     """
-    direct = gaussx.nonlinear_kalman_filter(
+    direct = gaussx_infer.nonlinear_kalman_filter(
         growth_map,
         observe,
         Q_PHYS,
@@ -351,7 +351,7 @@ def test_predictive_interval_rejects_a_bad_level():
 def test_physical_noise_frame_differs_for_a_real_warp():
     """The per-step linearisation is a different (approximate) model."""
     shared = dict(
-        integrator=gaussx.UnscentedIntegrator(),
+        integrator=gaussx_infer.UnscentedIntegrator(),
     )
     latent = TransformFilter(warp_state=_warp(), warp_obs=_warp()).filter(
         growth_map,
@@ -523,7 +523,7 @@ def test_ensemble_support_zero_negative_particles(prior_ensemble):
         lx.DiagonalLinearOperator(R_LATENT * jnp.ones(N)),
         key=jr.key(11),
     )
-    physical_posterior = gaussx.enkf_analysis(
+    physical_posterior = gaussx_infer.enkf_analysis(
         prior_ensemble,
         prior_ensemble,
         observation,

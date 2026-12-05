@@ -7,7 +7,7 @@ from __future__ import annotations
 import doctest
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -165,7 +165,7 @@ def test_masked_log_prob_never_reads_the_unobserved_entries():
 def test_log_prob_is_the_kalman_log_likelihood():
     ssm = _time_varying_ssm()
     y = jr.normal(jr.key(7), ssm.shape)
-    state = gx.kalman_filter(
+    state = gaussx_infer.kalman_filter(
         ssm.transition,
         ssm.obs_model,
         ssm.process_noise,
@@ -242,7 +242,7 @@ def test_from_sde_is_the_dense_gaussian_process_marginal_likelihood():
     """Gate G-G4: Matérn-3/2 at 50 irregular times, 1e-4 relative in float32."""
     variance, lengthscale, noise = 1.3, 5.0, 0.01
     times = jnp.sort(jr.uniform(jr.key(11), (50,)) * 30.0)
-    kernel = gx.MaternSDE(variance=variance, lengthscale=lengthscale, order=1)
+    kernel = gaussx_infer.MaternSDE(variance=variance, lengthscale=lengthscale, order=1)
     gp = LinearGaussianSSM.from_sde(kernel, times, obs_noise=noise)
     assert gp.shape == (50, 1)
 
@@ -259,7 +259,7 @@ def test_from_sde_is_the_dense_gaussian_process_marginal_likelihood():
 
 
 def test_from_sde_first_step_observes_the_stationary_prior():
-    kernel = gx.MaternSDE(variance=2.0, lengthscale=1.0, order=1)
+    kernel = gaussx_infer.MaternSDE(variance=2.0, lengthscale=1.0, order=1)
     gp = LinearGaussianSSM.from_sde(kernel, jnp.array([0.0, 0.4, 1.7]), 0.05)
     assert jnp.array_equal(gp.transition[0], jnp.eye(2))
     assert jnp.array_equal(gp.process_noise[0], jnp.zeros((2, 2)))
@@ -272,7 +272,7 @@ def test_from_sde_first_step_observes_the_stationary_prior():
 def test_from_sde_masked_matches_the_gaussian_process_on_the_kept_times():
     variance, lengthscale, noise = 1.0, 3.0, 0.02
     times = jnp.sort(jr.uniform(jr.key(13), (20,)) * 15.0)
-    kernel = gx.MaternSDE(variance=variance, lengthscale=lengthscale, order=1)
+    kernel = gaussx_infer.MaternSDE(variance=variance, lengthscale=lengthscale, order=1)
     gp = LinearGaussianSSM.from_sde(kernel, times, obs_noise=noise, masked=True)
     assert gp.cond_shape == (20, 1)
 
@@ -297,7 +297,7 @@ def test_from_sde_gradient_reaches_the_kernel():
     def negative_log_likelihood(kernel):
         return -LinearGaussianSSM.from_sde(kernel, times, 0.1).log_prob(y)
 
-    kernel = gx.MaternSDE(
+    kernel = gaussx_infer.MaternSDE(
         variance=jnp.asarray(1.0), lengthscale=jnp.asarray(2.0), order=1
     )
     grads = eqx.filter_grad(negative_log_likelihood)(kernel)
@@ -306,7 +306,7 @@ def test_from_sde_gradient_reaches_the_kernel():
 
 
 def test_from_sde_single_time():
-    kernel = gx.MaternSDE(variance=1.0, lengthscale=1.0, order=0)
+    kernel = gaussx_infer.MaternSDE(variance=1.0, lengthscale=1.0, order=0)
     gp = LinearGaussianSSM.from_sde(kernel, jnp.array([3.0]), 0.5)
     expected = jax.scipy.stats.norm.logpdf(0.2, scale=jnp.sqrt(1.5))
     assert jnp.isclose(gp.log_prob(jnp.array([[0.2]])), expected, rtol=1e-6)
@@ -350,7 +350,7 @@ def test_invalid_shapes_raise(overrides, match):
 
 
 def test_from_sde_rejects_bad_times_and_noise():
-    kernel = gx.MaternSDE(variance=1.0, lengthscale=1.0, order=1)
+    kernel = gaussx_infer.MaternSDE(variance=1.0, lengthscale=1.0, order=1)
     with pytest.raises(ValueError, match="times"):
         LinearGaussianSSM.from_sde(kernel, jnp.zeros((3, 1)), 0.1)
     with pytest.raises(ValueError, match="obs_noise"):

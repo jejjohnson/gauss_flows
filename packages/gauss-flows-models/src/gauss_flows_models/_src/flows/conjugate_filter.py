@@ -55,7 +55,7 @@ class ConjugateTransformFilter(eqx.Module):
     Implements the Ensemble Conjugate Transform Filter of Chipilski (2025).
     Given a bijection $\Gamma$ that maps a Gaussian latent space onto the
     physical state space, `analysis` warps the ensemble into latent
-    coordinates, applies `gaussx.enkf_analysis` there, and warps the result
+    coordinates, applies `gaussx_infer.enkf_analysis` there, and warps the result
     back. See the module docstring for the accuracy argument.
 
     **Exactness caveat.** The update is exact Bayes only in the population
@@ -145,7 +145,7 @@ class ConjugateTransformFilter(eqx.Module):
             obs_noise: Observation error covariance operator in *latent*
                 observation coordinates, a ``lineax`` operator of shape
                 ``(M, M)``.
-            key: PRNG key, forwarded to `gaussx.enkf_analysis` to draw the
+            key: PRNG key, forwarded to `gaussx_infer.enkf_analysis` to draw the
                 observation perturbations in latent space. Mutually exclusive
                 with ``perturbed_obs``.
             perturbed_obs: Pre-built perturbed observation ensemble in
@@ -154,7 +154,7 @@ class ConjugateTransformFilter(eqx.Module):
                 physical-space filter on one shared noise realisation.
                 Mutually exclusive with ``key``.
             localization: Optional state-observation taper, shape ``(N, M)``,
-                forwarded to `gaussx.enkf_analysis`. It applies in latent
+                forwarded to `gaussx_infer.enkf_analysis`. It applies in latent
                 coordinates, where the analysis happens.
 
         Returns:
@@ -164,7 +164,7 @@ class ConjugateTransformFilter(eqx.Module):
             ValueError: If the observation-space warp's event shape does not
                 match ``obs_particles``, or if neither or both of ``key`` /
                 ``perturbed_obs`` are given (the latter raised by
-                `gaussx.enkf_analysis`).
+                `gaussx_infer.enkf_analysis`).
         """
         obs_warp = self.warp if self.obs_warp is None else self.obs_warp
 

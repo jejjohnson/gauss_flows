@@ -18,7 +18,7 @@ filter works unchanged. Warping only the observation preserves conjugacy and
 is already covered by `gauss_flows.normalizing_kalman_filter` and
 `gauss_flows.ConjugateTransformFilter`; warping the **state** breaks
 conjugacy and makes the predict step non-Gaussian, which is why this wrapper
-delegates to `gaussx.nonlinear_kalman_filter` — the choice of integrator
+delegates to `gaussx_infer.nonlinear_kalman_filter` — the choice of integrator
 there is the choice of filter (EKF, UKF, CKF, GHKF, Monte Carlo).
 
 **What this buys, and what it does not.** On a strictly positive state with
@@ -41,7 +41,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -86,7 +86,7 @@ def _warped_enkf_analysis(
         None if perturbed_obs is None else jax.vmap(inv_obs)(perturbed_obs)  # (J, M)
     )
 
-    latent_analysis = gaussx.enkf_analysis(
+    latent_analysis = gaussx_infer.enkf_analysis(
         latent,
         latent_obs,
         latent_observation,
@@ -134,9 +134,9 @@ class TransformFilter(eqx.Module):
     \tilde h = \Gamma_y^{-1} \circ h \circ \Gamma_x .
     $$
 
-    `filter` runs `gaussx.nonlinear_kalman_filter` on the composed maps (the
+    `filter` runs `gaussx_infer.nonlinear_kalman_filter` on the composed maps (the
     integrator passed through selects EKF / UKF / CKF / GHKF / Monte Carlo);
-    `analysis` runs `gaussx.enkf_analysis` for the ensemble case. Latent
+    `analysis` runs `gaussx_infer.enkf_analysis` for the ensemble case. Latent
     moments are pushed back to physical space with `predictive` (quadrature
     mean and covariance) and `predictive_interval` (transformed quantiles).
 
@@ -276,7 +276,7 @@ class TransformFilter(eqx.Module):
             solver: gaussx solver strategy for the innovation solve.
 
         Returns:
-            ``gaussx.FilterState`` with **latent** filtered and predicted
+            ``gaussx_infer.FilterState`` with **latent** filtered and predicted
             moments and the latent-space log-likelihood.
 
         Raises:
@@ -301,7 +301,7 @@ class TransformFilter(eqx.Module):
         latent_observations = jax.vmap(inv_obs)(observations)  # (T, M)
 
         if self.noise_frame == "latent":
-            return gaussx.nonlinear_kalman_filter(
+            return gaussx_infer.nonlinear_kalman_filter(
                 latent_dynamics,
                 latent_obs_fn,
                 process_noise,
@@ -389,7 +389,7 @@ class TransformFilter(eqx.Module):
             mean, cov, ll = carry
             q_t, r_t, y_t, mask_t = inputs
 
-            mean_pred, cov_dyn = gaussx.nonlinear_kalman_predict(
+            mean_pred, cov_dyn = gaussx_infer.nonlinear_kalman_predict(
                 latent_dynamics, mean, cov, no_noise, integrator=integrator
             )
             # Linearise the warps at the predicted physical mean.
@@ -402,7 +402,7 @@ class TransformFilter(eqx.Module):
             r_lat = _symmetrize(jac_obs @ r_t @ jac_obs.T)
 
             def _update(_):
-                return gaussx.nonlinear_kalman_update(
+                return gaussx_infer.nonlinear_kalman_update(
                     latent_obs_fn,
                     mean_pred,
                     cov_pred,
@@ -433,7 +433,7 @@ class TransformFilter(eqx.Module):
         final_carry, (f_means, f_covs, p_means, p_covs) = jax.lax.scan(
             step, init_carry, (q_seq, r_seq, latent_observations, mask_seq)
         )
-        return gaussx.FilterState(
+        return gaussx_infer.FilterState(
             filtered_means=f_means,
             filtered_covs=f_covs,
             predicted_means=p_means,
@@ -455,7 +455,7 @@ class TransformFilter(eqx.Module):
         r"""Ensemble Kalman analysis in latent coordinates.
 
         The ensemble leg: warp the prior ensemble into latent coordinates,
-        run `gaussx.enkf_analysis` there, warp the posterior ensemble back.
+        run `gaussx_infer.enkf_analysis` there, warp the posterior ensemble back.
         Everything is supplied and returned in **physical** coordinates.
 
         ``obs_noise`` follows ``noise_frame``: with ``"latent"`` (default)
@@ -548,12 +548,12 @@ class TransformFilter(eqx.Module):
         """
         if self.warp_state is None:
             return mean, cov
-        integrator = gaussx.GaussHermiteIntegrator(order=order)
+        integrator = gaussx_infer.GaussHermiteIntegrator(order=order)
         transform = self.warp_state.transform
 
         def push(m: Array, p: Array) -> tuple[Array, Array]:
             # m: (N,), p: (N, N) latent -> physical mean / cov
-            phys_mean, phys_cov, _ = gaussx.moment_transform(
+            phys_mean, phys_cov, _ = gaussx_infer.moment_transform(
                 transform, m, p, integrator=integrator
             )
             return phys_mean, phys_cov

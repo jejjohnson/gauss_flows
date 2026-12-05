@@ -21,17 +21,17 @@ class StructuredGaussian(AbstractOperatorGaussian):
 
         x = μ + L z,   z ~ 𝒩(0, I),   L Lᵀ = Σ,   log p(x) = log 𝒩(x; μ, Σ)
 
-    `gaussx.sample_mvn` chooses the factor L and `gaussx.gaussian_log_prob`
+    `gaussx_infer.sample_mvn` chooses the factor L and `gaussx_infer.gaussian_log_prob`
     the solve and the log-determinant, both by the structure of Σ (gaussx
     v0.8.4; measured at D = 4096 by the tests):
 
     | Covariance Σ | Exact draw | Log-density |
     |---|---|---|
-    | `gaussx.Toeplitz` | O(D log D), by FFT | dense, O(D³) |
-    | `gaussx.Kronecker` | per-factor eigendecompositions | structured |
-    | `gaussx.KroneckerSum` | per-factor eigendecompositions | structured |
-    | `gaussx.BlockTriDiag` | O(B d³); dense inside a flow (below) | O(B d³) |
-    | `gaussx.LowRankUpdate` | base's cost + O(DK) | O(DK²) |
+    | `gaussx_linalg.Toeplitz` | O(D log D), by FFT | dense, O(D³) |
+    | `gaussx_linalg.Kronecker` | per-factor eigendecompositions | structured |
+    | `gaussx_linalg.KroneckerSum` | per-factor eigendecompositions | structured |
+    | `gaussx_linalg.BlockTriDiag` | O(B d³); dense inside a flow (below) | O(B d³) |
+    | `gaussx_linalg.LowRankUpdate` | base's cost + O(DK) | O(DK²) |
 
     Two structures still form a D × D array:
 
@@ -42,7 +42,7 @@ class StructuredGaussian(AbstractOperatorGaussian):
       back to when the circulant embedding is not positive.
     - **Block-tridiagonal draws.** gaussx guards the banded-Cholesky draw with
       a fallback to the dense square root of Σ, chosen by whether the draws
-      are finite. `sample` draws all events in one `gaussx.sample_mvn` call,
+      are finite. `sample` draws all events in one `gaussx_infer.sample_mvn` call,
       where the choice is one ``lax.cond`` and the dense branch only sits in
       the compiled program. Inside a flow, though, FlowJax's `Transformed`
       maps `_sample` over one key per event with ``jax.vmap``, which turns the
@@ -71,13 +71,14 @@ class StructuredGaussian(AbstractOperatorGaussian):
     Examples:
         A stationary daily series, Σ = toeplitz(t) with t_k = 0.8^k:
 
-        >>> import gaussx as gx
+        >>> import gaussx_infer
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
         >>> from gauss_flows_models.distributions import StructuredGaussian
         >>> lags = jnp.arange(365.0)
         >>> series_base = StructuredGaussian(
-        ...     loc=jnp.zeros(365), covariance=gx.Toeplitz(0.8**lags)
+        ...     loc=jnp.zeros(365), covariance=gaussx_linalg.Toeplitz(0.8**lags)
         ... )
         >>> series_base.sample(jr.key(0), (4,)).shape
         (4, 365)
@@ -89,7 +90,7 @@ class StructuredGaussian(AbstractOperatorGaussian):
         >>> rows = lx.MatrixLinearOperator(jnp.eye(16) + 0.5, psd)
         >>> columns = lx.MatrixLinearOperator(jnp.eye(32) + 0.1, psd)
         >>> field_base = StructuredGaussian(
-        ...     loc=jnp.zeros(512), covariance=gx.Kronecker(rows, columns)
+        ...     loc=jnp.zeros(512), covariance=gaussx_linalg.Kronecker(rows, columns)
         ... )
         >>> field_base.log_prob(jnp.zeros(512)).shape
         ()

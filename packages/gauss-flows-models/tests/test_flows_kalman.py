@@ -5,7 +5,7 @@ from __future__ import annotations
 import doctest
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -1078,7 +1078,7 @@ def _correlated_ssm(*, masked=False):
 
 
 def _kalman_log_likelihood(ssm, y, mask=None):
-    state = gaussx.kalman_filter(
+    state = gaussx_infer.kalman_filter(
         ssm.transition,
         ssm.obs_model,
         ssm.process_noise,

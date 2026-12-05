@@ -1,7 +1,8 @@
 """Tests for GMRFBase, the flow base over gaussx's Gaussian Markov random fields."""
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -17,10 +18,12 @@ N = GRID[0] * GRID[1]
 
 
 def _matern_field(shape=GRID, kappa=0.2, tau=1.0, alpha=2, loc=None):
-    precision = gx.spde_precision_grid(shape, kappa=kappa, tau=tau, alpha=alpha)
+    precision = gaussx_linalg.spde_precision_grid(
+        shape, kappa=kappa, tau=tau, alpha=alpha
+    )
     n = shape[0] * shape[1]
     loc = jnp.zeros(n) if loc is None else loc
-    return gx.GaussianMRF(loc, precision)
+    return gaussx_infer.GaussianMRF(loc, precision)
 
 
 def test_matern_log_prob_and_sample_equal_the_field(key):
@@ -67,8 +70,8 @@ def test_transformed_matches_dense_change_of_variables(key):
 
 def test_ar1_field(key):
     n = 50
-    precision = gx.ar1_precision(n, rho=0.8, tau=1.5)
-    field = gx.GaussianMRF(jnp.zeros(n), precision)
+    precision = gaussx_linalg.ar1_precision(n, rho=0.8, tau=1.5)
+    field = gaussx_infer.GaussianMRF(jnp.zeros(n), precision)
     base = GMRFBase(field)
     x = jr.normal(key, (n,))
     assert base.shape == (n,)
@@ -83,8 +86,10 @@ def test_ar1_field(key):
 
 def test_wraps_constrained_gmrf(key):
     n = 20
-    base_field = gx.GaussianMRF(jnp.zeros(n), gx.ar1_precision(n, 0.5, 1.0))
-    field = gx.ConstrainedGMRF(base_field, jnp.ones(n), 0.0)
+    base_field = gaussx_infer.GaussianMRF(
+        jnp.zeros(n), gaussx_linalg.ar1_precision(n, 0.5, 1.0)
+    )
+    field = gaussx_infer.ConstrainedGMRF(base_field, jnp.ones(n), 0.0)
     base = GMRFBase(field)
     draw = base.sample(key)
     assert draw.shape == (n,)
@@ -97,7 +102,7 @@ def _intrinsic(constraint):
     structure = jnp.diag(jnp.r_[1.0, 2.0 * jnp.ones(n - 2), 1.0])
     structure = structure - jnp.eye(n, k=1) - jnp.eye(n, k=-1)
     operator = lx.MatrixLinearOperator(structure, lx.positive_semidefinite_tag)
-    return gx.IntrinsicGMRF(
+    return gaussx_infer.IntrinsicGMRF(
         jnp.zeros(n), 1.0, operator, jnp.ones(n) / jnp.sqrt(n), constraint=constraint
     )
 
@@ -127,12 +132,14 @@ def test_field_parameters_are_trainable_leaves(key):
     x = jr.normal(key, (n,))
 
     def loss(tau):
-        precision = gx.ar1_precision(n, 0.5, tau)
-        return -GMRFBase(gx.GaussianMRF(jnp.zeros(n), precision)).log_prob(x)
+        precision = gaussx_linalg.ar1_precision(n, 0.5, tau)
+        return -GMRFBase(gaussx_infer.GaussianMRF(jnp.zeros(n), precision)).log_prob(x)
 
     grad = jax.grad(loss)(jnp.asarray(1.2))
     assert jnp.isfinite(grad)
     assert grad != 0.0
 
-    base = GMRFBase(gx.GaussianMRF(jnp.zeros(n), gx.ar1_precision(n, 0.5, 1.0)))
+    base = GMRFBase(
+        gaussx_infer.GaussianMRF(jnp.zeros(n), gaussx_linalg.ar1_precision(n, 0.5, 1.0))
+    )
     assert any(eqx.is_inexact_array(leaf) for leaf in jax.tree.leaves(base))

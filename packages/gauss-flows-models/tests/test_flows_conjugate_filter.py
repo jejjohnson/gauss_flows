@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -91,7 +91,7 @@ def _noise_op():
 def _physical_enkf(physical, perturbed_physical, observation):
     """The baseline: the same update, in physical coordinates."""
     noise = lx.DiagonalLinearOperator(jnp.array([jnp.var(perturbed_physical[:, 0])]))
-    return gaussx.enkf_analysis(
+    return gaussx_infer.enkf_analysis(
         physical,
         physical[:, :1],
         observation,
@@ -202,7 +202,7 @@ def test_identity_warp_reproduces_enkf_analysis_bit_for_bit():
     conjugate = filt.analysis(
         physical, physical[:, :1], observation, _noise_op(), perturbed_obs=perturbed
     )
-    direct = gaussx.enkf_analysis(
+    direct = gaussx_infer.enkf_analysis(
         physical,
         physical[:, :1],
         observation,
@@ -241,7 +241,7 @@ def test_separate_obs_warp_uses_the_right_latent_innovation():
     )
 
     # The same computation written out in latent coordinates.
-    expected_latent = gaussx.enkf_analysis(
+    expected_latent = gaussx_infer.enkf_analysis(
         latent_state, latent_obs, jnp.array([0.3]), _noise_op(), key=jr.key(5)
     )
     expected = jax.vmap(state_warp.transform)(expected_latent)

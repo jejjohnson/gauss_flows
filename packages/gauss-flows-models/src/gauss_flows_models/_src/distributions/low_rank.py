@@ -1,7 +1,7 @@
 """The low-rank Gaussian base: probabilistic PCA and factor analysis.
 
 `LowRankGaussian` is 𝒩(μ, W Wᵀ + Ψ) with an isotropic or a diagonal noise
-covariance Ψ, built as a `gaussx.LowRankUpdate` so its log-density and its
+covariance Ψ, built as a `gaussx_linalg.LowRankUpdate` so its log-density and its
 draws cost O(DK²) rather than O(D³).
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Literal
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import jax.random as jr
 from jax import Array
@@ -32,13 +32,13 @@ class LowRankGaussian(AbstractOperatorGaussian):
     with the loading W ∈ ℝ^(D×K), K ≤ D, the noise scale s (one scalar for
     ``noise="isotropic"``, so ψ = σ² 1 with σ = s; one per dimension for
     ``noise="diagonal"``), the floor ε, and z ∈ ℝᴷ, η ∈ ℝᴰ standard normal.
-    Σ is a `gaussx.LowRankUpdate` of a diagonal base, so
-    `gaussx.gaussian_log_prob` evaluates it by the Woodbury identity and the
+    Σ is a `gaussx_linalg.LowRankUpdate` of a diagonal base, so
+    `gaussx_infer.gaussian_log_prob` evaluates it by the Woodbury identity and the
     matrix-determinant lemma with the K × K capacitance M = I + Wᵀ Ψ⁻¹ W,
 
         Σ⁻¹ = Ψ⁻¹ − Ψ⁻¹ W M⁻¹ Wᵀ Ψ⁻¹,   log det Σ = ∑ᵢ log ψᵢ + log det M,
 
-    at O(DK² + K³) cost, and `gaussx.sample_mvn` draws it at O(DK).
+    at O(DK² + K³) cost, and `gaussx_infer.sample_mvn` draws it at O(DK).
 
     Use as a flow base when the Gaussianized target has approximately
     low-rank correlation in ``D`` dimensions.
@@ -68,7 +68,7 @@ class LowRankGaussian(AbstractOperatorGaussian):
     Shape:
         - log_prob: ``(D,)`` → scalar    (batch via vmap / leading axes)
         - sample:   ``(key, sample_shape)`` → ``(*sample_shape, D)``
-        - covariance_operator: → a D × D `gaussx.LowRankUpdate`
+        - covariance_operator: → a D × D `gaussx_linalg.LowRankUpdate`
         - covariance: → ``(D, D)``
 
     Examples:
@@ -149,14 +149,16 @@ class LowRankGaussian(AbstractOperatorGaussian):
         variance = jnp.exp(2.0 * self.log_noise_scale) + self.eps
         return jnp.broadcast_to(variance, self.shape)
 
-    def covariance_operator(self) -> gx.LowRankUpdate:
-        """The covariance Σ = Ψ + W Wᵀ as a `gaussx.LowRankUpdate`.
+    def covariance_operator(self) -> gaussx_linalg.LowRankUpdate:
+        """The covariance Σ = Ψ + W Wᵀ as a `gaussx_linalg.LowRankUpdate`.
 
         Returns:
-            ``gaussx.low_rank_plus_diag(ψ, W, psd=True)``.
+            ``gaussx_linalg.low_rank_plus_diag(ψ, W, psd=True)``.
         """
         # Σ = diag(ψ) + W Wᵀ
-        return gx.low_rank_plus_diag(self._noise_variance(), self.W, psd=True)
+        return gaussx_linalg.low_rank_plus_diag(
+            self._noise_variance(), self.W, psd=True
+        )
 
     def covariance(self) -> Array:
         """The dense covariance W Wᵀ + Ψ, for tests and small ``D``.

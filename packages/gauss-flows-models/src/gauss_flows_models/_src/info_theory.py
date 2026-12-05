@@ -23,7 +23,8 @@ returned in **nats** (natural logarithm).
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -290,8 +291,8 @@ def _diagonal_block(operator: lx.AbstractLinearOperator, start: int, stop: int):
         )
     if isinstance(operator, lx.DiagonalLinearOperator):
         return lx.DiagonalLinearOperator(lx.diagonal(operator)[start:stop])
-    if isinstance(operator, gx.LowRankUpdate):
-        return gx.LowRankUpdate(
+    if isinstance(operator, gaussx_linalg.LowRankUpdate):
+        return gaussx_linalg.LowRankUpdate(
             _diagonal_block(operator.base, start, stop),
             operator.U[start:stop],
             operator.d,
@@ -306,7 +307,7 @@ def gaussian_entropy(covariance: ArrayLike | lx.AbstractLinearOperator) -> Array
     """Differential entropy of a Gaussian (analytical Gaussian closed form).
 
     Deterministic, sample-free closed form in the covariance, computed by
-    `gaussx.gaussian_entropy`:
+    `gaussx_infer.gaussian_entropy`:
     ```python
     H(X) = ½ log |2π e Σ| = ½ (d log(2π e) + log|Σ|).
     ```
@@ -328,7 +329,7 @@ def gaussian_entropy(covariance: ArrayLike | lx.AbstractLinearOperator) -> Array
         >>> round(float(gaussian_entropy(jnp.eye(3))), 4)
         4.2568
     """
-    return gx.gaussian_entropy(_as_covariance_operator(covariance))
+    return gaussx_infer.gaussian_entropy(_as_covariance_operator(covariance))
 
 
 def gaussian_total_correlation(
@@ -337,12 +338,12 @@ def gaussian_total_correlation(
     """Total correlation of a Gaussian (analytical Gaussian closed form).
 
     Deterministic, sample-free closed form comparing the diagonal variances to
-    the full covariance, as a difference of `gaussx.gaussian_entropy` values:
+    the full covariance, as a difference of `gaussx_infer.gaussian_entropy` values:
     ```python
     TC(X) = Σᵢ H(𝒩(0, Σᵢᵢ)) − H(𝒩(0, Σ)) = ½ [ Σᵢ log Σᵢᵢ − log|Σ| ].
     ```
 
-    The variances Σᵢᵢ come from `gaussx.diag`, which reads them off a
+    The variances Σᵢᵢ come from `gaussx_linalg.diag`, which reads them off a
     diagonal, low-rank-plus-diagonal, Kronecker or block-diagonal operator
     without forming it, and materialises an operator that has no structural
     rule. It is zero exactly when Σ is diagonal (independent components).
@@ -365,9 +366,11 @@ def gaussian_total_correlation(
     """
     operator = _as_covariance_operator(covariance)
     # Σᵢᵢ, the marginal variances, as a diagonal covariance
-    marginals = lx.DiagonalLinearOperator(gx.diag(operator))
+    marginals = lx.DiagonalLinearOperator(gaussx_linalg.diag(operator))
     # sum_i H(N(0, Sigma_ii)) - H(N(0, Sigma))
-    return gx.gaussian_entropy(marginals) - gx.gaussian_entropy(operator)
+    return gaussx_infer.gaussian_entropy(marginals) - gaussx_infer.gaussian_entropy(
+        operator
+    )
 
 
 def gaussian_mutual_information(
@@ -381,7 +384,7 @@ def gaussian_mutual_information(
     I(X; Y) = H(X) + H(Y) − H(X, Y),
     ```
 
-    each entropy evaluated by `gaussx.gaussian_entropy`.
+    each entropy evaluated by `gaussx_infer.gaussian_entropy`.
 
     The diagonal blocks Σ_xx and Σ_yy keep the structure of Σ when Σ is
     diagonal, tagged, or a low-rank update A₀ + U D Vᵀ (the block is then
@@ -409,9 +412,9 @@ def gaussian_mutual_information(
     cov_yy = _diagonal_block(operator, dim_x, size)
     # H(X) + H(Y) - H(X, Y)
     return (
-        gx.gaussian_entropy(cov_xx)
-        + gx.gaussian_entropy(cov_yy)
-        - gx.gaussian_entropy(operator)
+        gaussx_infer.gaussian_entropy(cov_xx)
+        + gaussx_infer.gaussian_entropy(cov_yy)
+        - gaussx_infer.gaussian_entropy(operator)
     )
 
 
@@ -423,7 +426,7 @@ def gaussian_kl_divergence(
 ) -> Array:
     """KL divergence of two Gaussians (analytical Gaussian closed form).
 
-    Deterministic, sample-free closed form, computed by `gaussx.gaussian_kl`,
+    Deterministic, sample-free closed form, computed by `gaussx_infer.gaussian_kl`,
     which dispatches the solves and log-determinants on the structure of the
     covariances:
     ```python
@@ -452,7 +455,7 @@ def gaussian_kl_divergence(
         >>> float(gaussian_kl_divergence(mu, eye, mu, eye))  # identical → 0
         0.0
     """
-    return gx.gaussian_kl(
+    return gaussx_infer.gaussian_kl(
         jnp.asarray(mean_p),
         _as_covariance_operator(cov_p),
         jnp.asarray(mean_q),
