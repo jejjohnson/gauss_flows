@@ -3,7 +3,7 @@
 import statistics
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -25,7 +25,7 @@ def _spd_operator(key, size: int) -> lx.MatrixLinearOperator:
     return lx.MatrixLinearOperator(factor @ factor.T + jnp.eye(size), _PSD)
 
 
-def _block_tridiag(key, num_blocks: int, block_size: int) -> gx.BlockTriDiag:
+def _block_tridiag(key, num_blocks: int, block_size: int) -> gaussx_linalg.BlockTriDiag:
     """A diagonally dominant, so positive-definite, block-tridiagonal Σ.
 
     Diagonal blocks 3 I + S with ‖S‖ small and off-diagonal blocks of entries
@@ -38,7 +38,7 @@ def _block_tridiag(key, num_blocks: int, block_size: int) -> gx.BlockTriDiag:
     sub_diagonal = jr.uniform(
         k_sub, (num_blocks - 1, block_size, block_size), maxval=0.5 / block_size
     )
-    return gx.BlockTriDiag(diagonal, sub_diagonal)
+    return gaussx_linalg.BlockTriDiag(diagonal, sub_diagonal)
 
 
 def _covariance(structure: str, key, size: int) -> lx.AbstractLinearOperator:
@@ -47,11 +47,15 @@ def _covariance(structure: str, key, size: int) -> lx.AbstractLinearOperator:
     k_a, k_b = jr.split(key)
     if structure == "toeplitz":
         # t_k = 0.8^k, an AR(1) correlation
-        return gx.Toeplitz(0.8 ** jnp.arange(size, dtype=float))
+        return gaussx_linalg.Toeplitz(0.8 ** jnp.arange(size, dtype=float))
     if structure == "kronecker":
-        return gx.Kronecker(_spd_operator(k_a, side), _spd_operator(k_b, side))
+        return gaussx_linalg.Kronecker(
+            _spd_operator(k_a, side), _spd_operator(k_b, side)
+        )
     if structure == "kronecker_sum":
-        return gx.KroneckerSum(_spd_operator(k_a, side), _spd_operator(k_b, side))
+        return gaussx_linalg.KroneckerSum(
+            _spd_operator(k_a, side), _spd_operator(k_b, side)
+        )
     if structure == "block_tridiag":
         return _block_tridiag(key, size // 4, 4)
     raise ValueError(structure)

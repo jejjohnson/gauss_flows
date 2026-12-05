@@ -23,10 +23,10 @@ The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit r
    - a loop that accumulates `log_det` over layers, or a change-of-variables `log_prob` → FlowJax `Transformed`, or `SurVAEFlow` when surjections are involved;
    - a training loop with optax → `fit_gaussianization_flow`, or `negative_log_likelihood` inside the caller's own loop; a data-driven RBIG initialisation → `fit_rbig`, `fit_rbig_coupling`, `iterative_rbig`;
    - a bisection or Newton inverse → `utils.bisection_inverse` or `optimistix.root_find` with `optimistix.Bisection`; FlowJax's `NumericalInverse` for a bijection without a closed-form inverse;
-   - an ODE integrator or a trace estimator → `diffrax.diffeqsolve`, `gaussx.trace` (with `stochastic=True` for Hutchinson, Hutch++ or XTrace) of a `lineax.JacobianLinearOperator`;
+   - an ODE integrator or a trace estimator → `diffrax.diffeqsolve`, `gaussx_linalg.trace` (with `stochastic=True` for Hutchinson, Hutch++ or XTrace) of a `lineax.JacobianLinearOperator`;
    - an empirical CDF or 1-D interpolant → `HistogramCDF`, or `functax.interp` (`Linear`, `Pchip`, `CubicSpline`, `Akima`, …);
    - a constrained or frozen parameter by hand (a `softplus` in the forward pass, `jax.lax.stop_gradient` on a field) → `paramax.Parameterize`, `paramax.NonTrainable`;
-   - a Gaussian entropy, KL, log-density, Cholesky log-det, linear solve or Kalman step → gauss_flows's `gaussian_entropy`, `gaussian_kl_divergence`, `gaussian_total_correlation`, `gaussian_mutual_information`, or gaussx (`gaussx.gaussian_log_prob`, `gaussx.gaussian_entropy`, `gaussx.gaussian_kl`, `gaussx.cholesky_logdet`, `gaussx.solve`, `gaussx.kalman_filter`, `gaussx.ensemble_kalman_gain`). gaussx is a dependency of gauss-flows-models only (FFJORD's divergence), never of gauss-flows-maps;
+   - a Gaussian entropy, KL, log-density, Cholesky log-det, linear solve or Kalman step → gauss_flows's `gaussian_entropy`, `gaussian_kl_divergence`, `gaussian_total_correlation`, `gaussian_mutual_information`, or gaussx (`gaussx_infer.gaussian_log_prob`, `gaussx_infer.gaussian_entropy`, `gaussx_infer.gaussian_kl`, `gaussx_linalg.cholesky_logdet`, `gaussx_linalg.solve`, `gaussx_infer.kalman_filter`, `gaussx_infer.ensemble_kalman_gain`). gaussx is a dependency of gauss-flows-models only (FFJORD's divergence), never of gauss-flows-maps;
    - a public name that duplicates another public name, or an upstream name, for a different object (`tests/test_capabilities.py` will fail on it).
 
 ## Report

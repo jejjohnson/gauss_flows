@@ -189,9 +189,9 @@ $$
 \tilde h = \Gamma_y^{-1} \circ h \circ \Gamma_x,
 $$
 
-and delegates to `gaussx.nonlinear_kalman_filter` (the integrator passed
+and delegates to `gaussx_infer.nonlinear_kalman_filter` (the integrator passed
 through selects EKF / UKF / CKF / GHKF / Monte Carlo) or, for the ensemble
-case, to `gaussx.enkf_analysis`. Warping only the observation preserves
+case, to `gaussx_infer.enkf_analysis`. Warping only the observation preserves
 conjugacy and is the territory of the two constructions above; warping the
 **state** breaks conjugacy and makes the predict step non-Gaussian, which is
 why the moment-based path needs an integrator even for linear physical

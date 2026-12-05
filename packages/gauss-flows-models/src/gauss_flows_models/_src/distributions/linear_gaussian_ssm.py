@@ -10,7 +10,8 @@ Gaussian process of a gaussx `SDEKernel` at irregular times.
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_infer
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -36,7 +37,7 @@ def _psd_sqrt(covariance: Array) -> Array:
 
     def _single(matrix: Array) -> Array:
         operator = lx.MatrixLinearOperator(matrix, lx.positive_semidefinite_tag)
-        return gx.sqrt(operator).as_matrix()
+        return gaussx_linalg.sqrt(operator).as_matrix()
 
     if covariance.ndim == 3:
         return jax.vmap(_single)(covariance)
@@ -51,7 +52,7 @@ class LinearGaussianSSM(AbstractDistribution):
 
     with s_0 ~ 𝒩(m₀, P₀), a state s_t ∈ ℝᴺ, an observation y_t ∈ ℝᴹ and
     t = 1, …, T. The density is log p(y_1:T), the ``log_likelihood`` of
-    `gaussx.kalman_filter`. The filter predicts before each update, so row 0
+    `gaussx_infer.kalman_filter`. The filter predicts before each update, so row 0
     of an event is y₁, scored against A₁ s₀ rather than against s₀.
 
     Each of A_t, H_t, Q_t and R_t is either one matrix shared by every step or
@@ -193,7 +194,7 @@ class LinearGaussianSSM(AbstractDistribution):
         # FlowJax hands the condition over as floats; the filter wants booleans.
         mask = None if condition is None else condition.astype(bool)
         # log p(y_1:T) = ∑_t log 𝒩(y_t; H_t m_t|t−1, H_t P_t|t−1 H_tᵀ + R_t)
-        state = gx.kalman_filter(
+        state = gaussx_infer.kalman_filter(
             self.transition,
             self.obs_model,
             self.process_noise,
@@ -242,7 +243,7 @@ class LinearGaussianSSM(AbstractDistribution):
     @classmethod
     def from_sde(
         cls,
-        kernel: gx.SDEKernel,
+        kernel: gaussx_infer.SDEKernel,
         times: ArrayLike,
         obs_noise: ArrayLike,
         *,
@@ -255,7 +256,7 @@ class LinearGaussianSSM(AbstractDistribution):
         The kernel's continuous-time SDE is discretised over the gaps
         Δ_t = t_t − t_{t−1} by ``kernel.discretise_sequence``, giving (A_t,
         Q_t) for t = 2, …, T. The first observation sees the stationary prior
-        directly, so A₁ = I and Q₁ = 0 (the convention `gaussx.kalman_filter`
+        directly, so A₁ = I and Q₁ = 0 (the convention `gaussx_infer.kalman_filter`
         gives for observing the prior at the first step), with m₀ = 0,
         P₀ = Σ_∞ from ``kernel.initial_covariance()``, H from
         ``kernel.sde_params().H`` and R = σ_v² I. The result is the Gaussian
@@ -264,7 +265,7 @@ class LinearGaussianSSM(AbstractDistribution):
 
         Args:
             kernel: A stationary gaussx `SDEKernel`, such as
-                ``gaussx.MaternSDE(variance=1.0, lengthscale=5.0, order=1)``.
+                ``gaussx_infer.MaternSDE(variance=1.0, lengthscale=5.0, order=1)``.
             times: Observation times t_1:T, sorted increasing, (T,).
             obs_noise: Observation-noise variance σ_v², a scalar.
             masked: Whether the result consumes an observation mask of shape
@@ -285,12 +286,13 @@ class LinearGaussianSSM(AbstractDistribution):
             A Matérn-3/2 process at eight irregular times, observed with
             noise variance 0.01:
 
-            >>> import gaussx as gx
+            >>> import gaussx_infer
+            >>> import gaussx_linalg
             >>> import jax.numpy as jnp
             >>> import jax.random as jr
             >>> from gauss_flows_models.distributions import LinearGaussianSSM
             >>> times = jnp.sort(jr.uniform(jr.key(2), (8,)) * 30.0)
-            >>> kernel = gx.MaternSDE(variance=1.0, lengthscale=5.0, order=1)
+            >>> kernel = gaussx_infer.MaternSDE(variance=1.0, lengthscale=5.0, order=1)
             >>> gp = LinearGaussianSSM.from_sde(kernel, times, obs_noise=0.01)
             >>> gp.shape, gp.log_prob(gp.sample(jr.key(3))).shape
             ((8, 1), ())

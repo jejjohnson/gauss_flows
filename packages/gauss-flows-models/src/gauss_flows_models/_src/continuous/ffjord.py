@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Literal
 
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
@@ -49,7 +49,7 @@ class FFJORD(AbstractBijection):
     ``dlog|det J|/dt = tr(∂f/∂x)``
 
     over a time span ``[t0, t1]`` using ``diffrax``. The trace term is
-    `gaussx.trace` of the Jacobian operator ∂f/∂x, applied by forward-mode
+    `gaussx_linalg.trace` of the Jacobian operator ∂f/∂x, applied by forward-mode
     JVPs: either exact, by materialising the Jacobian (cost ``O(dim)`` JVPs per
     ODE step — use for small ``dim`` or validation), or stochastic, with
     Hutchinson's estimator tr(A) ≈ (1/N) ∑ᵢ zᵢᵀ A zᵢ (cost
@@ -274,9 +274,9 @@ class FFJORD(AbstractBijection):
         )
         if self.divergence_mode == "exact":
             # tr(J), from the materialised (dim, dim) Jacobian
-            return gaussx.trace(jacobian)
+            return gaussx_linalg.trace(jacobian)
         # tr(J) ≈ (1/N) ∑ᵢ zᵢᵀ J zᵢ, with the fixed probes of trace_key
-        return gaussx.trace(
+        return gaussx_linalg.trace(
             jacobian,
             stochastic=True,
             num_probes=self.n_hutchinson_samples,

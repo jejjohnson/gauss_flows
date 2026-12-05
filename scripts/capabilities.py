@@ -72,7 +72,7 @@ PACKAGES = [
 # one-paragraph blurb each, e.g. {"numpy": ["numpy"]}.
 # The libraries gauss_flows builds on, at the modules it imports from. jax itself
 # is left out: its namespaces are too large to list and everyone knows them, and so
-# is gaussx, whose flat namespace (FFJORD uses only gaussx.trace) is as large.
+# is gaussx, whose flat namespace (FFJORD uses only gaussx_linalg.trace) is as large.
 UPSTREAM: dict[str, list[str]] = {
     "flowjax": [
         "flowjax.bijections",

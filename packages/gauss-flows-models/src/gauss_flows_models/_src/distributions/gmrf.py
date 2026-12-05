@@ -8,7 +8,7 @@ that says what the wrapper uses of them.
 
 from typing import ClassVar, Protocol, runtime_checkable
 
-import gaussx as gx
+import gaussx_infer
 from flowjax.distributions import AbstractDistribution
 from jax import Array
 from jaxtyping import PRNGKeyArray
@@ -29,11 +29,14 @@ class GaussianFieldLike(Protocol):
         - sample: ``(key, sample_shape)`` → ``(*sample_shape, N)``
 
     Examples:
-        >>> import gaussx as gx
+        >>> import gaussx_infer
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> from gauss_flows_models.distributions import GaussianFieldLike
-        >>> precision = gx.spde_precision_grid((4, 4), kappa=0.5, tau=1.0, alpha=2)
-        >>> field = gx.GaussianMRF(jnp.zeros(16), precision)
+        >>> precision = gaussx_linalg.spde_precision_grid(
+        ...     (4, 4), kappa=0.5, tau=1.0, alpha=2
+        ... )
+        >>> field = gaussx_infer.GaussianMRF(jnp.zeros(16), precision)
         >>> isinstance(field, GaussianFieldLike)
         True
     """
@@ -62,7 +65,7 @@ class GMRFBase(AbstractDistribution):
     and both `log_prob` and `sample` are the wrapped field's, so they use
     whatever structure its precision has (a sparse or dense factorisation,
     per-factor eigenvalues for a Kronecker-structured Λ such as
-    `gaussx.spde_precision_grid`, or matrix-free perturbation-optimisation).
+    `gaussx_linalg.spde_precision_grid`, or matrix-free perturbation-optimisation).
     The field's array leaves (μ, and the arrays inside its precision such as κ
     and τ) are trainable like any other flow parameter. An intrinsic field is
     improper, so it is a valid base only on its constrained subspace:
@@ -87,12 +90,15 @@ class GMRFBase(AbstractDistribution):
         A Matérn field on a 16 × 16 grid (α = 2, κ = 0.2 per cell, τ = 1) as the
         base of a flow over the flattened grid:
 
-        >>> import gaussx as gx
+        >>> import gaussx_infer
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import jax.random as jr
         >>> from gauss_flows_models.distributions import GMRFBase
-        >>> precision = gx.spde_precision_grid((16, 16), kappa=0.2, tau=1.0, alpha=2)
-        >>> base = GMRFBase(gx.GaussianMRF(jnp.zeros(16 * 16), precision))
+        >>> precision = gaussx_linalg.spde_precision_grid(
+        ...     (16, 16), kappa=0.2, tau=1.0, alpha=2
+        ... )
+        >>> base = GMRFBase(gaussx_infer.GaussianMRF(jnp.zeros(16 * 16), precision))
         >>> base.sample(jr.key(0), (3,)).shape
         (3, 256)
         >>> base.log_prob(jnp.zeros(256)).shape
@@ -117,7 +123,7 @@ class GMRFBase(AbstractDistribution):
     cond_shape: ClassVar[None] = None
 
     def __init__(self, field: GaussianFieldLike):
-        if isinstance(field, gx.IntrinsicGMRF) and field.constraint == "none":
+        if isinstance(field, gaussx_infer.IntrinsicGMRF) and field.constraint == "none":
             raise ValueError(
                 f"{type(field).__name__} with constraint='none' is improper and has "
                 "no density to use as a base: pass constraint='soft' or 'hard', "
