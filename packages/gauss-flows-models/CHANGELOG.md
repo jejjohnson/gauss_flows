@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/jejjohnson/gauss_flows/compare/gauss-flows-models-v0.3.1...gauss-flows-models-v0.3.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** gauss-flows-models declares gaussx-linalg and gaussx-infer in place of gaussx ([b722f05](https://github.com/jejjohnson/gauss_flows/commit/b722f05c97a1ee4fff14a343c4f65c95ddcd04c5))
+
 ## [0.3.1](https://github.com/jejjohnson/gauss_flows/compare/gauss-flows-models-v0.3.0...gauss-flows-models-v0.3.1) (2026-12-03)
 
 
