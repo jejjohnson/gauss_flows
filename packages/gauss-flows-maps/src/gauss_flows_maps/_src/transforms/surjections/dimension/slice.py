@@ -24,9 +24,13 @@ class Slice(AbstractSurjection):
         inverse:  dropped ~ q(· | z)                 (decoder sample)
                   x = concat([z, dropped])
 
-    The forward log-det contribution is exact when the decoder ``q`` matches the
-    true conditional density of the dropped dims given the kept dims; otherwise
-    it is a (typically loose) lower bound on ``log p(x)``.
+    The forward log-det contribution is exact for this layer's own model,
+    ``p(x) = p(x[:keep_dims]) q(x[keep_dims:] | x[:keep_dims])``, whatever the
+    decoder ``q`` is, which is why ``Slice`` sets ``lower_bound = False``. A
+    decoder that differs from the true conditional density of the dropped dims
+    gives a different model rather than a bound on the true ``log p(x)``: that
+    model scores lower on average, by the expected KL between the true
+    conditional and ``q``, and higher at some points.
 
     Args:
         keep_dims: Number of leading entries to keep. Must be positive.
