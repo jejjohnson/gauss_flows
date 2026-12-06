@@ -160,7 +160,7 @@ Step-by-step recipes for the common jobs live as plain Markdown in `.claude/skil
 | Verify before a PR | `pre-pr-check` |
 | Review a change | `gauss_flows-review` (+ the read-only `.claude/agents/reuse-reviewer.md` and `numerics-reviewer.md`) |
 | Write a squash commit message | `squash-commit` |
-| Open or link GitHub issues | `create-gh-issue`, `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `uv run poe gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
+| Link GitHub issues | `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`; `uv run poe gh-labels`, `gh-sub`, `gh-block`, `gh-show`) |
 
 There is no downstream plugin (a Claude Code skill for projects that use gauss_flows) yet: it is still to be written, now that the package and module names are final.
 
@@ -292,8 +292,8 @@ The maintainer's skills live in [jejagents](https://github.com/jejjohnson/jejage
 | Maths in docstrings, docs pages, issues or PRs | `eman-style-math` |
 | Pseudocode in a design page, issue or README | `code-sketch` |
 | Prose in the maintainer's voice (docs, README, release notes, PR descriptions) | `eman-prose-tech` |
-| Write up a research, feature, bug, design, epic or chore report | `report`, then file it here with `create-gh-issue` |
-| File or link issues in another of the maintainer's repos | `gh-issue` (in this repo, `create-gh-issue` and `link-gh-issues` follow it) |
+| Write up a research, feature, bug, design, epic or chore report | `report`, then file it with `gh-issue` |
+| File or link issues in another of the maintainer's repos | `gh-issue` (in this repo, `link-gh-issues` follows it) |
 | A derivation walkthrough for the docs | `derivation`, with `derivation-myst` for a page in `docs/` |
 | A learning explainer page | `explainer` |
 | General coding discipline | `karpathy-coding-principles` ("Coding principles" above) |
@@ -302,7 +302,7 @@ The maintainer's skills live in [jejagents](https://github.com/jejjohnson/jejage
 
 - **Never** push to or merge into `main` unless explicitly told to ("push to main", "merge to main"). Work on a feature branch and commit locally; never run `git push` unless asked. "Merge the branch" means push the feature branch, not merge into `main`. Confirm before any action that affects a shared branch.
 - Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/) with a lowercase subject (`feat(bijections): add …`); CI validates PR titles (`conventional-commits.yml`). Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Breaking changes use `!` and a `BREAKING CHANGE:` footer.
-- **No AI attribution.** No `Co-Authored-By:` trailer for an AI on any commit and no "Generated with …" line in a PR description, unless the maintainer asks for one; keep human co-authors' trailers.
+- **No AI attribution.** No `Co-Authored-By:` trailer for an AI on any commit and no "Generated with …" line in a PR description, unless the maintainer asks for one; keep human co-authors' trailers. The one standing request is the PR template's short "Who did the work" section, which names the model and harness when an agent did the work and is deleted otherwise.
 - **PR descriptions are for a human who did not watch the work:** why first, a small before/after table, what stays the same, one or two bullets on how it was tested. Label behaviour as "Today (bug): …" and "After this PR: …". Link review comments rather than naming reviewers.
 - Write one `Closes #N` line per issue.
 - Releases are cut by release-please (`release-please-config.json`): it bumps the version and writes `CHANGELOG.md` from the `feat`, `fix`, `perf` and `revert` commits; don't bump versions by hand.

@@ -5,7 +5,7 @@ description: Apply native GitHub issue relationships (sub-issues, blocked-by) ov
 
 Apply native GitHub issue relationships (sub-issues and blocked-by) over the REST API.
 
-This is the repo's copy of the linking half of the maintainer's `gh-issue` skill (jejagents), with this repo's helper script and poe tasks. It works on top of the prose `## Relationships` block in `docs/contributing.md`: the prose stays as the human-readable record, and this skill applies the matching native link so GitHub's UI and automation pick up the hierarchy.
+This is the repo's copy of the linking half of the maintainer's `gh-issue` skill (jejagents), with this repo's helper script, `.github/scripts/link-issues.sh`, which works whether the repo wraps it in poe tasks or make targets (`gh-sub`, `gh-block`, `gh-show`). Parents, children and blockers live only as native links (`docs/contributing.md`, "Relationships"); issue bodies do not list them, and keep only a `## Related` block for context.
 
 Everything here uses `gh api` over REST, because GraphQL (and so `gh issue create`, `gh issue list`, `gh repo view` and `gh project`) is blocked in Claude sessions. On your own machine both work.
 
@@ -13,8 +13,8 @@ Everything here uses `gh api` over REST, because GraphQL (and so `gh issue creat
 
 - "Link issue #42 as a sub-issue of #7"
 - "Mark #44 as blocked by #43"
-- "Wire up the sub-issues for the Wave 1 theme epic #29"
-- "Apply the relationships from this epic's body": parse its checklist and its `Parent` / `Blocked by` lines, and apply each link
+- "Wire up the sub-issues for epic #29"
+- "Apply the links from this backlog": read its draft table and apply each parent and blocker
 - "What's blocking #44?": read the relationships back
 
 ## The quick path
@@ -22,9 +22,9 @@ Everything here uses `gh api` over REST, because GraphQL (and so `gh issue creat
 `.github/scripts/link-issues.sh` wraps the endpoints below, resolves numbers to ids, treats an existing link as a no-op and paces bulk calls:
 
 ```bash
-uv run poe gh-sub 7 42 43 44    # 42, 43 and 44 become sub-issues of 7
-uv run poe gh-block 44 43       # 44 is blocked by 43
-uv run poe gh-show 44           # parent, sub-issues, blocked by, blocking
+bash .github/scripts/link-issues.sh sub 7 42 43 44    # 42, 43 and 44 become sub-issues of 7
+bash .github/scripts/link-issues.sh block 44 43       # 44 is blocked by 43
+bash .github/scripts/link-issues.sh show 44           # parent, sub-issues, blocked by, blocking
 ```
 
 `unsub` and `unblock` are only on the script (`bash .github/scripts/link-issues.sh unsub <parent> <child>`). Set `GH_REPO=owner/repo` to act on another repo.
@@ -58,13 +58,14 @@ gh api repos/$R/issues/<n>/dependencies/blocking --jq '.[].number'
 
 "A blocks B" means B is blocked by A: call the `blocked_by` endpoint on B with A's id.
 
-## Bulk-apply from an epic body
+## Bulk-apply from a backlog
 
-1. Fetch the epic's body: `gh api repos/$R/issues/<N> --jq .body`.
-2. Every `#NNN` in its `## Issues` (or `## Canonical Child Issues`) checklist becomes a sub-issue of the epic.
-3. Apply its `Blocked by:` and `Blocks:` lines from the `## Relationships` block.
-4. Skip `Related:` lines; they have no native link and stay as prose.
-5. Read the links back with `uv run poe gh-show <N>` and report them in one table.
+Links come from the plan that produced the issues (a backlog file or a draft table of draft ID, number, parent and blockers), not from issue bodies.
+
+1. For each row, link the issue under its parent: `bash .github/scripts/link-issues.sh sub <parent> <children>`.
+2. Apply each blocker: `bash .github/scripts/link-issues.sh block <issue> <blocker>`.
+3. Leave `## Related` alone; it has no native link.
+4. Read the links back with `bash .github/scripts/link-issues.sh show <N>` and report them in one table.
 
 ## Common errors
 
@@ -73,19 +74,16 @@ gh api repos/$R/issues/<n>/dependencies/blocking --jq '.[].number'
 - **422 when linking across owners:** sub-issues must belong to the same owner.
 - **403 or 404 on a link endpoint with a valid issue:** the `gh` token needs `repo` scope (`gh auth refresh -s repo` on your machine).
 
-## What to keep as prose vs native
+## What stays in the body
 
-The prose `## Relationships` block in the issue body is the human-readable record:
+Only issues that give context, with a few words on why:
 
 ```markdown
-## Relationships
-- Parent: #7
-- Blocked by: #42
-- Blocks: #55
-- Related: #38
+## Related
+- #38 (the same pool, a different bug)
 ```
 
-Leave those lines in place: they show up in diffs, search and tools that never call the link endpoints. The native link is for GitHub's UI and automation. Both coexist.
+Parents, children and blockers are native links only; writing them again in the body duplicates what the sidebar and the Sub-issues panel show, and the copies go stale.
 
 ## Without the `gh` CLI
 
