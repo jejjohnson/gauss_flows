@@ -287,6 +287,11 @@ def test_kl_divergence_reduction_self_is_small(key):
     assert jnp.abs(kl) < 0.2
 
 
+# Not strict: the estimate passed in one full run and was -0.28 in the next.
+@pytest.mark.xfail(
+    reason="the residual total correlation can be negative (gauss_flows#218)",
+    strict=False,
+)
 @pytest.mark.slow
 def test_kl_divergence_reduction_positive_for_shift(key, key2):
     x = jax.random.normal(key, (1500, 2))
