@@ -27,8 +27,8 @@ notebooks = [
     "watermark>=2.6.0",
     "ipykernel>=7.3.0",
     # The notebooks train with pipekit-train's TrainingLoop on gauss_flows's own loss
-    # (gauss_flows#221). Pinned in tool.uv.sources to pipekit main after its stack #378-#392 merged,
-    # until a pipekit-train release carries it.
+    # (gauss_flows#221). Both are pinned in tool.uv.sources to one pipekit tag, since they share a
+    # workspace there.
     "pipekit-ops",
     "pipekit-train[equinox]",
 ]
@@ -36,9 +36,9 @@ notebooks = [
 [tool.uv.sources]
 gauss-flows-maps = { workspace = true }
 gauss-flows-models = { workspace = true }
-pipekit-ops = { git = "https://github.com/jejjohnson/pipekit.git", rev = "7568691f7827607196d642dca20fd15a93049f91", subdirectory = "packages/pipekit-ops" }
-pipekit-train = { git = "https://github.com/jejjohnson/pipekit.git", rev = "7568691f7827607196d642dca20fd15a93049f91", subdirectory = "packages/pipekit-train" }
-rbig = { git = "https://github.com/jejjohnson/rbig.git", rev = "dc4c7ca1f1b0f4c6d005c073743b73e9a3622f65" }
+pipekit-ops = { git = "https://github.com/jejjohnson/pipekit.git", rev = "pipekit-train-v0.4.0", subdirectory = "packages/pipekit-ops" }
+pipekit-train = { git = "https://github.com/jejjohnson/pipekit.git", rev = "pipekit-train-v0.4.0", subdirectory = "packages/pipekit-train" }
+rbig = { git = "https://github.com/jejjohnson/rbig.git", rev = "rbig-v0.1.16" }
 
 [build-system]
 requires = ["hatchling"]

@@ -1,6 +1,6 @@
 ---
 name: pre-pr-check
-description: Run the repository's full pre-PR verification — ruff lint and format on the whole repo, ty on the package and scripts, the fast test tier with the coverage gate, the capability index, the lockfile and the docs check. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, docstrings or docs.
+description: Run the repository's full pre-PR verification — ruff lint and format on the whole repo, ty on the package and scripts, the unit and docs tiers with the coverage gate, the capability index, the lockfile and the docs check. Use before committing, pushing or opening a pull request, and after any change to public API, dependencies, docstrings or docs.
 ---
 
 # Pre-PR check
@@ -13,10 +13,11 @@ Run from the repo root and fix what fails before committing. Report results hone
 uv run --group lint ruff check .          # entire repo: tests/, scripts/, notebook cells
 uv run --group lint ruff format --check .
 uv run poe typecheck                            # ty on both packages' src/ and scripts (what CI runs)
-uv run poe test-cov                             # the fast tier (not slow, not integration) with the 80 % coverage floor
+uv run poe test-cov                             # the unit tier with the 80 % coverage floor
+uv run poe test-docs                            # the tests that read a README, a page or a notebook
 ```
 
-CI runs the fast tier in four shards (`uv run pytest -m "not slow and not integration" --shard=1/4 -n auto`, and so on) and combines their coverage in a `coverage` job; `test-cov` is the same tier unsharded. `uv run poe test-fast` is it without coverage, for quick iterations, and `uv run poe test` adds the slow and integration tiers (minutes), which CI does not run: run the ones your change touches (`uv run pytest --no-cov -m slow packages/gauss-flows-models/tests/test_init_rbig.py`). For a part of the suite, pass `--no-cov` (a subset never reaches the floor): `uv run pytest --no-cov packages/<package>/tests/<file>.py -k <name>` (the workspace-level guards are in the root `tests/`).
+CI runs the unit tier in four shards and combines their coverage in a `coverage` job; `test-cov` is the same tier unsharded. `uv run poe test` is it without coverage, for quick iterations, and `uv run poe test-extended` runs the slow and integration tests, which CI runs only after the merge or with the `ci:full` label: run the ones your change touches (`uv run pytest --no-cov -m slow packages/gauss-flows-models/tests/test_init_rbig.py`). For a part of the suite, pass `--no-cov` (a subset never reaches the floor): `uv run pytest --no-cov packages/<package>/tests/<file>.py -k <name>` (the workspace-level guards are in the root `tests/`).
 
 ## When the public API changed
 

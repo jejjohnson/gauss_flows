@@ -199,10 +199,11 @@ Run these locally before opening a PR:
 uv run poe format       # ruff format . + ruff check --fix .   (applies changes)
 uv run poe lint         # ruff check .                         (CI-style check)
 uv run poe typecheck    # ty check
-uv run poe test-fast    # pytest, the tier CI runs
+uv run poe test         # the unit tier of pytest
+uv run poe test-docs    # the tests that read a README, a page or a notebook
 ```
 
-Note that `uv run poe format` **mutates files** — it formats and applies autofixes. `uv run poe lint` is the CI-parity read-only check. Run `uv run poe format` first, commit the result, then run `uv run poe lint` / `uv run poe test-fast` to verify.
+Note that `uv run poe format` **mutates files** — it formats and applies autofixes. `uv run poe lint` is the CI-parity read-only check. Run `uv run poe format` first, commit the result, then run `uv run poe lint` / `uv run poe test` to verify.
 
 Pre-commit hooks run ruff on every commit. Run `uv run poe precommit` to apply them to all files manually.
 

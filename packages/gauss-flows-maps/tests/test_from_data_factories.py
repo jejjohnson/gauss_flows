@@ -18,6 +18,7 @@ class TestFixedRotationFromData:
         should_be_eye = rot.matrix @ rot.matrix.T
         assert jnp.allclose(should_be_eye, jnp.eye(d), atol=1e-5)
 
+    @pytest.mark.slow
     def test_rotation_decorrelates(self, key):
         # Build correlated data from a random linear mixing of N(0, I).
         n = 2000
@@ -60,6 +61,7 @@ class TestMixtureGaussianCDFFromData:
         x_rec, _ = marg.inverse_and_log_det(y)
         assert jnp.allclose(data_4d[0], x_rec, atol=1e-4)
 
+    @pytest.mark.slow
     def test_tail_roundtrip_stays_stable(self, key):
         import jax
 

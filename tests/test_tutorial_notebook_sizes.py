@@ -56,6 +56,7 @@ def test_notebook_within_budget(notebook: Path):
     )
 
 
+@pytest.mark.docs
 @pytest.mark.parametrize("notebook", TUTORIALS, ids=lambda p: p.stem)
 def test_figures_are_compact_pngs(notebook: Path):
     for index, png in enumerate(_figures(notebook)):

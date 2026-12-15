@@ -31,6 +31,7 @@ def test_gaussianization_flow_sample(key):
     assert jnp.all(jnp.isfinite(samples))
 
 
+@pytest.mark.slow
 def test_coupling_gaussianization_flow_creates_distribution(key):
     flow = coupling_gaussianization_flow(key, n_dims=4, n_layers=2, n_bins=4)
     assert flow.shape == (4,)

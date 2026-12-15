@@ -136,6 +136,7 @@ def test_circular_coupling_density_continuous_at_boundary(key):
     assert jnp.allclose(ld_lo, ld_hi, atol=1e-2)
 
 
+@pytest.mark.slow
 def test_circular_coupling_chain_roundtrip(key):
     """Stacked CircularRQSplineCoupling + Permute layers roundtrip exactly."""
     shape = (4,)

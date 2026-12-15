@@ -167,7 +167,9 @@ def test_inverse_matches_interpax(reference, method, dtype, n_bins):
     )
 
 
-@pytest.mark.parametrize("method", ["linear", "monotonic"])
+@pytest.mark.parametrize(
+    "method", [pytest.param("linear", marks=pytest.mark.slow), "monotonic"]
+)
 def test_inverse_with_repeated_knots(reference, method):
     """float32 CDF knots that repeat near 1 still fit, and round-trip as well.
 
@@ -199,7 +201,9 @@ def test_inverse_with_repeated_knots(reference, method):
         assert error <= error_today
 
 
-@pytest.mark.parametrize("method", ["linear", "monotonic"])
+@pytest.mark.parametrize(
+    "method", [pytest.param("linear", marks=pytest.mark.slow), "monotonic"]
+)
 def test_jit_and_filter_vmap(reference, method):
     fitted = _fit(reference, method, "float32", 32)
     x = jnp.asarray(reference["data"][:16], jnp.float32)

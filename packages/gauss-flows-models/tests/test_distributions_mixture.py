@@ -102,6 +102,7 @@ def test_full_log_prob_matches_reference(key):
     assert jnp.allclose(actual, expected, atol=1e-5)
 
 
+@pytest.mark.slow
 def test_full_log_prob_matches_dense_logsumexp(key):
     """G-G2: the gaussx-based mixture equals a log-sum-exp of dense log-pdfs."""
     k_init, k_x = jr.split(key)
@@ -127,7 +128,9 @@ def test_starts_uniform_with_unit_scales(key, diagonal):
     assert dist.weights.args[0].shape == (3,)
 
 
-@pytest.mark.parametrize("diagonal", [True, False])
+@pytest.mark.parametrize(
+    "diagonal", [pytest.param(True, marks=pytest.mark.slow), False]
+)
 def test_log_prob_equals_the_dense_oracle_from_given_moments(key, diagonal):
     """A mixture built from given means, covariances and weights has their density.
 
@@ -247,6 +250,7 @@ def test_factors_are_lower_triangular_with_positive_diagonals(key, diagonal):
     assert jnp.allclose(jnp.sum(weights), 1.0, atol=1e-6)
 
 
+@pytest.mark.slow
 def test_log_det_jacobians_match_autodiff_in_float64(key):
     """R-G3: the leaves' log-Jacobians equal log |det| of ``jacfwd``, to 1e-10."""
     with x64_enabled():

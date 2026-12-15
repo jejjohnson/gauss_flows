@@ -350,6 +350,7 @@ def test_rbig_conjugate_filter_reduces_bias():
     )
 
 
+@pytest.mark.slow
 def test_rbig_conjugate_filter_returns_a_matching_warp():
     particles = jnp.exp(jr.normal(jr.key(17), (512, 3)))
     filt = rbig_conjugate_filter(particles, n_layers=3, n_components=4)

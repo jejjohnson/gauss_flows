@@ -12,6 +12,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "equations.py"
@@ -25,11 +27,13 @@ sys.modules["equations"] = equations
 _spec.loader.exec_module(equations)
 
 
+@pytest.mark.docs
 def test_tutorials_keep_the_equation_rules() -> None:
     broken = equations.problems(equations.collect())
     assert not broken, "\n".join(broken)
 
 
+@pytest.mark.docs
 def test_equation_bank_is_current() -> None:
     current = equations.BANK.read_text(encoding="utf-8")
     assert current == equations.render(equations.collect()), (

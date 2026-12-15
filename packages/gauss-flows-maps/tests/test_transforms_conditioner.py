@@ -15,6 +15,7 @@ from gauss_flows_maps.bijections import (
 from gauss_flows_maps.conditioning import AffineModulation, Conditioner
 
 
+@pytest.mark.slow
 def test_shape_contracts_and_metadata(key):
     inner = OrthogonalRotation(shape=(4,))
     bij = Conditioner(key, inner=inner, cond_dim=2)
@@ -61,6 +62,7 @@ def test_identity_at_init_for_every_condition(key, scale_map):
     assert jnp.allclose(log_dets, log_dets_inner, atol=1e-6)
 
 
+@pytest.mark.slow
 def test_roundtrip_and_logdet_cancel_after_training(key, random_gradient_steps):
     """B-G3: after 10 random gradient steps the inverse undoes the forward map."""
     inner = OrthogonalRotation(shape=(4,))
@@ -76,6 +78,7 @@ def test_roundtrip_and_logdet_cancel_after_training(key, random_gradient_steps):
     assert jnp.allclose(log_det_f + log_det_i, 0.0, atol=1e-5)
 
 
+@pytest.mark.slow
 def test_logdet_matches_jacobian_slogdet(key, random_gradient_steps):
     inner = OrthogonalRotation(shape=(3,))
     bij = Conditioner(key, inner=inner, cond_dim=2)

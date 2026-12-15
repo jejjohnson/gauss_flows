@@ -112,15 +112,26 @@ invalid-return-type = "ignore"
 unresolved-attribute = "ignore"
 
 [tool.pytest.ini_options]
+xfail_strict = true
 testpaths = ["tests", "packages/gauss-flows-maps/tests", "packages/gauss-flows-models/tests"]
 # `--cov` takes its source from [tool.coverage.run], so the package paths are
-# written once. Test tiers: see "Test tiers" in AGENTS.md; CI runs the fast tier
-# (`-m "not slow and not integration"`) in four shards (`--shard`, conftest.py).
+# written once. Test tiers: see "Test tiers" in AGENTS.md.
 addopts = "-ra --strict-markers --tb=short --cov --cov-report=term-missing --cov-report=xml:coverage.xml"
 markers = [
-    "slow: marks tests as slow — training loops, large-sample convergence checks (deselect with '-m \"not slow\"')",
-    "integration: marks end-to-end integration tests — build model → fit → evaluate",
+    "docs: reads a README, a docs page, a notebook or a skill card",
+    "slow: correct but over the 5 s unit budget; runs after the merge",
+    "integration: an end-to-end workflow, or several stack libraries together; runs after the merge",
+    "validation: compares with a reference outside the repository; runs weekly",
 ]
+
+# What this repository's CI does differently from the rest of the stack; the
+# options are listed in .github/scripts/ci.py.
+[tool.geostack.ci]
+pytest = ["-n", "auto"]
+
+[[tool.geostack.ci.lanes]]
+name = "tests"
+shards = 4
 
 [tool.coverage.run]
 source = [
@@ -138,7 +149,7 @@ fail_under = 80
 #   uv run poe            # list every task with its help text
 #   uv run poe install    # first run: `uv run` syncs the dev group, so poe exists
 # Extra arguments are passed through to the underlying command, e.g.
-#   uv run poe test-fast packages/gauss-flows-models/tests/test_flows.py -k sample
+#   uv run poe test packages/gauss-flows-models/tests/test_flows.py -k sample
 # ---------------------------------------------------------------------------
 [tool.poe]
 # Tasks call `uv run --group …` themselves, exactly as CI does, so poe must not
@@ -213,20 +224,28 @@ cmd = "uv run --group typecheck ty check ${PKGROOT} ${TYPECHECK_EXTRA}"
 # --- Testing ----------------------------------------------------------------
 
 [tool.poe.tasks.test]
-help = "Run every tier, slow and integration included (no coverage)"
-cmd = "uv run pytest -v -n auto -o addopts=--strict-markers"
+help = "Run the unit tier: unmarked tests and doctests (no coverage)"
+cmd = "uv run --script .github/scripts/ci.py run unit"
 
-[tool.poe.tasks.test-fast]
-help = "Run the fast tier CI runs (not slow, not integration), no coverage"
-cmd = "uv run pytest -q -n auto -m 'not slow and not integration' -o addopts=--strict-markers"
+[tool.poe.tasks.test-docs]
+help = "Run the docs tier: tests that read a README, a page or a notebook"
+cmd = "uv run --script .github/scripts/ci.py run docs"
+
+[tool.poe.tasks.test-extended]
+help = "Run the slow and integration tests (CI runs them after the merge)"
+cmd = "uv run --script .github/scripts/ci.py run extended"
+
+[tool.poe.tasks.test-all]
+help = "Run every tier, validation included"
+cmd = "uv run --script .github/scripts/ci.py run all"
 
 [tool.poe.tasks.test-cov]
-help = "Run the fast tier with coverage and the 80 % floor (CI's tier, unsharded)"
-cmd = "uv run pytest -n auto -m 'not slow and not integration'"
+help = "Run the unit tier with coverage and the 80 % floor"
+cmd = "uv run pytest -n auto -m 'not docs and not slow and not integration and not validation'"
 
 [tool.poe.tasks.check]
-help = "Everything CI checks: lint, format-check, typecheck, test-cov"
-sequence = ["lint", "format-check", "typecheck", "test-cov"]
+help = "Everything CI checks: lint, format-check, typecheck, test-cov, test-docs"
+sequence = ["lint", "format-check", "typecheck", "test-cov", "test-docs"]
 
 # --- Pre-commit -------------------------------------------------------------
 

@@ -14,7 +14,7 @@ The essentials, in case you only read this file:
 
 The rules for every project:
 
-- Before committing, from the repo root: `uv run poe test-fast`, `uv run --group lint ruff check .`, `uv run --group lint ruff format --check .`, `uv run poe typecheck`; `uv run poe capabilities` after a public API change. Lint the whole repo, never a subdirectory.
+- Before committing, from the repo root: `uv run poe test`, `uv run poe test-docs`, `uv run --group lint ruff check .`, `uv run --group lint ruff format --check .`, `uv run poe typecheck`; `uv run poe capabilities` after a public API change. Lint the whole repo, never a subdirectory.
 - When you suggest a change, propose the code; when you fix a bug, add the test that reproduces it. Don't nitpick what ruff and the formatter handle.
 - House style ("House style" in `AGENTS.md`): the maintainer's `python-style` for Python (comments above the line, a Unicode equation above each mathematical line, descriptive names) with gauss_flows's FlowJax-driven departures, `eman-style-math` for maths (Unicode in code and docstrings, macros in MyST and MkDocs pages), `cyclopts` and `loguru` for new CLIs and scripts, Markdown never hard-wrapped, Mermaid rather than ASCII diagrams.
 - Partial test runs need `--no-cov` (the 80 % coverage floor fails a subset).

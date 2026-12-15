@@ -87,3 +87,5 @@ scratch/
 
 # Project
 .project-root
+ci-reports/
+.jax-cache/
