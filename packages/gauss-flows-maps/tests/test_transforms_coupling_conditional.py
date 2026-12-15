@@ -30,6 +30,15 @@ COUPLING_FACTORIES = [
     ),
     pytest.param(lambda k, **kw: GINCoupling(k, shape=(4,), **kw), id="gin"),
 ]
+# training through the two monotone networks takes most of the time
+TRAINED_FACTORIES = [
+    pytest.param(
+        *case.values,
+        id=case.id,
+        marks=[pytest.mark.slow] if case.id in {"deepsigmoid", "mixture_cdf"} else [],
+    )
+    for case in COUPLING_FACTORIES
+]
 
 
 @pytest.mark.parametrize("make", COUPLING_FACTORIES)
@@ -127,7 +136,7 @@ def test_coupling_is_identity_at_init(key, make):
     assert jnp.allclose(log_dets, 0.0, atol=1e-5)
 
 
-@pytest.mark.parametrize("make", COUPLING_FACTORIES)
+@pytest.mark.parametrize("make", TRAINED_FACTORIES)
 def test_conditional_roundtrip_after_training(key, make, random_gradient_steps):
     """B-G3: after 10 random gradient steps the inverse undoes the forward map."""
     layer = make(key, cond_dim=3)
@@ -144,7 +153,7 @@ def test_conditional_roundtrip_after_training(key, make, random_gradient_steps):
     assert jnp.allclose(log_det_f + log_det_i, 0.0, atol=log_det_atol)
 
 
-@pytest.mark.parametrize("make", COUPLING_FACTORIES)
+@pytest.mark.parametrize("make", TRAINED_FACTORIES)
 def test_condition_changes_output_after_training(key, make, random_gradient_steps):
     """Once trained, different conditions must produce different outputs."""
     layer = make(key, cond_dim=3)

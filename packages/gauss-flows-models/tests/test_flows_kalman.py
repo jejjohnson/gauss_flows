@@ -120,6 +120,7 @@ def _conditional_base(n_steps=N_STEPS, n_channels=N_CHANNELS):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_log_prob_matches_base_plus_log_det():
     base = _unconditional_base()
     warp = _elementwise_warp()
@@ -147,6 +148,7 @@ def test_round_trip_through_the_nested_vmap_stack():
     assert jnp.allclose(nkf.bijection.transform(z), y, atol=1e-10)
 
 
+@pytest.mark.slow
 def test_shapes():
     nkf = normalizing_kalman_filter(_unconditional_base(), _elementwise_warp())
     samples = nkf.sample(jr.key(3), (5,))
@@ -154,6 +156,7 @@ def test_shapes():
     assert nkf.log_prob(samples).shape == (5,)
 
 
+@pytest.mark.slow
 def test_gradients_reach_both_the_base_and_the_warp():
     """A frozen warp is the classic silent failure for a parameterised link."""
     base = _unconditional_base()
@@ -172,6 +175,7 @@ def test_gradients_reach_both_the_base_and_the_warp():
     assert _norm(grads.bijection) > 0.0
 
 
+@pytest.mark.slow
 def test_jit_vmap_over_a_batch_of_series():
     nkf = normalizing_kalman_filter(_unconditional_base(), _elementwise_warp())
     batch = 0.3 * jr.normal(jr.key(5), (16, N_STEPS, N_CHANNELS))
@@ -307,6 +311,7 @@ def _observed_channel_error(warp, key, n_draws, n_channels=6):
     return jnp.abs(warp_then_mask - mask_then_warp)[mask]
 
 
+@pytest.mark.slow
 def test_elementwise_warp_commutes_with_masking_exactly():
     warp = _elementwise_warp(n_channels=6)
     errors = _observed_channel_error(warp, jr.key(15), n_draws=4000)
@@ -403,6 +408,7 @@ def _reference_masked_log_prob(warp, y, mask):
     return jnp.sum(jnp.where(mask, logp + per_entry, 0.0))
 
 
+@pytest.mark.slow
 def test_masked_log_prob_is_the_marginal_likelihood():
     """The recommended configuration must return a marginal likelihood.
 
@@ -475,6 +481,7 @@ def test_unmasked_base_keeps_the_plain_transformed_log_det():
     assert jnp.abs(nkf.log_prob(y) - expected) < 1e-13
 
 
+@pytest.mark.slow
 def test_masked_log_prob_is_differentiable_and_jittable():
     warp = _elementwise_warp()
     nkf = normalizing_kalman_filter(_masking_base(), warp)
@@ -548,7 +555,11 @@ def test_repo_elementwise_bijections_are_admitted():
 @pytest.mark.parametrize(
     ("name", "build"),
     [
-        ("MixtureGaussianCDF", lambda: MixtureGaussianCDF(shape=(6,), n_components=4)),
+        pytest.param(
+            "MixtureGaussianCDF",
+            lambda: MixtureGaussianCDF(shape=(6,), n_components=4),
+            marks=pytest.mark.slow,
+        ),
         ("RQSplineMarginal", lambda: RQSplineMarginal(n_bins=6, shape=(6,))),
     ],
 )
@@ -751,6 +762,7 @@ def test_lifted_scalar_warp_gets_the_masked_log_det():
     assert jnp.abs(nkf.log_prob(y, condition=mask) - expected) < 1e-5
 
 
+@pytest.mark.slow
 def test_inverted_gaussianiser_is_the_warp_that_maps_base_to_data():
     """The recommended `Invert(MixtureGaussianCDF(...))` must be admitted.
 
@@ -808,6 +820,7 @@ def test_allowlist_matches_class_identity_not_class_name():
     )
 
 
+@pytest.mark.slow
 def test_masking_preserves_a_bespoke_log_det_when_nothing_is_missing():
     """An all-observed mask must reproduce the ordinary density exactly.
 
@@ -836,6 +849,7 @@ def test_masking_preserves_a_bespoke_log_det_when_nothing_is_missing():
     assert jnp.abs(masked.log_prob(y, condition=full) - plain.log_prob(y)) < 1e-4
 
 
+@pytest.mark.slow
 def test_masking_still_drops_unobserved_channels_for_a_bespoke_log_det():
     """Preserving the declared total must not stop the mask from masking."""
     from gauss_flows_maps.bijections import HistogramCDF
@@ -854,6 +868,7 @@ def test_masking_still_drops_unobserved_channels_for_a_bespoke_log_det():
     assert jnp.isfinite(nkf.log_prob(y, condition=partial))
 
 
+@pytest.mark.slow
 def test_self_consistent_warp_satisfies_both_masking_properties():
     """With a self-consistent warp there is no trade-off to make.
 
@@ -988,6 +1003,7 @@ def test_container_subclasses_are_not_trusted_by_isinstance():
     assert not _mixes_channels(Chain([_elementwise_warp()]))
 
 
+@pytest.mark.slow
 def test_histogram_cdf_needs_a_probit_step_to_be_a_valid_warp():
     """`Invert(HistogramCDF(...))` alone is not a Gaussian-to-data warp.
 

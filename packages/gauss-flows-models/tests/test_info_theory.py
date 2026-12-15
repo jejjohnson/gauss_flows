@@ -25,6 +25,7 @@ from gauss_flows_models.info_theory import (
 )
 
 
+@pytest.mark.slow
 def test_entropy_returns_scalar(key):
     flow = gaussianization_flow(key, n_dims=2, n_layers=2, n_components=4)
     h = entropy(flow, n_samples=200, key=key)
@@ -32,6 +33,7 @@ def test_entropy_returns_scalar(key):
     assert jnp.isfinite(h)
 
 
+@pytest.mark.slow
 def test_entropy_positive(key):
     flow = gaussianization_flow(key, n_dims=2, n_layers=2, n_components=4)
     h = entropy(flow, n_samples=200, key=key)
@@ -45,6 +47,7 @@ def test_total_correlation_returns_scalar(key):
     assert jnp.isfinite(tc)
 
 
+@pytest.mark.slow
 def test_kl_divergence_self_is_zero(key, key2):
     """KL(P || P) should be approximately zero."""
     flow = gaussianization_flow(key, n_dims=2, n_layers=2, n_components=4)

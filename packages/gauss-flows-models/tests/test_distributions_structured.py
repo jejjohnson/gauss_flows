@@ -236,6 +236,7 @@ def test_shape_and_sample(key):
     assert jnp.all(jnp.isfinite(samples))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("sample_shape", [(), (0,), (3,), (2, 3)])
 def test_sample_shapes(key, sample_shape):
     """One sample_mvn call serves every sample_shape, empty ones included."""

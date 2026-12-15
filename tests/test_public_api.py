@@ -75,6 +75,7 @@ def test_maps_never_imports_models() -> None:
     assert not offenders
 
 
+@pytest.mark.docs
 @pytest.mark.skipif(not API_DOCS.is_dir(), reason="docs/ is not present")
 def test_every_exported_name_has_an_api_entry() -> None:
     """Each public name has a ``::: <package>.<module>.<name>`` in docs/api."""

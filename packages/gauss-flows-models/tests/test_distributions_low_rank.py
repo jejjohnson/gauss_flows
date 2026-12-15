@@ -93,6 +93,7 @@ def test_log_prob_rank_boundaries(key, rank, noise_variance):
     assert jnp.allclose(actual, expected, rtol=1e-5, atol=1e-4)
 
 
+@pytest.mark.slow
 def test_log_prob_vmap_matches_loop(key):
     dist = _with_noise_variance(
         LowRankGaussian(key, event_shape=(6,), rank=3, noise="diagonal"),
@@ -148,7 +149,9 @@ def test_log_prob_at_eps_floor(key):
 # --- G-G1: samples against Σ --------------------------------------------------
 
 
-@pytest.mark.parametrize("noise", ["isotropic", "diagonal"])
+@pytest.mark.parametrize(
+    "noise", [pytest.param("isotropic", marks=pytest.mark.slow), "diagonal"]
+)
 def test_sample_covariance_within_standard_errors(key, noise):
     """G-G1: 10⁵ draws give a sample covariance within 3 SE of Σ (family-wise)."""
     k_init, k_psi, k_sample = jr.split(key, 3)

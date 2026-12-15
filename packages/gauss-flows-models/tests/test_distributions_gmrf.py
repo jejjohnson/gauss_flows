@@ -68,6 +68,7 @@ def test_transformed_matches_dense_change_of_variables(key):
     assert jnp.allclose(flow.log_prob(x), expected, atol=1e-5)
 
 
+@pytest.mark.slow
 def test_ar1_field(key):
     n = 50
     precision = gaussx_linalg.ar1_precision(n, rho=0.8, tau=1.5)

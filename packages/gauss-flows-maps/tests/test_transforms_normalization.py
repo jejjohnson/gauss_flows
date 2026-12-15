@@ -188,6 +188,7 @@ def test_gdn_log_det_matches_autodiff(key):
     assert jnp.allclose(log_det, logabsdet, atol=1e-4)
 
 
+@pytest.mark.slow
 def test_gdn_inverse_grad_matches_implicit(key):
     """``jax.grad`` through ``.inverse`` matches the implicit-function gradient.
 
@@ -228,6 +229,7 @@ def test_gdn_inverse_grad_matches_implicit(key):
         assert jnp.allclose(gp[1, 2], fdp, atol=1e-5)
 
 
+@pytest.mark.slow
 def test_gdn_inside_gaussianization_flow(key):
     """GDN composes in a flow: finite ``log_prob`` and a working round-trip."""
     k1, k2 = jr.split(key, 2)

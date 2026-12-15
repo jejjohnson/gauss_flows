@@ -97,6 +97,7 @@ def test_von_mises_fisher_zero_concentration_matches_uniform(key):
     assert jnp.allclose(vmf.log_prob(x), uniform.log_prob(x), atol=1e-6)
 
 
+@pytest.mark.slow
 def test_von_mises_fisher_jit_vmap_and_grad_smoke(key):
     mean = jnp.array([0.0, 0.0, 1.0])
     dist = VonMisesFisher(mean, 3.0)
@@ -221,6 +222,7 @@ def test_von_mises_fisher_high_d_series_regime_matches_scipy(key, d, concentrati
     assert jnp.allclose(dist.log_prob(x), expected, atol=1e-2, rtol=1e-3)
 
 
+@pytest.mark.slow
 def test_von_mises_fisher_sample_at_large_kappa_is_finite(key):
     """Stable Wood ``b`` must keep high-κ sampling from hanging or NaN-ing."""
     dist = VonMisesFisher(jnp.array([0.0, 0.0, 1.0]), 500.0)

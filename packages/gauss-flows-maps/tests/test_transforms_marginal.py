@@ -87,6 +87,7 @@ def test_inverse_gauss_cdf_forward_inverse(key):
     assert jnp.allclose(log_det_f + log_det_i, 0.0, atol=1e-5)
 
 
+@pytest.mark.slow
 def test_histogram_cdf_forward_inverse(key):
     shape = (3,)
     data = jr.normal(key, (5000, shape[0]))
@@ -98,6 +99,7 @@ def test_histogram_cdf_forward_inverse(key):
     assert jnp.allclose(log_det_f + log_det_i, 0.0, atol=1e-5)
 
 
+@pytest.mark.slow
 def test_histogram_cdf_matches_gaussian_cdf(key):
     shape = (1,)
     data = jr.normal(key, (8000, shape[0]))
@@ -123,6 +125,7 @@ def test_histogram_cdf_idempotent_fit(key):
     assert jnp.allclose(fitted_once.bin_pdf, fitted_twice.bin_pdf)
 
 
+@pytest.mark.slow
 def test_histogram_cdf_out_of_range():
     shape = (1,)
     transform = HistogramCDF(n_bins=8, shape=shape)
@@ -175,6 +178,7 @@ def test_histogram_cdf_monotonic_roundtrip(key):
     assert jnp.allclose(log_det_f + log_det_i, 0.0, atol=1e-3)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("method", ["linear", "monotonic"])
 def test_histogram_cdf_grad_through_knots(key, method):
     """``jax.grad`` flows through the fitted CDF knot values (``cdf_edges``).
@@ -203,6 +207,7 @@ def test_histogram_cdf_grad_through_knots(key, method):
     assert jnp.any(jnp.abs(g) > 0)
 
 
+@pytest.mark.slow
 def test_mixture_gaussian_cdf_inverse_grad_matches_implicit(key):
     """``jax.grad`` through ``.inverse`` recovers the implicit-function value.
 
@@ -235,6 +240,7 @@ def test_mixture_logistic_cdf_inverse_grad_matches_implicit(key):
     assert jnp.allclose(g_inv, expected, rtol=1e-3)
 
 
+@pytest.mark.slow
 def test_mixture_gaussian_cdf_inverse_grad_through_params(key):
     """``jax.grad`` through ``.inverse`` flows to the bijector parameters.
 

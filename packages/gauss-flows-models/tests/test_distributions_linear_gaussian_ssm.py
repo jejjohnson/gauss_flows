@@ -177,6 +177,7 @@ def test_log_prob_is_the_kalman_log_likelihood():
     assert jnp.array_equal(ssm.log_prob(y), state.log_likelihood)
 
 
+@pytest.mark.slow
 def test_masked_shapes_and_cond_shape():
     assert _time_invariant_ssm().cond_shape is None
     ssm = _time_invariant_ssm(masked=True)
@@ -203,7 +204,10 @@ def test_log_prob_jits_and_differentiates():
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("build", [_time_invariant_ssm, _time_varying_ssm])
+@pytest.mark.parametrize(
+    "build",
+    [pytest.param(_time_invariant_ssm, marks=pytest.mark.slow), _time_varying_ssm],
+)
 def test_sample_moments_match_the_model(build):
     """Sample mean and covariance agree with the model to 3 standard errors.
 
@@ -238,6 +242,7 @@ def _matern32(lags, variance, lengthscale):
     return variance * (1.0 + scaled) * np.exp(-scaled)
 
 
+@pytest.mark.slow
 def test_from_sde_is_the_dense_gaussian_process_marginal_likelihood():
     """Gate G-G4: Matérn-3/2 at 50 irregular times, 1e-4 relative in float32."""
     variance, lengthscale, noise = 1.3, 5.0, 0.01
@@ -290,6 +295,7 @@ def test_from_sde_masked_matches_the_gaussian_process_on_the_kept_times():
     assert np.isclose(float(got), expected, rtol=1e-4)
 
 
+@pytest.mark.slow
 def test_from_sde_gradient_reaches_the_kernel():
     times = jnp.linspace(0.0, 10.0, 12)
     y = jnp.sin(times)[:, None]
@@ -357,6 +363,7 @@ def test_from_sde_rejects_bad_times_and_noise():
         LinearGaussianSSM.from_sde(kernel, jnp.arange(3.0), jnp.ones(3))
 
 
+@pytest.mark.slow
 def test_docstring_examples_run():
     results = doctest.testmod(
         linear_gaussian_ssm, optionflags=doctest.NORMALIZE_WHITESPACE

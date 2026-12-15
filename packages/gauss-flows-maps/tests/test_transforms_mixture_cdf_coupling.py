@@ -15,6 +15,7 @@ from gauss_flows_maps.conditioning import zero_readout
 
 
 class TestMixtureCouplingShapes:
+    @pytest.mark.slow
     def test_shape_matches_input(self, key):
         bij = MixtureGaussianCDFCoupling(key, shape=(6,), n_components=4)
         x = jnp.arange(6.0)
@@ -59,6 +60,7 @@ class TestMixtureCouplingRoundtrip:
         assert jnp.allclose(x, x_rec, atol=1e-4)
         assert jnp.allclose(log_det_fwd + log_det_inv, 0.0, atol=1e-5)
 
+    @pytest.mark.slow
     def test_batched_roundtrip(self, key):
         import jax
 
