@@ -40,6 +40,7 @@ def test_entropy_positive(key):
     assert h > 0
 
 
+@pytest.mark.slow
 def test_total_correlation_returns_scalar(key):
     flow = gaussianization_flow(key, n_dims=2, n_layers=2, n_components=4)
     tc = total_correlation(flow, n_samples=200, key=key)
