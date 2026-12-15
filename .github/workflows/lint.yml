@@ -3,7 +3,7 @@ name: Lint & Format
 on:
   push:
     branches: [main]
-  # Every PR, stacked ones included (as in ci.yml).
+  # Every PR, stacked ones included.
   pull_request:
 
 permissions:
