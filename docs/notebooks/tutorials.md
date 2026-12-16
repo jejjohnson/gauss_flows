@@ -1,8 +1,8 @@
 ---
 title: Tutorials
-subtitle: "Make it Gaussian: 77 notebooks in eight parts"
+subtitle: "Make it Gaussian: 80 notebooks in eight parts"
 short_title: Tutorials
-description: "The contents of the Gaussianization tutorials: 77 notebooks in 22 chapters and eight parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
+description: "The contents of the Gaussianization tutorials: 80 notebooks in 23 chapters and eight parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
 ---
 
 +++ {"part": "abstract"}
@@ -39,7 +39,7 @@ The maps in this library are useful without any flow around them, for positive p
 ## The contents
 
 ```text
-Make it Gaussian (77)
+Make it Gaussian (80)
 ├── I · One idea: change the variable (15): how do you make one thing Gaussian?
 │   ├── 1  Change of variables
 │   │   ├── 1.1  Stretch the line, keep the probability
@@ -81,12 +81,13 @@ Make it Gaussian (77)
 │       ├── 7.1  Three ways to condition
 │       ├── 7.2  Conditional densities
 │       └── 7.3  One flow for every observation: amortised posteriors
-├── IV · Make it continuous (6): what if there were infinitely many layers?
+├── IV · Make it continuous (7): what if there were infinitely many layers?
 │   ├── 8  Follow an ODE
 │   │   ├── 8.1  Infinitely many layers: FFJORD
 │   │   ├── 8.2  Guess the trace: Hutchinson's estimator
 │   │   ├── 8.3  The linear case: the matrix exponential
-│   │   └── 8.4  Latent ODEs
+│   │   ├── 8.4  Skip the solver: neural flows
+│   │   └── 8.5  Latent ODEs
 │   └── 9  Add noise until it is Gaussian
 │       ├── 9.1  Diffusion, and the flow hidden inside it
 │       └── 9.2  Flow matching: learn the path without simulating it
@@ -106,7 +107,7 @@ Make it Gaussian (77)
 │       ├── 12.2 Any network: free-form flows
 │       ├── 12.3 Can you trust it? Round trips and true likelihoods
 │       └── 12.4 A narrow middle: free-form flows with fewer dimensions
-├── VI · Data as they come (11): what if it isn't a clean table?
+├── VI · Data as they come (13): what if it isn't a clean table?
 │   ├── 13 Circles and spheres
 │   │   ├── 13.1 Angles: the circle and the torus
 │   │   ├── 13.2 The globe: flows on the sphere
@@ -114,39 +115,42 @@ Make it Gaussian (77)
 │   ├── 14 Time series
 │   │   ├── 14.1 What must be Gaussian? Each value, or the whole window
 │   │   └── 14.2 Forecast in the Gaussian space
-│   ├── 15 Images and fields
-│   │   ├── 15.1 Rotations for images: DCT, wavelets, channels
-│   │   ├── 15.2 Patches: a prior from a handful of images
-│   │   ├── 15.3 Coarse to fine: a multiscale flow
-│   │   └── 15.4 Space-time cubes
-│   └── 16 Data with holes
-│       ├── 16.1 Learn from incomplete rows
-│       └── 16.2 Fill the holes, many ways
+│   ├── 15 Events in time
+│   │   ├── 15.1 Make it Poisson: the time to the next event
+│   │   └── 15.2 Between events: a state that flows and jumps, and where the next one lands
+│   ├── 16 Images and fields
+│   │   ├── 16.1 Rotations for images: DCT, wavelets, channels
+│   │   ├── 16.2 Patches: a prior from a handful of images
+│   │   ├── 16.3 Coarse to fine: a multiscale flow
+│   │   └── 16.4 Space-time cubes
+│   └── 17 Data with holes
+│       ├── 17.1 Learn from incomplete rows
+│       └── 17.2 Fill the holes, many ways
 ├── VII · Now use it (13): what can you do once it is Gaussian?
-│   ├── 17 Measure information
-│   │   ├── 17.1 Entropy and total correlation: add up what each layer removed
-│   │   ├── 17.2 Mutual information, where correlation sees nothing
-│   │   ├── 17.3 How different are two datasets? KL and JSD
-│   │   ├── 17.4 More than two: conditional information, synergy, redundancy
-│   │   ├── 17.5 How wrong is the estimate? Bias, variance, sample size
-│   │   └── 17.6 Dependence as a loss: a frozen flow as the penalty
-│   ├── 18 Use the density
-│   │   ├── 18.1 Anomaly detection
-│   │   ├── 18.2 When likelihood lies: out-of-distribution and typicality
-│   │   └── 18.3 Everyday jobs with a fitted RBIG: classify, cluster, select, reduce
-│   ├── 19 Work in the Gaussian space
-│   │   ├── 19.1 A Kalman filter for non-Gaussian data
-│   │   └── 19.2 A flow as the prior of a Bayesian model
-│   └── 20 Simulation-based inference
-│       ├── 20.1 From a simulator to a posterior: learn the posterior or the likelihood
-│       └── 20.2 Can you trust it? Calibration, and a simulator that is wrong
+│   ├── 18 Measure information
+│   │   ├── 18.1 Entropy and total correlation: add up what each layer removed
+│   │   ├── 18.2 Mutual information, where correlation sees nothing
+│   │   ├── 18.3 How different are two datasets? KL and JSD
+│   │   ├── 18.4 More than two: conditional information, synergy, redundancy
+│   │   ├── 18.5 How wrong is the estimate? Bias, variance, sample size
+│   │   └── 18.6 Dependence as a loss: a frozen flow as the penalty
+│   ├── 19 Use the density
+│   │   ├── 19.1 Anomaly detection
+│   │   ├── 19.2 When likelihood lies: out-of-distribution and typicality
+│   │   └── 19.3 Everyday jobs with a fitted RBIG: classify, cluster, select, reduce
+│   ├── 20 Work in the Gaussian space
+│   │   ├── 20.1 A Kalman filter for non-Gaussian data
+│   │   └── 20.2 A flow as the prior of a Bayesian model
+│   └── 21 Simulation-based inference
+│       ├── 21.1 From a simulator to a posterior: learn the posterior or the likelihood
+│       └── 21.2 Can you trust it? Calibration, and a simulator that is wrong
 └── VIII · Put it to work (4)
-    ├── 21 Earth
-    │   ├── 21.1 Bias correction: from quantile mapping to a joint map
-    │   ├── 21.2 Information in Earth data cubes
-    │   └── 21.3 Rain: zeros, skew and extremes
-    └── 22 Society
-        └── 22.1 Fair predictions on census data
+    ├── 22 Earth
+    │   ├── 22.1 Bias correction: from quantile mapping to a joint map
+    │   ├── 22.2 Information in Earth data cubes
+    │   └── 22.3 Rain: zeros, skew and extremes
+    └── 23 Society
+        └── 23.1 Fair predictions on census data
 ```
 
 (gz-course)=
@@ -157,7 +161,7 @@ Courses on normalizing flows usually start from a neural network and end with pi
 This series starts from a histogram.
 It makes one variable Gaussian by hand, then several, then shows that a deep flow is the same two steps repeated and trained.
 The middle parts relax the rules one at a time: countless layers, maps that lose or gain dimensions, maps with no formula for their inverse.
-The last parts use the result on data that are round, ordered in time, spread over a map, or partly missing.
+The last parts use the result on data that are round, ordered in time, scattered as events, spread over a map, or partly missing.
 
 **The essence.** Find a map that makes the data Gaussian, then do the easy thing there.
 
@@ -173,8 +177,8 @@ The models differ in what they give up, and that decides what you can use them f
 
 | Family | Exact density | Exact inverse | Dimensions | Chapters |
 | --- | --- | --- | --- | --- |
-| RBIG, parametric and coupling flows | yes | yes | kept | 4, 5, 6 |
-| Continuous flows | up to the solver, or a random trace | up to the solver | kept | 8 |
+| RBIG, parametric, coupling and neural flows | yes | yes | kept | 4, 5, 6, 8.4 |
+| Continuous flows | up to the solver, or a random trace | up to the solver | kept | 8.1, 8.2 |
 | Slicing | yes | a random draw | dropped | 10.2 |
 | Injective flows | yes, on the learned surface only | on the surface only | dropped | 10.3, 10.4 |
 | Augmentation, VAE layers, indexed flows | a lower bound | a random draw | added | 11 |
@@ -478,7 +482,7 @@ The third gives the flow a noisy measurement and asks for everything that could 
 | 7.2 | Conditional densities | a shape that changes with the context, calibration per slice | exists, [conditional density](07_conditional/01_conditional_density.ipynb) |
 | 7.3 | One flow for every observation: amortised posteriors | an exact case to check against, several modes, the price of sharing one network | exists, [amortised posterior](07_conditional/02_amortised_posterior.ipynb) |
 
-[Chapter 20](#gz-ch20) takes 7.3 further, to simulators whose likelihood nobody can write down.
+[Chapter 21](#gz-ch21) takes 7.3 further, to simulators whose likelihood nobody can write down.
 
 (gz-part-4)=
 ## Part IV · Make it continuous
@@ -510,27 +514,38 @@ And if you watch how the water spreads or squeezes around a drop, you know how s
 The chapter replaces the layers with a vector field, a small network that says which way each point moves.
 The change in density is then the spread of that field along the path, which is a trace and not a determinant.
 The second notebook estimates that trace with random probes, a trick that [chapter 12](#gz-ch12) needs again.
-The third solves the case where the field is linear, in closed form, and the last uses an ODE inside a model of irregular time series.
+The third solves the case where the field is linear, in closed form.
+The fourth does without a solver altogether: it learns the path itself, as a map that takes a start and a time and returns the place.
+The last uses an ODE inside a model of irregular time series.
 
 **The essence.** Determinants become traces, and traces can be guessed.
 
 **Objectives.** By the end of the chapter you can:
 - train a continuous flow and tighten its solver for evaluation;
 - choose the number and the kind of random probes;
-- say when a matrix exponential is all you need.
+- say when a matrix exponential is all you need;
+- replace a solver with a map, and say what you lose.
 
 **Key equations**
 - The path: $\frac{\mathrm{d} \vect{x}(t)}{\mathrm{d} t} = \vect{v}(\vect{x}(t), t)$ with $\vect{x}(0)$ the data and $\vect{z} = \vect{x}(1)$
 - The density: $\log p_x(\vect{x}) = \log \mathcal{N}(\vect{z}; \vect{0}, \mat{I}) + \int_0^1 \mathrm{tr}\left(\frac{\partial \vect{v}}{\partial \vect{x}}\right) \mathrm{d} t$
 - Hutchinson: $\mathrm{tr}(\mat{A}) = \mathbb{E}[\gvect{\varepsilon}^\top \mat{A} \gvect{\varepsilon}]$ for any probe with $\mathbb{E}[\gvect{\varepsilon} \gvect{\varepsilon}^\top] = \mat{I}$, so products are enough
 - Linear: $\vect{z} = e^{t \mat{A}} \vect{x}$ has the log-determinant $t \mathrm{tr}(\mat{A})$
+- Without a solver: $\vect{x}(t) = \psi_t(\vect{x}_0)$, where $\psi_0$ is the identity and every $\psi_t$ is invertible, and from a later start $\vect{x}(t) = \psi_t(\psi_s^{-1}(\vect{x}(s)))$
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
 | 8.1 | Infinitely many layers: FFJORD | a vector field, the density along the path, solver accuracy | exists, [FFJORD](06_continuous_time/00_ffjord_two_moons.ipynb) |
 | 8.2 | Guess the trace: Hutchinson's estimator | random probes, their variance, fixed probes while training | exists, [Hutchinson's trace](06_continuous_time/01_hutchinson_trace.ipynb) |
 | 8.3 | The linear case: the matrix exponential | a closed form, any time after training, the ceiling of an affine map | exists, [matrix exponential](06_continuous_time/02_matrix_exponential_flow.ipynb) |
-| 8.4 | Latent ODEs | irregular times, a code and its prior, closing the gap with a flow | exists, [latent ODEs](06_continuous_time/03_latent_ode_gaussianization.ipynb) |
+| 8.4 | Skip the solver: neural flows | a map that starts as the identity, any time in one pass, stopping and starting again | new, on `ContinuousAffineCoupling`, `MatrixExponential` |
+| 8.5 | Latent ODEs | irregular times, a code and its prior, closing the gap with a flow | exists, [latent ODEs](06_continuous_time/03_latent_ode_gaussianization.ipynb) |
+
+**Note on 8.4.** The idea is from [neural flows](https://arxiv.org/abs/2110.13040).
+A trial run learned a damped pendulum from 300 short records, once with eight coupling layers and once with a small field and a solver.
+On new records their errors were 0.16 and 0.15, for a state with a spread of 1.15, and a training step took 11 ms with the map and 36 ms with the solver.
+The map has a catch: stopped at one time and started again from there as if the clock were at zero, it ended 0.38 away from its own direct answer, while the solver agreed with itself.
+Going back to time zero first, as in the last equation, removes the problem.
 
 (gz-ch9)=
 ### 9 · Add noise until it is Gaussian
@@ -711,7 +726,7 @@ With a round-trip weight $\lambda$ of 1 the encoder's score looked best of all, 
 
 **What it is.**
 So far every data point was a row of plain numbers.
-Real data are angles, dates, maps and gaps.
+Real data are angles, dates, earthquakes, maps and gaps.
 Each chapter takes one kind and asks which step of Part I has to change: the straightening, the turning, or the likelihood.
 
 **The essence.** Keep the two steps, and fit each of them to the shape of the data.
@@ -719,6 +734,7 @@ Each chapter takes one kind and asks which step of Part I has to change: the str
 **Objectives.** By the end of the part you can:
 - build a flow on a circle or a globe that has no seam;
 - say what should be Gaussian in a time series or an image;
+- turn a list of event times into independent draws, and test a model with them;
 - learn from data with holes, and fill the holes with more than one guess.
 
 (gz-ch13)=
@@ -785,7 +801,57 @@ The second forecasts: it warps the series, uses a simple linear model there, and
 | 14.2 | Forecast in the Gaussian space | a warped linear model, a flow on the past, full forecasts and their scores | new, on `RQSplineMarginal`, `Conditioner`, `LinearGaussianSSM` |
 
 (gz-ch15)=
-### 15 · Images and fields
+### 15 · Events in time
+
+**ELI5.**
+You sit by a pond and note the time of each splash.
+Sometimes nothing happens for an hour, and sometimes one frog jumps and five others follow.
+Now imagine a clock that runs fast when splashes are likely and slow when they aren't.
+If you understood the frogs, the splashes look completely random on that clock.
+If they still come in bunches, you have missed something about frogs.
+
+**What it is.**
+Earthquakes, lightning strikes and sensor alarms aren't values at given times: the times are the data, and their number is random too.
+The usual model is an intensity, the rate of events given what has happened so far.
+Its running total is a map that only goes up, and it turns any such process into the simplest one, with one event per unit of time on average.
+So it does for events what the CDF does for a number, and one more step makes it Gaussian.
+The first notebook uses that map as a test, and then learns the time to the next event directly, with the flows of [chapter 2](#gz-ch2).
+The second gives the model a memory that drifts between events and jumps at each one, and asks where the next event lands.
+
+**The essence.** Find the clock on which the events are random.
+
+**Objectives.** By the end of the chapter you can:
+- test a model of events by rescaling time, for any intensity;
+- learn the time to the next event with a flow, with or without a memory;
+- count the wait that hadn't ended when the record stopped;
+- model where an event happens with a density that changes in time.
+
+**Key equations**
+- Events $t_1 < \dots < t_N$ in $[0, T]$ with rate $\lambda(t)$ given the past: $\log p(t_{1:N}) = \sum_{i=1}^{N} \log \lambda(t_i) - \Lambda(T)$, with $\Lambda(t) = \int_0^t \lambda(s) \mathrm{d} s$
+- Make it Poisson, then Gaussian: $u_i = \Lambda(t_i) - \Lambda(t_{i-1})$ are independent draws from $\mathrm{Exp}(1)$, and $z_i = \Phi^{-1}(1 - e^{-u_i})$ are standard normal
+- Learn the waits $\tau_i = t_i - t_{i-1}$ instead: $\log p(t_{1:N}) = \sum_{i=1}^{N} \log p(\tau_i \mid \vect{h}_{i-1}) + \log(1 - F(T - t_N \mid \vect{h}_N))$, with $\vect{h}_i$ the memory after event $i$ and the last term for the wait that hadn't ended
+- A memory that flows and jumps: $\vect{h}(t) = \psi_{t - t_i}(\vect{h}_i)$ until the next event, and then $\vect{h}_{i+1} = \mathrm{GRU}(\vect{h}(t_{i+1}), \vect{x}_{i+1})$, with $\psi$ from 8.4
+- Where it lands: $\log p(\vect{x} \mid t) = \log p_0(\psi_t^{-1}(\vect{x})) + \log \lvert \det \mat{J}_{\psi_t^{-1}}(\vect{x}) \rvert$
+
+| # | Tutorial | Key concepts | Status |
+| --- | --- | --- | --- |
+| 15.1 ⚒ | Make it Poisson: the time to the next event | a clock from the running rate, waits learned with a flow, the wait that never ended | new, on xtremax's `ExponentialHawkes`, `RenewalProcess`, pyrox's `flow_to_numpyro` |
+| 15.2 ⚒ | Between events: a state that flows and jumps, and where the next one lands | a memory with a clock, aftershocks in time and space, no solver and no grid | new, on `GRUFlow`, `ContinuousAffineCoupling`, xtremax's `SpatioTemporalHawkes` |
+
+**Note on 15.1.** The waits are learned as in [intensity-free learning](https://arxiv.org/abs/1909.12127).
+A trial run used simulated events that set off others, with about 50 per record.
+On new records, the score per event was $-0.80$ for a constant rate, $-0.59$ for learned waits, $-0.53$ for learned waits with a memory, and $-0.52$ for the true process.
+The memory has to be stopped early: trained for longer, it did worse on new records than having none.
+The wait that never ended matters too.
+In short records with a true rate of 0.50, counting it gave 0.51 and leaving it out gave 0.89.
+It also spoils the test: rescaling by the true rate looked wrong when those waits were dropped ($p = 0.002$), and right when the records were joined end to end ($p = 0.28$).
+
+**Note on 15.2.** The state follows [neural flows](https://arxiv.org/abs/2110.13040), and the places follow [neural spatio-temporal point processes](https://arxiv.org/abs/2011.04583), with a map in the place of their solver.
+The first paper found no benefit in a rate that changes continuously between events: a mixture for the next wait was faster and usually scored better, so the notebook starts with that.
+The data are an earthquake catalogue, which is public, clusters strongly, and has places as well as times.
+
+(gz-ch16)=
+### 16 · Images and fields
 
 **ELI5.**
 You want to learn what a forest looks like, but you only have three photos.
@@ -817,17 +883,17 @@ The last adds time.
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 15.1 | Rotations for images: DCT, wavelets, channels | orthogonal and fast, what each makes independent | port, rbig [image rotations](https://jejjohnson.github.io/rbig/image-rotations/) + new, on `HaarWavelet`, `Orthogonal1x1Conv` |
-| 15.2 | Patches: a prior from a handful of images | cut, Gaussianize, merge; deblur, sharpen and fill; what patches can't know | new, on `fit_rbig`, `coupling_gaussianization_flow` |
-| 15.3 | Coarse to fine: a multiscale flow | squeeze and split, small steps, samples at every scale | new, on `Squeeze`, `ActNorm`, `Invertible1x1Conv` |
-| 15.4 | Space-time cubes | which piece is one sample, neighbours in space against neighbours in time | new, on rbig's `XarrayRBIG` |
+| 16.1 | Rotations for images: DCT, wavelets, channels | orthogonal and fast, what each makes independent | port, rbig [image rotations](https://jejjohnson.github.io/rbig/image-rotations/) + new, on `HaarWavelet`, `Orthogonal1x1Conv` |
+| 16.2 | Patches: a prior from a handful of images | cut, Gaussianize, merge; deblur, sharpen and fill; what patches can't know | new, on `fit_rbig`, `coupling_gaussianization_flow` |
+| 16.3 | Coarse to fine: a multiscale flow | squeeze and split, small steps, samples at every scale | new, on `Squeeze`, `ActNorm`, `Invertible1x1Conv` |
+| 16.4 | Space-time cubes | which piece is one sample, neighbours in space against neighbours in time | new, on rbig's `XarrayRBIG` |
 
-**Note on 15.2.** The method is [PatchNR](https://arxiv.org/abs/2205.12021).
+**Note on 16.2.** The method is [PatchNR](https://arxiv.org/abs/2205.12021).
 It also suits gappy images, because a scene full of clouds still has many patches without any, and they can be used as they are.
 They are not a random choice of patches, though, so the notebook checks what is lost when clouds prefer some kinds of ground.
 
-(gz-ch16)=
-### 16 · Data with holes
+(gz-ch17)=
+### 17 · Data with holes
 
 **ELI5.**
 Some pieces of a jigsaw are lost.
@@ -859,11 +925,11 @@ Both ask why a value is missing, because the answer decides whether any of this 
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 16.1 | Learn from incomplete rows | deleted rows and filled means, guess and refit, gaps for a reason | new, on `coupling_gaussianization_flow`, `negative_log_likelihood` |
-| 16.2 | Fill the holes, many ways | sampling what is missing given what is there, moves in the Gaussian space, one best guess against many | new, on `coupling_gaussianization_flow` |
+| 17.1 | Learn from incomplete rows | deleted rows and filled means, guess and refit, gaps for a reason | new, on `coupling_gaussianization_flow`, `negative_log_likelihood` |
+| 17.2 | Fill the holes, many ways | sampling what is missing given what is there, moves in the Gaussian space, one best guess against many | new, on `coupling_gaussianization_flow` |
 
 **Note on the sources.** The two notebooks follow [MCFlow](https://arxiv.org/abs/2003.12628), which trains on incomplete rows, [training with a regularised prior](https://arxiv.org/abs/2104.01482) when most values are missing, and [projected latent MCMC](https://arxiv.org/abs/2007.06140), which draws completions from a fitted flow.
-A flow that is conditional on any set of observed entries from the start is [another route](https://arxiv.org/abs/1909.06319), and 16.2 compares with it only in words.
+A flow that is conditional on any set of observed entries from the start is [another route](https://arxiv.org/abs/1909.06319), and 17.2 compares with it only in words.
 
 (gz-part-7)=
 ## Part VII · Now use it
@@ -883,8 +949,8 @@ You can read the amount of information off its layers, use the density it gives,
 - filter or infer in coordinates where the algebra is simple;
 - get a posterior out of a simulator, and test it.
 
-(gz-ch17)=
-### 17 · Measure information
+(gz-ch18)=
+### 18 · Measure information
 
 **ELI5.**
 You and a friend both look at the same cloud.
@@ -916,18 +982,18 @@ It then asks how wrong the numbers are, and ends by using dependence as a penalt
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 17.1 | Entropy and total correlation: add up what each layer removed | one-variable entropies, the sum over layers, three estimators against the truth | port, [information theory](10_information_theory.ipynb), rbig [measures](https://jejjohnson.github.io/rbig/information-theory/) |
-| 17.2 | Mutual information, where correlation sees nothing | curves, circles and groups of variables, units | port, rbig [one dimension](https://jejjohnson.github.io/rbig/dependence-1d/), [two dimensions](https://jejjohnson.github.io/rbig/dependence-2d/) |
-| 17.3 | How different are two datasets? KL and JSD | a map fitted on one and applied to the other, a symmetric version | port, [information theory](10_information_theory.ipynb), rbig [market data](https://jejjohnson.github.io/rbig/real-world-it/) |
-| 17.4 | More than two: conditional information, synergy, redundancy | a common cause, a pair that only works together, the sign of the answer | new, on rbig's `estimate_cmi`, `estimate_interaction_information`, `estimate_o_information` |
-| 17.5 | How wrong is the estimate? Bias, variance, sample size | a known truth, dimension against sample size, shuffling as a zero | new, on rbig's `estimate_tc`, `estimate_mi` |
-| 17.6 | Dependence as a loss: a frozen flow as the penalty | fit the map once, freeze it, gradients through a measure, against HSIC | port, rbig [fairness](https://jejjohnson.github.io/rbig/fairness-transform/) + new |
+| 18.1 | Entropy and total correlation: add up what each layer removed | one-variable entropies, the sum over layers, three estimators against the truth | port, [information theory](10_information_theory.ipynb), rbig [measures](https://jejjohnson.github.io/rbig/information-theory/) |
+| 18.2 | Mutual information, where correlation sees nothing | curves, circles and groups of variables, units | port, rbig [one dimension](https://jejjohnson.github.io/rbig/dependence-1d/), [two dimensions](https://jejjohnson.github.io/rbig/dependence-2d/) |
+| 18.3 | How different are two datasets? KL and JSD | a map fitted on one and applied to the other, a symmetric version | port, [information theory](10_information_theory.ipynb), rbig [market data](https://jejjohnson.github.io/rbig/real-world-it/) |
+| 18.4 | More than two: conditional information, synergy, redundancy | a common cause, a pair that only works together, the sign of the answer | new, on rbig's `estimate_cmi`, `estimate_interaction_information`, `estimate_o_information` |
+| 18.5 | How wrong is the estimate? Bias, variance, sample size | a known truth, dimension against sample size, shuffling as a zero | new, on rbig's `estimate_tc`, `estimate_mi` |
+| 18.6 | Dependence as a loss: a frozen flow as the penalty | fit the map once, freeze it, gradients through a measure, against HSIC | port, rbig [fairness](https://jejjohnson.github.io/rbig/fairness-transform/) + new |
 
 **Note on this chapter.** Open bugs give a wrong or negative total correlation when the margins are far from Gaussian, in both libraries, and they are in [the list at the end](#gz-build-list).
-They have to be fixed before 17.1 to 17.5 can report numbers.
+They have to be fixed before 18.1 to 18.5 can report numbers.
 
-(gz-ch18)=
-### 18 · Use the density
+(gz-ch19)=
+### 19 · Use the density
 
 **ELI5.**
 A museum guard knows what an ordinary evening looks like.
@@ -956,12 +1022,12 @@ The third goes through the everyday jobs: classify, cluster, choose variables, r
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 18.1 | Anomaly detection | a threshold from false alarms, what a copula or a covariance would miss | port, rbig [outlier detection](https://jejjohnson.github.io/rbig/outlier-detection/) |
-| 18.2 | When likelihood lies: out-of-distribution and typicality | the empty middle of a Gaussian, simple images that score high, a ratio to a background model | new, on `fit_gaussianization_flow` |
-| 18.3 | Everyday jobs with a fitted RBIG: classify, cluster, select, reduce | one map and several scikit-learn estimators, where each beats the linear version | port, rbig [classifier](https://jejjohnson.github.io/rbig/bayes-classifier/), [clusters](https://jejjohnson.github.io/rbig/gaussianize-then-cluster/), [features](https://jejjohnson.github.io/rbig/mi-feature-selection/), [residuals](https://jejjohnson.github.io/rbig/residual-diagnostics/) |
+| 19.1 | Anomaly detection | a threshold from false alarms, what a copula or a covariance would miss | port, rbig [outlier detection](https://jejjohnson.github.io/rbig/outlier-detection/) |
+| 19.2 | When likelihood lies: out-of-distribution and typicality | the empty middle of a Gaussian, simple images that score high, a ratio to a background model | new, on `fit_gaussianization_flow` |
+| 19.3 | Everyday jobs with a fitted RBIG: classify, cluster, select, reduce | one map and several scikit-learn estimators, where each beats the linear version | port, rbig [classifier](https://jejjohnson.github.io/rbig/bayes-classifier/), [clusters](https://jejjohnson.github.io/rbig/gaussianize-then-cluster/), [features](https://jejjohnson.github.io/rbig/mi-feature-selection/), [residuals](https://jejjohnson.github.io/rbig/residual-diagnostics/) |
 
-(gz-ch19)=
-### 19 · Work in the Gaussian space
+(gz-ch20)=
+### 20 · Work in the Gaussian space
 
 **ELI5.**
 You only speak English, and the instructions are in Chinese.
@@ -989,15 +1055,15 @@ The second uses a flow as a prior inside a Bayesian model, where a Gaussian woul
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 19.1 | A Kalman filter for non-Gaussian data | an exact case, positive states, better error bars against better averages, ensembles | new, on `normalizing_kalman_filter`, `TransformFilter`, `ConjugateTransformFilter` |
-| 19.2 | A flow as the prior of a Bayesian model | a prior learned from old cases, what it rules out, when there are too few old cases | new, on pyrox's `flow_to_numpyro` |
+| 20.1 | A Kalman filter for non-Gaussian data | an exact case, positive states, better error bars against better averages, ensembles | new, on `normalizing_kalman_filter`, `TransformFilter`, `ConjugateTransformFilter` |
+| 20.2 | A flow as the prior of a Bayesian model | a prior learned from old cases, what it rules out, when there are too few old cases | new, on pyrox's `flow_to_numpyro` |
 
-**Note on 19.1.** Warping the state buys sensible error bars, not a better average, and it can make the average worse.
+**Note on 20.1.** Warping the state buys sensible error bars, not a better average, and it can make the average worse.
 The [sister series](#mp-ch6) measures that on a small chaotic model and shows what to learn instead.
 Posteriors that are themselves flows are [there too](#mp-ch2).
 
-(gz-ch20)=
-### 20 · Simulation-based inference
+(gz-ch21)=
+### 21 · Simulation-based inference
 
 **ELI5.**
 A friend bakes cakes and never writes down what goes in.
@@ -1031,8 +1097,8 @@ The second asks whether to believe the result: by testing it on simulated truths
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 20.1 | From a simulator to a posterior: learn the posterior or the likelihood | a budget of runs, one network for all observations against rounds for one, summaries of long data | new, on `Conditioner`, `RQSplineCoupling`, pipekit's `SimulationDataset` |
-| 20.2 | Can you trust it? Calibration, and a simulator that is wrong | rank histograms, coverage, too narrow and too wide, an observation the simulator can't make | new, on diagnostix's `rank_histogram`, `coverage` |
+| 21.1 | From a simulator to a posterior: learn the posterior or the likelihood | a budget of runs, one network for all observations against rounds for one, summaries of long data | new, on `Conditioner`, `RQSplineCoupling`, pipekit's `SimulationDataset` |
+| 21.2 | Can you trust it? Calibration, and a simulator that is wrong | rank histograms, coverage, too narrow and too wide, an observation the simulator can't make | new, on diagnostix's `rank_histogram`, `coverage` |
 
 **Note on the sources.** The field is reviewed in [The frontier of simulation-based inference](https://arxiv.org/abs/1911.01429).
 The likelihood route is [sequential neural likelihood](https://arxiv.org/abs/1805.07226), the corrected posterior route is [automatic posterior transformation](https://arxiv.org/abs/1905.07488), and the rank test is [simulation-based calibration](https://arxiv.org/abs/1804.06788).
@@ -1053,8 +1119,8 @@ Each starts from a question, uses data whose answer is known or public, and has 
 - test the result on data that were left out;
 - say who or what the method fails.
 
-(gz-ch21)=
-### 21 · Earth
+(gz-ch22)=
+### 22 · Earth
 
 **ELI5.**
 Your kitchen scale always shows a bit too much for small things and a bit too little for big ones.
@@ -1081,12 +1147,12 @@ The third is rain, the hardest variable of all: mostly zero, then skewed, then e
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 21.1 | Bias correction: from quantile mapping to a joint map | one variable, several together, a change of climate between training and use | new, on `fit_rbig` |
-| 21.2 | Information in Earth data cubes | what one variable tells about another, space against time, redundancy | new, on rbig's `XarrayRBIG`, `estimate_mi` |
-| 21.3 | Rain: zeros, skew and extremes | a point mass at zero, a heavy tail, joint extremes at several stations | new, on `HistogramCDF`, `coupling_gaussianization_flow` |
+| 22.1 | Bias correction: from quantile mapping to a joint map | one variable, several together, a change of climate between training and use | new, on `fit_rbig` |
+| 22.2 | Information in Earth data cubes | what one variable tells about another, space against time, redundancy | new, on rbig's `XarrayRBIG`, `estimate_mi` |
+| 22.3 | Rain: zeros, skew and extremes | a point mass at zero, a heavy tail, joint extremes at several stations | new, on `HistogramCDF`, `coupling_gaussianization_flow` |
 
-(gz-ch22)=
-### 22 · Society
+(gz-ch23)=
+### 23 · Society
 
 **ELI5.**
 A bank promises to ignore where you live, and crosses it out on your form.
@@ -1096,7 +1162,7 @@ So you have to look at what the rest of the form gives away together, and remove
 
 **What it is.**
 The last capstone predicts income on public census data without leaning on a protected attribute.
-It uses the two tools of [chapter 17](#gz-ch17): a map that removes the attribute from the inputs, and a penalty on the dependence of the prediction.
+It uses the two tools of [chapter 18](#gz-ch18): a map that removes the attribute from the inputs, and a penalty on the dependence of the prediction.
 It shows the price in accuracy, and which groups still differ afterwards.
 
 **The essence.** Fairness needs a measure that sees every kind of dependence, and a choice that no formula makes for you.
@@ -1112,7 +1178,7 @@ It shows the price in accuracy, and which groups still differ afterwards.
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 22.1 | Fair predictions on census data | a leaky form, clean the inputs or penalise the output, the curve, rates per group | port, rbig [fairness](https://jejjohnson.github.io/rbig/fairness-transform/) + new |
+| 23.1 | Fair predictions on census data | a leaky form, clean the inputs or penalise the output, the curve, rates per group | port, rbig [fairness](https://jejjohnson.github.io/rbig/fairness-transform/) + new |
 
 The [kernel series](https://jejjohnson.github.io/kernellib/tutorials/) does the same task with kernel dependence, and compares the definitions of fairness.
 
@@ -1124,14 +1190,15 @@ These subjects touch Gaussianization and are taught elsewhere, or not at all, on
 - **Taught in the [sister series](maps_tutorials.md):** constrained parameters, easier optimisation, flows as variational posteriors, flows that help a sampler, monotone regression, and learned priors for data assimilation.
 - **Taught in the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/):** warped Gaussian processes, and missing or censored values in a Gaussian process.
 - **Taught in the [linear-algebra series](https://jejjohnson.github.io/gaussx/tutorials/):** Kalman filters as linear algebra, random probes for traces and log-determinants.
+- **Taught in the [xtremax docs](https://jejjohnson.github.io/xtremax/):** Hawkes and renewal processes with a formula for the rate.
 - **Guides and reference pages, not tutorials:** which marginal to choose, in the [rbig guide](https://jejjohnson.github.io/rbig/choosing-a-marginal/).
 - **Not planned:** large image generation, flows with built-in symmetries, flows on groups and lattices, flows for text and other discrete sequences, and video.
 
 (gz-build-list)=
 ## What has to be built or fixed first
 
-Seven notebooks carry a ⚒.
-Their code is planned in one epic, [gauss_flows#291](https://github.com/jejjohnson/gauss_flows/issues/291).
+Nine notebooks carry a ⚒.
+Most of their code is planned in one epic, [gauss_flows#291](https://github.com/jejjohnson/gauss_flows/issues/291).
 
 | For | What is missing | Issue |
 | --- | --- | --- |
@@ -1141,14 +1208,18 @@ Their code is planned in one epic, [gauss_flows#291](https://github.com/jejjohns
 | 12.1 | `IResBlock` | [#296](https://github.com/jejjohnson/gauss_flows/issues/296) |
 | 12.2, 12.3, 12.4 | `free_form_loss`, `FreeFormFlow` | [#297](https://github.com/jejjohnson/gauss_flows/issues/297) |
 | 13.3 | free-form flows on a known surface | [#298](https://github.com/jejjohnson/gauss_flows/issues/298) |
+| 15.1 | a CDF for one-dimensional flows in pyrox's `flow_to_numpyro` | [pyrox#637](https://github.com/jejjohnson/pyrox/issues/637) |
+| 15.2 | `GRUFlow` | [#305](https://github.com/jejjohnson/gauss_flows/issues/305) |
+
+Notebook 8.4 can be written with the coupling layer alone, and gains a residual one with [#304](https://github.com/jejjohnson/gauss_flows/issues/304).
 
 These bugs don't stop a notebook from being written, but they would put wrong numbers in it.
 
 | For | What is wrong | Issue |
 | --- | --- | --- |
-| 17.1 to 17.5, 21.2 | total correlation is wrong or negative when the margins aren't Gaussian | [gauss_flows#218](https://github.com/jejjohnson/gauss_flows/issues/218), [#219](https://github.com/jejjohnson/gauss_flows/issues/219), [#283](https://github.com/jejjohnson/gauss_flows/issues/283), [rbig#160](https://github.com/jejjohnson/rbig/issues/160), [rbig#162](https://github.com/jejjohnson/rbig/issues/162) |
-| 18.1 | a mixture CDF returns NaN far in the tail, where anomalies are | [gauss_flows#248](https://github.com/jejjohnson/gauss_flows/issues/248) |
-| 16.1, 20.1 | a spline coupling has NaN gradients for inputs outside its interval | [gauss_flows#276](https://github.com/jejjohnson/gauss_flows/issues/276) |
+| 18.1 to 18.5, 22.2 | total correlation is wrong or negative when the margins aren't Gaussian | [gauss_flows#218](https://github.com/jejjohnson/gauss_flows/issues/218), [#219](https://github.com/jejjohnson/gauss_flows/issues/219), [#283](https://github.com/jejjohnson/gauss_flows/issues/283), [rbig#160](https://github.com/jejjohnson/rbig/issues/160), [rbig#162](https://github.com/jejjohnson/rbig/issues/162) |
+| 19.1 | a mixture CDF returns NaN far in the tail, where anomalies are | [gauss_flows#248](https://github.com/jejjohnson/gauss_flows/issues/248) |
+| 17.1, 21.1 | a spline coupling has NaN gradients for inputs outside its interval | [gauss_flows#276](https://github.com/jejjohnson/gauss_flows/issues/276) |
 
 (gz-examples)=
 ## Parts and examples in the sidebar
@@ -1169,4 +1240,4 @@ The table says where each one went.
 | [Part 8 · SurVAE](08_survae/survae.md) | 10.1, 10.2, 11.1 and 11.2 |
 
 The notebooks under Examples predate the series.
-Three of them, on the torus, the sphere and information theory, move into chapters 13 and 17, and the others are covered by written notebooks.
+Three of them, on the torus, the sphere and information theory, move into chapters 13 and 18, and the others are covered by written notebooks.
