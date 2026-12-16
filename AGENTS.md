@@ -367,3 +367,5 @@ The docs are built by **two tools** and deployed as one site (`docs/README.md` h
 ## Plans
 
 Plans and scratch design notes go in `.plans/` (gitignored, never committed); track work in GitHub issues. Draft a whole wave of issues from `docs/templates/wave-backlog.md` (see `docs/contributing.md`).
+
+There is one exception, which the maintainer chose to publish: the contents pages of the two tutorial series, `docs/notebooks/tutorials.md` and `docs/notebooks/maps_tutorials.md`, list notebooks before they are written and give every row its status (exists, port, new). When a notebook lands, update its row in the same pull request. Work from either page is still tracked as GitHub issues.

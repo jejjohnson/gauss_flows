@@ -106,6 +106,7 @@ project:
             - file: notebooks/08_survae/01_slicing_and_augmentation.ipynb
             - file: notebooks/08_survae/02_stochastic_transforms.ipynb
         - file: equations.md
+    - file: notebooks/maps_tutorials.md
     - title: Examples
       children:
         - file: notebooks/01_gaussianization_flow_2d.ipynb
