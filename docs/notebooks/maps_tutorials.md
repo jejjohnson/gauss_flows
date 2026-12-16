@@ -294,14 +294,15 @@ The better way learns how one state leads to the next, and the variational metho
 
 **Objectives.** By the end of the chapter you can:
 - reduce a state to a few coefficients, and say what the reduction costs;
-- explain why the most likely state under a learned prior can be a poor estimate;
+- explain why the peak of a posterior under a learned prior can be a poor estimate, and why it moves with the coordinates;
 - learn a step with the right amount of noise, and use it in both methods;
 - compare fairly with a linear step and with a Gaussian prior.
 
 **Key equations**
 - Reduce: $\vect{x} = \gvect{\mu}_x + \gmat{\Phi} \vect{z}$, with a few columns in $\gmat{\Phi}$
-- A prior on the state, with $\vect{z} = g(\vect{u})$ and $\vect{u} \sim \mathcal{N}(\vect{0}, \mat{I})$: $\min_{\vect{u}} \frac{1}{2} {\Vert \vect{u} \Vert}^2 + \frac{1}{2} {\Vert \vect{y} - \mat{H} \gmat{\Phi} g(\vect{u}) \Vert}^2_{\gmat{\Sigma}_\varepsilon^{-1}}$ for centred data
-- The repair: report the average of $g(\vect{u})$ over the posterior, and not its peak
+- A prior on the state, with $\vect{z} = g(\vect{u})$ and $\vect{u} \sim \mathcal{N}(\vect{0}, \mat{I})$: $\min_{\vect{u}} \frac{1}{2} {\Vert \vect{u} \Vert}^2 + \frac{1}{2} {\Vert \vect{y} - \mat{H} \gmat{\Phi} g(\vect{u}) \Vert}^2_{\gmat{\Sigma}_\varepsilon^{-1}}$ for centred data, which finds the peak in the coordinates $\vect{u}$
+- The peak in the coordinates $\vect{z}$ is another point: its cost has $\log \lvert \det \mat{J}_g(\vect{u}) \rvert$ added
+- The repair: report the average of $g(\vect{u})$ over the posterior, which is the same in both coordinates, and not a peak
 - A prior on the step: $\vect{z}_t = \vect{m}(\vect{z}_{t-1}) + \gvect{\eta}_t$ with $\gvect{\eta}_t \sim \mathcal{N}(\vect{0}, \gmat{\Sigma}_\eta)$, and both $\vect{m}$ and $\gmat{\Sigma}_\eta$ learned from pairs
 - In the variational method the $\gvect{\eta}_t$ are unknowns with cost $\frac{1}{2} \sum_t {\Vert \gvect{\eta}_t \Vert}^2_{\gmat{\Sigma}_\eta^{-1}}$, and in the filter each member draws its own
 
@@ -314,7 +315,7 @@ The better way learns how one state leads to the next, and the variational metho
 
 | | Usual choice | Learned |
 | --- | --- | --- |
-| One analysis, a prior on the state, its peak | 0.69 | 0.82 |
+| One analysis, a prior on the state, its peak in $\vect{u}$ | 0.69 | 0.82 |
 | The same, averaged over the posterior | 0.69 | 0.65 |
 | Filter in coordinates warped by that prior | 0.14 | 0.34 |
 | Filter with a step, linear against learned | 2.71 | 2.33 |

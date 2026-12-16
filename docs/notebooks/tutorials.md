@@ -300,7 +300,7 @@ The last notebook leaves rotations out and works on the distance from the centre
 **Key equations**
 - A rotation is free: $\log \lvert \det \mat{Q} \rvert = 0$ when $\mat{Q}^\top \mat{Q} = \mat{I}$
 - The Gaussian copula, with normal scores $\vect{z}$ and their correlation matrix $\mat{R}$: $\log p_x(\vect{x}) = \log \mathcal{N}(\vect{z}; \vect{0}, \mat{R}) + \sum_{d=1}^{D_x} \log \frac{p_{x_d}(x_d)}{\mathcal{N}(z_d; 0, 1)}$
-- One reflection: $\mat{H}(\vect{u}) = \mat{I} - 2 \vect{u} \vect{u}^\top / {\Vert \vect{u} \Vert}^2$, and a product of $D_x$ of them reaches any orthogonal matrix
+- One reflection: $\mat{H}(\vect{u}) = \mat{I} - 2 \vect{u} \vect{u}^\top / {\Vert \vect{u} \Vert}^2$, and any orthogonal matrix is a product of at most $D_x$ of them; each one flips the sign of the determinant, so a fixed number reaches only the rotations or only the reflections
 - Radial: for a density that depends only on $r = \Vert \vect{x} \Vert$, $\vect{z} = \frac{1}{r} F_{\chi}^{-1}(F_r(r)) \vect{x}$, with $F_{\chi}$ the CDF of the length of a standard normal vector
 
 | # | Tutorial | Key concepts | Status |
