@@ -5,7 +5,7 @@ description: Add or update a prose page in the MyST half of the docs — a guide
 
 # Add or update a guide page
 
-Read "Documentation" in `AGENTS.md` first; `docs/README.md` explains the two-tool build.
+Read "Documentation" in `.claude/rules/docs.md` first; `docs/README.md` explains the two-tool build.
 
 ## 1. Where it goes
 
@@ -17,7 +17,7 @@ Read "Documentation" in `AGENTS.md` first; `docs/README.md` explains the two-too
 ## 2. Write it in MyST
 
 - Directives, not MkDocs-Material syntax: `:::{note}`, `:::{tip}`, `:::{dropdown} Title`, `::::{tab-set}` / `:::{tab-item}`, `::::{grid}` / `:::{grid-item-card}` (see `docs/index.md`).
-- Maths with `$…$` and `$$…$$` in the `eman-style-math` notation ("Maths notation" in `AGENTS.md`): the kind-named macros (`\vect{x}`, `\gmat{\Sigma}`) that `docs/myst.yml` loads, every symbol defined with its shape before its first use, each expression on one source line, no spacing macros (`\,`, `\quad`).
+- Maths with `$…$` and `$$…$$` in the `eman-style-math` notation ("Maths notation" in `.claude/rules/maths.md`): the kind-named macros (`\vect{x}`, `\gmat{\Sigma}`) that `docs/myst.yml` loads, every symbol defined with its shape before its first use, each expression on one source line, no spacing macros (`\,`, `\quad`).
 - Prose in the maintainer's voice (`eman-prose-tech`, docs register), not hard-wrapped: one line per paragraph. Diagrams are Mermaid (a `{mermaid}` directive), never ASCII art.
 - Link the API with the `xref:` protocol and the name's public module path: ``[`SurVAEFlow`](xref:api#gauss_flows_models.flows.SurVAEFlow)``. Links to other prose pages are relative paths to their source files (`[Contributing](contributing.md)`).
 - Code blocks are illustrative (nothing executes them): run every snippet yourself with `uv run python` and paste real output.

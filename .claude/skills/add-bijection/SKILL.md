@@ -5,11 +5,11 @@ description: Add a bijection to gauss-flows-maps — a FlowJax AbstractBijection
 
 # Add a bijection
 
-Read "1. Bijections" under "The contracts" in `AGENTS.md` first; this is the step-by-step.
+Read "1. Bijections" under "The contracts" in `.claude/rules/code.md` first; this is the step-by-step.
 
 ## 1. Make sure it does not exist yet
 
-- Search `docs/api/capabilities.md` and the "Reuse before you write" table in `AGENTS.md`: a stack of layers is FlowJax `Chain` or `Scan`, a bisection inverse is `utils.bisection_inverse`, an empirical CDF is `HistogramCDF`.
+- Search `docs/api/capabilities.md` and the "Reuse before you write" table in `.claude/rules/code.md`: a stack of layers is FlowJax `Chain` or `Scan`, a bisection inverse is `utils.bisection_inverse`, an empirical CDF is `HistogramCDF`.
 - A bijection that FlowJax already ships (`flowjax.bijections`) is imported or wrapped, not rewritten; `AffineCoupling` wraps `flowjax.bijections.Coupling` with an `Affine` transformer.
 
 ## 2. Pick the file
@@ -63,7 +63,7 @@ Put them in the file for the technique, in the style of the existing ones: `pack
 - **Log-det against the Jacobian**, as `test_deep_sigmoid_coupling_logdet_matches_jacobian`: `jax.jacobian` of the forward map, `jnp.linalg.slogdet`, `jnp.allclose(log_det, logabsdet, atol=1e-5)`.
 - **Error paths**: each `ValueError` with `pytest.raises(ValueError, match=...)`; a generative-only layer's `NotImplementedError`.
 - **Gradients and `jit`** when the inverse is iterative (`test_mixture_gaussian_cdf_inverse_grad_matches_implicit`, `test_gin_coupling_jit_and_grad`).
-- **Tiers.** Unmarked tests stay well under a second. Mark a training loop or a large-sample check `@pytest.mark.slow`, and for a parametrised test only the expensive cases (`pytest.param(..., marks=pytest.mark.slow)`). Tests with random draws follow "Tests that assert on random draws" in `AGENTS.md`.
+- **Tiers.** Unmarked tests take at most 5 s. Mark a training loop or a large-sample check `@pytest.mark.slow`, and for a parametrised test only the expensive cases (`pytest.param(..., marks=pytest.mark.slow)`). Tests with random draws follow "Tests that assert on random draws" in `.claude/rules/tests.md`.
 
 ## 7. Verify
 

@@ -40,7 +40,7 @@ The house style is the maintainer's `python-style` skill; `AGENTS.md` ("House st
 - A Unicode equation above each mathematical line (`# x̄ = (1/N) ∑ᵢ xᵢ`), in the `eman-style-math` notation
 - Descriptive names (`posterior_precision`, not `Lam`); the symbol lives only in the equation comment
 - One operation per line; step headers (`# --- whiten ---`) split a long function into stages
-- gauss_flows follows FlowJax's conventions where `python-style`'s JAX rules differ ("JAX and Equinox" in `AGENTS.md`): single-event methods with a scalar `log_det`, a `Shape:` docstring section and shape comments above non-trivial reshapes, the PRNG key first in constructors that draw random weights, plain `ValueError`s naming the argument, and no `jax.jit` inside the library
+- gauss_flows follows FlowJax's conventions where `python-style`'s JAX rules differ ("JAX and Equinox" in `.claude/rules/code.md`): single-event methods with a scalar `log_det`, a `Shape:` docstring section and shape comments above non-trivial reshapes, the PRNG key first in constructors that draw random weights, plain `ValueError`s naming the argument, and no `jax.jit` inside the library
 
 ## Documentation
 

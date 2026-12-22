@@ -1,6 +1,6 @@
 ---
 name: reuse-reviewer
-description: Read-only reviewer that checks a diff to gauss_flows for re-implemented functionality — new bijections, base distributions, layer stacks, training loops, inverses, divergence estimates, Gaussian closed forms, interpolants or Gaussian linear algebra that duplicate a public name in docs/api/capabilities.md (gauss_flows and the libraries it builds on: FlowJax, Equinox, paramax, functax, optimistix, diffrax, matfree, NumPyro), a shared private helper listed in AGENTS.md, or what gaussx provides. Use proactively on any change that adds functions, classes or modules, before committing or during code review.
+description: Read-only reviewer that checks a diff to gauss_flows for re-implemented functionality — new bijections, base distributions, layer stacks, training loops, inverses, divergence estimates, Gaussian closed forms, interpolants or Gaussian linear algebra that duplicate a public name in docs/api/capabilities.md (gauss_flows and the libraries it builds on: FlowJax, Equinox, paramax, functax, optimistix, diffrax, matfree, NumPyro), a shared private helper listed in .claude/rules/code.md, or what gaussx provides. Use proactively on any change that adds functions, classes or modules, before committing or during code review.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -8,14 +8,14 @@ You review changes to gauss_flows for one thing: **is new code re-implementing s
 
 ## Inputs
 
-The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit range you are given. Read "Boundaries", "What it is built on" and "Reuse before you write" in `AGENTS.md`.
+The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit range you are given. Read "Boundaries" and "Reuse before you write" in `AGENTS.md` and "What it is built on" in `.claude/rules/code.md`.
 
 ## Procedure
 
 1. List every function, class, method and module the diff **adds**, with file:line, and say in a few words what it computes (the map, the density or the estimator, not the name).
 2. For each, search for an existing equivalent:
    - `docs/api/capabilities.md` — every public gauss_flows name, grouped by the module that defines it, then the public API of flowjax (`bijections`, `distributions`, `flows`, `train`), equinox, paramax, functax (`interp`, `geometry`), optimistix, diffrax, matfree (`stochtrace`) and numpyro;
-   - the private helpers in the "Reuse before you write" table of `AGENTS.md` (`utils.bisection_inverse`, the histogram entropies in `info_theory`);
+   - the private helpers in the "Reuse before you write" table of `.claude/rules/code.md` (`utils.bisection_inverse`, the histogram entropies in `info_theory`);
    - a grep of `packages/*/src/` for the key operation (`slogdet`, `ndtri`, `logsumexp`, `root_find`, `diffeqsolve`, `jr.split`, the error-message text).
 3. Also flag, wherever they appear in the diff:
    - a hand-written affine, permutation, Householder, planar, spline or masked-autoregressive layer, or a wrapper that inverts or stacks bijections → FlowJax's `Affine`, `Permute`, `Householder`, `Planar`, `RationalQuadraticSpline`, `MaskedAutoregressive`, `Coupling`, `Invert`, `Chain`, `Scan`, `Vmap`, `Stack`;
