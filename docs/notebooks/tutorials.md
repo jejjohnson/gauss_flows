@@ -35,122 +35,167 @@ The [equation bank](../equations.md) lists every equation of the written noteboo
 The maps in this library are useful without any flow around them, for positive parameters, easier optimisation and learned priors.
 [Change the variable, not the problem](maps_tutorials.md) is a separate series of 13 notebooks about that.
 
+(gz-levels-roles)=
+## Levels and roles
+
+The whole series is one sentence: **find a map that makes the data Gaussian, answer the hard question there, and come back.**
+Every chapter opens one word of that sentence, and every notebook opens one word of its chapter.
+So each entry in the contents carries a level and a role, and a notebook also says what you call in it.
+
+**The level is how deep you have opened the method.**
+Level 1 runs all of it on one problem, which is what the applications of Part VIII do.
+Level 2 opens one piece, and level 3 opens one piece of that.
+
+**The role is the job a piece does for the entry above it**, named as a part of speech after GeoStack's [role ladder](https://github.com/jejjohnson/geostack/blob/main/plugins/geostack/skills/role-ladder/SKILL.md).
+
+| Role | It answers | Chapters | Example |
+| --- | --- | --- | --- |
+| noun | what is it about? | [2](#gz-ch2), [3](#gz-ch3), [10](#gz-ch10), [11](#gz-ch11), [13](#gz-ch13) to [16](#gz-ch16) | a one-variable map, a rotation, wind directions on a circle |
+| adjective | what is it like, and what does that allow? | [6](#gz-ch6) to [8](#gz-ch8), [12](#gz-ch12), [17](#gz-ch17) | triangular, conditional, continuous, full of holes |
+| verb | what is done? | [1](#gz-ch1), [18](#gz-ch18), [19](#gz-ch19), [21](#gz-ch21) | change the variable, measure what is shared, flag what is unusual |
+| adverb | how, and what could you swap? | [4](#gz-ch4), [5](#gz-ch5), [9](#gz-ch9), [20](#gz-ch20) | layer by layer, all at once, by adding noise |
+| sentence | what does the whole thing do? | [22](#gz-ch22), [23](#gz-ch23) | bias correction of a climate model |
+
+The roles follow the parts.
+Part I collects the nouns, a one-variable map and a rotation, and every flow in the series is a stack of those two.
+Parts II to IV change how you fit the stack (an adverb) or what kind of map it is (an adjective), but they answer the same question, so you can swap one for another.
+Part VI changes the noun again: rain has a point mass at zero and wind direction lives on a circle, so the map must respect that.
+
+**What you call is the main object you import, and its rung on the same ladder.**
+The two can differ because a role looks up at the chapter above it, whereas a rung stays with the object wherever it is used.
+[2.5](#gz-ch2) is a verb and so is what you call, `monotone_inverse`, whereas [5.2](#gz-ch5) is an adverb (from a warm start) but what you call is `fit_rbig`, an algorithm.
+A name with a dot belongs to flowjax.
+
+| Rung | What it is | Same word as |
+| --- | --- | --- |
+| structure | what the calls act on, such as a bijection or a layer | noun |
+| primitive | one call on it | verb |
+| strategy | settings that say how to compute | adverb |
+| model | an object that holds meaning and state | noun phrase |
+| algorithm | a method over models, as one function | sentence |
+| setup | builds a structure or a model's state once, beside the ladder | none |
+
+A dash means that the notebook needs new code (⚒), builds the idea by hand, or uses rbig, pyrox, xtremax or diagnostix.
+Where a row names several objects, the column gives the one that carries the notebook's idea.
+
 (gz-contents-tree)=
 ## The contents
 
+The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook covers it today, ◐ part of it exists, ○ it is still to be written.
+
 ```text
-Make it Gaussian (80)
-├── I · One idea: change the variable (15): how do you make one thing Gaussian?
-│   ├── 1  Change of variables
-│   │   ├── 1.1  Stretch the line, keep the probability
-│   │   ├── 1.2  Which way is cheap? Density against samples
-│   │   ├── 1.3  Why a Gaussian at the end? Destroying a density
-│   │   └── 1.4  Is it Gaussian yet?
-│   ├── 2  One variable: the CDF
-│   │   ├── 2.1  Ranks to normal scores: ECDF and histograms
-│   │   ├── 2.2  Smooth it: KDE and mixtures
-│   │   ├── 2.3  Bend it: monotone splines
-│   │   ├── 2.4  Learn it: a trainable mixture CDF
-│   │   ├── 2.5  Going back: inverting a CDF
-│   │   └── 2.6  Edges, tails, counts and floating point
-│   └── 3  Many variables: the mixing
-│       ├── 3.1  One pass only: the Gaussian copula, and what it misses
-│       ├── 3.2  The rotation zoo: PCA, ICA, random
-│       ├── 3.3  Rotations you can train, and where to start them
-│       ├── 3.4  Almost rotations: 1×1 convolution, LU, ActNorm
-│       └── 3.5  No rotation: radial Gaussianization and divisive normalisation
-├── II · Fit it layer by layer: RBIG (4): how far can you get without training?
-│   └── 4  The loop
-│       ├── 4.1  Marginal, rotate, repeat
-│       ├── 4.2  When to stop
-│       ├── 4.3  Which rotation?
-│       └── 4.4  Look for the worst direction: sliced Gaussianization
-├── III · Train it end to end (12): what does training buy?
-│   ├── 5  Parametric flows
-│   │   ├── 5.1  Maximum likelihood for a stack of layers
-│   │   ├── 5.2  RBIG as the warm start
-│   │   └── 5.3  Open it up: what each layer did
-│   ├── 6  Let one variable steer another
-│   │   ├── 6.1  One at a time: triangular maps and autoregressive flows
-│   │   ├── 6.2  Half at a time: coupling
-│   │   ├── 6.3  The transformer menu: affine, spline, mixture, sigmoid
-│   │   ├── 6.4  Conditioners and masks
-│   │   ├── 6.5  Diagonal or coupling? When they are the same flow
-│   │   └── 6.6  Depth, gradients and residual maps
-│   └── 7  Conditional flows
-│       ├── 7.1  Three ways to condition
-│       ├── 7.2  Conditional densities
-│       └── 7.3  One flow for every observation: amortised posteriors
-├── IV · Make it continuous (7): what if there were infinitely many layers?
-│   ├── 8  Follow an ODE
-│   │   ├── 8.1  Infinitely many layers: FFJORD
-│   │   ├── 8.2  Guess the trace: Hutchinson's estimator
-│   │   ├── 8.3  The linear case: the matrix exponential
-│   │   ├── 8.4  Skip the solver: neural flows
-│   │   └── 8.5  Latent ODEs
-│   └── 9  Add noise until it is Gaussian
-│       ├── 9.1  Diffusion, and the flow hidden inside it
-│       └── 9.2  Flow matching: learn the path without simulating it
-├── V · Drop the invertibility (12): what if the map can't be undone?
-│   ├── 10 Fewer dimensions
-│   │   ├── 10.1 One rule for every layer: the SurVAE family
-│   │   ├── 10.2 Drop coordinates, keep an exact density: slicing
-│   │   ├── 10.3 Data on a thin surface: the rectangular change of variables
-│   │   ├── 10.4 Injective flows: learn the surface and the density
-│   │   └── 10.5 Lossy RBIG: drop what is already Gaussian
-│   ├── 11 More dimensions
-│   │   ├── 11.1 Give a coordinate a partner: augment and dequantise
-│   │   ├── 11.2 Random both ways: the VAE as a layer
-│   │   └── 11.3 Many maps at once: indexed and stochastic flows
-│   └── 12 Learn the inverse
-│       ├── 12.1 Invertible, but with no formula: residual flows
-│       ├── 12.2 Any network: free-form flows
-│       ├── 12.3 Can you trust it? Round trips and true likelihoods
-│       └── 12.4 A narrow middle: free-form flows with fewer dimensions
-├── VI · Data as they come (13): what if it isn't a clean table?
-│   ├── 13 Circles and spheres
-│   │   ├── 13.1 Angles: the circle and the torus
-│   │   ├── 13.2 The globe: flows on the sphere
-│   │   └── 13.3 Any surface you can project onto: free-form again
-│   ├── 14 Time series
-│   │   ├── 14.1 What must be Gaussian? Each value, or the whole window
-│   │   └── 14.2 Forecast in the Gaussian space
-│   ├── 15 Events in time
-│   │   ├── 15.1 Make it Poisson: the time to the next event
-│   │   └── 15.2 Between events: a state that flows and jumps, and where the next one lands
-│   ├── 16 Images and fields
-│   │   ├── 16.1 Rotations for images: DCT, wavelets, channels
-│   │   ├── 16.2 Patches: a prior from a handful of images
-│   │   ├── 16.3 Coarse to fine: a multiscale flow
-│   │   └── 16.4 Space-time cubes
-│   └── 17 Data with holes
-│       ├── 17.1 Learn from incomplete rows
-│       └── 17.2 Fill the holes, many ways
-├── VII · Now use it (13): what can you do once it is Gaussian?
-│   ├── 18 Measure information
-│   │   ├── 18.1 Entropy and total correlation: add up what each layer removed
-│   │   ├── 18.2 Mutual information, where correlation sees nothing
-│   │   ├── 18.3 How different are two datasets? KL and JSD
-│   │   ├── 18.4 More than two: conditional information, synergy, redundancy
-│   │   ├── 18.5 How wrong is the estimate? Bias, variance, sample size
-│   │   └── 18.6 Dependence as a loss: a frozen flow as the penalty
-│   ├── 19 Use the density
-│   │   ├── 19.1 Anomaly detection
-│   │   ├── 19.2 When likelihood lies: out-of-distribution and typicality
-│   │   └── 19.3 Everyday jobs with a fitted RBIG: classify, cluster, select, reduce
-│   ├── 20 Work in the Gaussian space
-│   │   ├── 20.1 A Kalman filter for non-Gaussian data
-│   │   └── 20.2 A flow as the prior of a Bayesian model
-│   └── 21 Simulation-based inference
-│       ├── 21.1 From a simulator to a posterior: learn the posterior or the likelihood
-│       └── 21.2 Can you trust it? Calibration, and a simulator that is wrong
-└── VIII · Put it to work (4)
-    ├── 22 Earth
-    │   ├── 22.1 Bias correction: from quantile mapping to a joint map
-    │   ├── 22.2 Information in Earth data cubes
-    │   └── 22.3 Rain: zeros, skew and extremes
-    └── 23 Society
-        └── 23.1 Fair predictions on census data
+L1    sentence                Make it Gaussian (80)
+                              ├── I · One idea: change the variable (15): how do you make one thing Gaussian?
+L2    verb                    │   ├── 1  Change of variables
+L3  ✓ verb         structure  │   │   ├── 1.1  Stretch the line, keep the probability
+L3  ✓ adjective    primitive  │   │   ├── 1.2  Which way is cheap? Density against samples
+L3  ✓ noun         algorithm  │   │   ├── 1.3  Why a Gaussian at the end? Destroying a density
+L3  ✓ verb                    │   │   └── 1.4  Is it Gaussian yet?
+L2    noun                    │   ├── 2  One variable: the CDF
+L3  ✓ noun         structure  │   │   ├── 2.1  Ranks to normal scores: ECDF and histograms
+L3  ✓ noun         structure  │   │   ├── 2.2  Smooth it: KDE and mixtures
+L3  ✓ noun         structure  │   │   ├── 2.3  Bend it: monotone splines
+L3  ✓ adjective    structure  │   │   ├── 2.4  Learn it: a trainable mixture CDF
+L3  ✓ verb         primitive  │   │   ├── 2.5  Going back: inverting a CDF
+L3  ✓ adjective    structure  │   │   └── 2.6  Edges, tails, counts and floating point
+L2    noun                    │   └── 3  Many variables: the mixing
+L3  ○ noun phrase  model      │       ├── 3.1  One pass only: the Gaussian copula, and what it misses
+L3  ✓ noun                    │       ├── 3.2  The rotation zoo: PCA, ICA, random
+L3  ✓ adjective    structure  │       ├── 3.3  Rotations you can train, and where to start them
+L3  ✓ noun         structure  │       ├── 3.4  Almost rotations: 1×1 convolution, LU, ActNorm
+L3  ○ noun         structure  │       └── 3.5  No rotation: radial Gaussianization and divisive normalisation
+                              ├── II · Fit it layer by layer: RBIG (4): how far can you get without training?
+L2    adverb                  │   └── 4  The loop
+L3  ✓ verb         algorithm  │       ├── 4.1  Marginal, rotate, repeat
+L3  ✓ verb         algorithm  │       ├── 4.2  When to stop
+L3  ✓ noun         algorithm  │       ├── 4.3  Which rotation?
+L3  ◐ adverb                  │       └── 4.4  Look for the worst direction: sliced Gaussianization
+                              ├── III · Train it end to end (12): what does training buy?
+L2    adverb                  │   ├── 5  Parametric flows
+L3  ✓ verb         primitive  │   │   ├── 5.1  Maximum likelihood for a stack of layers
+L3  ✓ adverb       algorithm  │   │   ├── 5.2  RBIG as the warm start
+L3  ✓ verb         primitive  │   │   └── 5.3  Open it up: what each layer did
+L2    adjective               │   ├── 6  Let one variable steer another
+L3  ○ adjective    setup      │   │   ├── 6.1  One at a time: triangular maps and autoregressive flows
+L3  ✓ adjective    structure  │   │   ├── 6.2  Half at a time: coupling
+L3  ✓ noun         structure  │   │   ├── 6.3  The transformer menu: affine, spline, mixture, sigmoid
+L3  ✓ noun         structure  │   │   ├── 6.4  Conditioners and masks
+L3  ✓ adjective    setup      │   │   ├── 6.5  Diagonal or coupling? When they are the same flow
+L3  ✓ adjective    setup      │   │   └── 6.6  Depth, gradients and residual maps
+L2    adjective               │   └── 7  Conditional flows
+L3  ✓ adverb       structure  │       ├── 7.1  Three ways to condition
+L3  ✓ adjective    structure  │       ├── 7.2  Conditional densities
+L3  ✓ noun phrase  structure  │       └── 7.3  One flow for every observation: amortised posteriors
+                              ├── IV · Make it continuous (7): what if there were infinitely many layers?
+L2    adjective               │   ├── 8  Follow an ODE
+L3  ✓ adjective    structure  │   │   ├── 8.1  Infinitely many layers: FFJORD
+L3  ✓ adverb       structure  │   │   ├── 8.2  Guess the trace: Hutchinson's estimator
+L3  ✓ adjective    structure  │   │   ├── 8.3  The linear case: the matrix exponential
+L3  ○ adverb       structure  │   │   ├── 8.4  Skip the solver: neural flows
+L3  ✓ noun phrase  structure  │   │   └── 8.5  Latent ODEs
+L2    adverb                  │   └── 9  Add noise until it is Gaussian
+L3  ○ adverb       structure  │       ├── 9.1  Diffusion, and the flow hidden inside it
+L3  ○ adverb       structure  │       └── 9.2  Flow matching: learn the path without simulating it
+                              ├── V · Drop the invertibility (12): what if the map can't be undone?
+L2    noun                    │   ├── 10 Fewer dimensions
+L3  ✓ noun         model      │   │   ├── 10.1 One rule for every layer: the SurVAE family
+L3  ✓ noun         structure  │   │   ├── 10.2 Drop coordinates, keep an exact density: slicing
+L3  ○ noun                    │   │   ├── 10.3 Data on a thin surface: the rectangular change of variables
+L3  ○ noun                    │   │   ├── 10.4 Injective flows: learn the surface and the density
+L3  ◐ adjective               │   │   └── 10.5 Lossy RBIG: drop what is already Gaussian
+L2    noun                    │   ├── 11 More dimensions
+L3  ✓ noun         structure  │   │   ├── 11.1 Give a coordinate a partner: augment and dequantise
+L3  ✓ noun         structure  │   │   ├── 11.2 Random both ways: the VAE as a layer
+L3  ○ noun                    │   │   └── 11.3 Many maps at once: indexed and stochastic flows
+L2    adjective               │   └── 12 Learn the inverse
+L3  ○ adjective               │       ├── 12.1 Invertible, but with no formula: residual flows
+L3  ○ adjective               │       ├── 12.2 Any network: free-form flows
+L3  ○ verb                    │       ├── 12.3 Can you trust it? Round trips and true likelihoods
+L3  ○ adjective               │       └── 12.4 A narrow middle: free-form flows with fewer dimensions
+                              ├── VI · Data as they come (13): what if it isn't a clean table?
+L2    noun                    │   ├── 13 Circles and spheres
+L3  ◐ noun         structure  │   │   ├── 13.1 Angles: the circle and the torus
+L3  ◐ noun         structure  │   │   ├── 13.2 The globe: flows on the sphere
+L3  ○ adjective               │   │   └── 13.3 Any surface you can project onto: free-form again
+L2    noun                    │   ├── 14 Time series
+L3  ○ noun         algorithm  │   │   ├── 14.1 What must be Gaussian? Each value, or the whole window
+L3  ○ verb         model      │   │   └── 14.2 Forecast in the Gaussian space
+L2    noun                    │   ├── 15 Events in time
+L3  ○ noun                    │   │   ├── 15.1 Make it Poisson: the time to the next event
+L3  ○ noun                    │   │   └── 15.2 Between events: a state that flows and jumps, and where the next one lands
+L2    noun                    │   ├── 16 Images and fields
+L3  ◐ noun         structure  │   │   ├── 16.1 Rotations for images: DCT, wavelets, channels
+L3  ○ noun         algorithm  │   │   ├── 16.2 Patches: a prior from a handful of images
+L3  ○ adjective    structure  │   │   ├── 16.3 Coarse to fine: a multiscale flow
+L3  ○ noun                    │   │   └── 16.4 Space-time cubes
+L2    adjective               │   └── 17 Data with holes
+L3  ○ adjective    setup      │       ├── 17.1 Learn from incomplete rows
+L3  ○ verb         setup      │       └── 17.2 Fill the holes, many ways
+                              ├── VII · Now use it (13): what can you do once it is Gaussian?
+L2    verb                    │   ├── 18 Measure information
+L3  ◐ verb         primitive  │   │   ├── 18.1 Entropy and total correlation: add up what each layer removed
+L3  ◐ verb                    │   │   ├── 18.2 Mutual information, where correlation sees nothing
+L3  ◐ verb         primitive  │   │   ├── 18.3 How different are two datasets? KL and JSD
+L3  ○ verb                    │   │   ├── 18.4 More than two: conditional information, synergy, redundancy
+L3  ○ verb                    │   │   ├── 18.5 How wrong is the estimate? Bias, variance, sample size
+L3  ◐ verb                    │   │   └── 18.6 Dependence as a loss: a frozen flow as the penalty
+L2    verb                    │   ├── 19 Use the density
+L3  ◐ verb                    │   │   ├── 19.1 Anomaly detection
+L3  ○ verb         algorithm  │   │   ├── 19.2 When likelihood lies: out-of-distribution and typicality
+L3  ◐ verb                    │   │   └── 19.3 Everyday jobs with a fitted RBIG: classify, cluster, select, reduce
+L2    adverb                  │   ├── 20 Work in the Gaussian space
+L3  ○ adverb       setup      │   │   ├── 20.1 A Kalman filter for non-Gaussian data
+L3  ○ noun                    │   │   └── 20.2 A flow as the prior of a Bayesian model
+L2    verb                    │   └── 21 Simulation-based inference
+L3  ○ verb         structure  │       ├── 21.1 From a simulator to a posterior: learn the posterior or the likelihood
+L3  ○ verb                    │       └── 21.2 Can you trust it? Calibration, and a simulator that is wrong
+                              └── VIII · Put it to work (4)
+L1    sentence                    ├── 22 Earth
+L1  ○ sentence     algorithm      │   ├── 22.1 Bias correction: from quantile mapping to a joint map
+L1  ○ sentence                    │   ├── 22.2 Information in Earth data cubes
+L1  ○ sentence     setup          │   └── 22.3 Rain: zeros, skew and extremes
+L1    sentence                    └── 23 Society
+L1  ◐ sentence                        └── 23.1 Fair predictions on census data
 ```
 
 (gz-course)=
@@ -205,6 +250,8 @@ The last chapter takes many variables, where mapping each one alone isn't enough
 (gz-ch1)=
 ### 1 · Change of variables
 
+**Level 2 · verb.** Change the variable, and keep the probability.
+
 **ELI5.**
 You draw a hundred dots on a rubber band and stretch it.
 The dots are still there, but they sit further apart where you pulled hardest.
@@ -230,15 +277,17 @@ The third explains why the target is a Gaussian, and the last collects the tests
 - Negentropy: $\mathrm{Neg}[p] = \mathbb{H}[\mathcal{N}(\gvect{\mu}_x, \gmat{\Sigma}_x)] - \mathbb{H}[p] \ge 0$, which is zero only for a Gaussian
 - Distance to the target: $\mathrm{KL}[p_z \Vert \mathcal{N}(\vect{0}, \mat{I})] = \mathrm{TC}[p_z] + \sum_{d=1}^{D_x} \mathrm{KL}[p_{z_d} \Vert \mathcal{N}(0, 1)]$, so there are links to remove and margins to fix, and nothing else
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 1.1 | Stretch the line, keep the probability | the formula on a line and in many dimensions, logs, why log-determinants add | exists, [change of variables](00_foundations/00_change_of_variables.ipynb), [composition](00_foundations/01_composition_logdet.ipynb) |
-| 1.2 | Which way is cheap? Density against samples | an easy direction and a hard one, the round trip, which one training needs | exists, [forward and inverse](00_foundations/02_forward_vs_inverse.ipynb) |
-| 1.3 | Why a Gaussian at the end? Destroying a density | maximum entropy, independent coordinates, removing structure step by step | exists, [why a standard Gaussian](00_foundations/03_why_standard_gaussian.ipynb), [density destructors](00_foundations/04_density_destructors.ipynb) |
-| 1.4 | Is it Gaussian yet? | QQ-plots, skewness and kurtosis, negentropy, the energy distance | exists, [diagnostics](00_foundations/06_gaussianity_diagnostics.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1.1 | Stretch the line, keep the probability | verb | `MixtureGaussianCDF` (structure) | the formula on a line and in many dimensions, logs, why log-determinants add | exists, [change of variables](00_foundations/00_change_of_variables.ipynb), [composition](00_foundations/01_composition_logdet.ipynb) |
+| 1.2 | Which way is cheap? Density against samples | adjective | `monotone_inverse` (primitive) | an easy direction and a hard one, the round trip, which one training needs | exists, [forward and inverse](00_foundations/02_forward_vs_inverse.ipynb) |
+| 1.3 | Why a Gaussian at the end? Destroying a density | noun | `fit_rbig` (algorithm) | maximum entropy, independent coordinates, removing structure step by step | exists, [why a standard Gaussian](00_foundations/03_why_standard_gaussian.ipynb), [density destructors](00_foundations/04_density_destructors.ipynb) |
+| 1.4 | Is it Gaussian yet? | verb | — | QQ-plots, skewness and kurtosis, negentropy, the energy distance | exists, [diagnostics](00_foundations/06_gaussianity_diagnostics.ipynb) |
 
 (gz-ch2)=
 ### 2 · One variable: the CDF
+
+**Level 2 · noun.** The one-variable map, which straightens each axis.
 
 **ELI5.**
 Line up a class of children from shortest to tallest.
@@ -265,17 +314,19 @@ The last two notebooks deal with the way back and with everything that goes wron
 - By a mixture: $F(x) = \sum_{m=1}^{M} w_m \Phi\left(\frac{x - \mu_m}{\sigma_m}\right)$, smooth and trainable
 - The gradient of a numerical inverse: $\frac{\mathrm{d} x}{\mathrm{d} z} = \frac{1}{f'(x)}$, whatever the root-finder did
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 2.1 | Ranks to normal scores: ECDF and histograms | rank, uniform, normal; how fast the estimate improves; the edges | exists, [ECDF and histograms](01_marginal_transforms/00_ecdf_histograms.ipynb) |
-| 2.2 | Smooth it: KDE and mixtures | bandwidth, number of components, held-out scores | exists, [KDE and mixture CDFs](01_marginal_transforms/01_kde_mixture_cdf.ipynb) |
-| 2.3 | Bend it: monotone splines | never going down, knots and slopes, a formula for the inverse | exists, [spline CDFs](01_marginal_transforms/02_spline_cdf.ipynb) |
-| 2.4 | Learn it: a trainable mixture CDF | maximum likelihood, parameters without constraints | exists, [learnable mixture CDF](01_marginal_transforms/03_learnable_mixture_cdf.ipynb) |
-| 2.5 | Going back: inverting a CDF | bisection, Newton, a safe mix of both, gradients of the answer | exists, [inversion strategies](01_marginal_transforms/04_inversion_strategies.ipynb) |
-| 2.6 | Edges, tails, counts and floating point | values beyond the data, saturated CDFs, ties and integers, what the round trip loses | exists, [numerical mechanics](00_foundations/05_numerical_mechanics.ipynb), [boundaries and support](03_iterative_rbig/03_boundary_support.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2.1 | Ranks to normal scores: ECDF and histograms | noun | `HistogramCDF` (structure) | rank, uniform, normal; how fast the estimate improves; the edges | exists, [ECDF and histograms](01_marginal_transforms/00_ecdf_histograms.ipynb) |
+| 2.2 | Smooth it: KDE and mixtures | noun | `MixtureGaussianCDF` (structure) | bandwidth, number of components, held-out scores | exists, [KDE and mixture CDFs](01_marginal_transforms/01_kde_mixture_cdf.ipynb) |
+| 2.3 | Bend it: monotone splines | noun | `RQSplineMarginal` (structure) | never going down, knots and slopes, a formula for the inverse | exists, [spline CDFs](01_marginal_transforms/02_spline_cdf.ipynb) |
+| 2.4 | Learn it: a trainable mixture CDF | adjective | `MixtureGaussianCDF` (structure) | maximum likelihood, parameters without constraints | exists, [learnable mixture CDF](01_marginal_transforms/03_learnable_mixture_cdf.ipynb) |
+| 2.5 | Going back: inverting a CDF | verb | `monotone_inverse` (primitive) | bisection, Newton, a safe mix of both, gradients of the answer | exists, [inversion strategies](01_marginal_transforms/04_inversion_strategies.ipynb) |
+| 2.6 | Edges, tails, counts and floating point | adjective | `MixtureLogisticCDF` (structure) | values beyond the data, saturated CDFs, ties and integers, what the round trip loses | exists, [numerical mechanics](00_foundations/05_numerical_mechanics.ipynb), [boundaries and support](03_iterative_rbig/03_boundary_support.ipynb) |
 
 (gz-ch3)=
 ### 3 · Many variables: the mixing
+
+**Level 2 · noun.** The mixing, which turns the axes.
 
 **ELI5.**
 Two shadows of a banana, one on the wall and one on the floor, can both look like plain blobs.
@@ -303,13 +354,13 @@ The last notebook leaves rotations out and works on the distance from the centre
 - One reflection: $\mat{H}(\vect{u}) = \mat{I} - 2 \vect{u} \vect{u}^\top / {\Vert \vect{u} \Vert}^2$, and any orthogonal matrix is a product of at most $D_x$ of them; each one flips the sign of the determinant, so a fixed number reaches only the rotations or only the reflections
 - Radial: for a density that depends only on $r = \Vert \vect{x} \Vert$, $\vect{z} = \frac{1}{r} F_{\chi}^{-1}(F_r(r)) \vect{x}$, with $F_{\chi}$ the CDF of the length of a standard normal vector
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 3.1 | One pass only: the Gaussian copula, and what it misses | normal scores and one correlation matrix, links without correlation, joint extremes | new, on `HistogramCDF`, `StructuredGaussian` |
-| 3.2 | The rotation zoo: PCA, ICA, random | what each looks for, why margins alone stall | exists, [the rotation zoo](02_rotations/00_rotation_zoo.ipynb) |
-| 3.3 | Rotations you can train, and where to start them | Householder reflections, the Cayley map, frozen frames and warm starts | exists, [trainable orthogonals](02_rotations/01_householder_orthogonal.ipynb), [warm starts](02_rotations/02_fixed_pca_warmstart.ipynb) |
-| 3.4 | Almost rotations: 1×1 convolution, LU, ActNorm | mixing channels, a cheap determinant, scales learned from the first batch | exists, [1×1 convolution and ActNorm](02_rotations/03_conv1x1_actnorm.ipynb) |
-| 3.5 | No rotation: radial Gaussianization and divisive normalisation | distance from the centre, each value divided by its neighbourhood, images against tangled data | new, on `GeneralizedDivisiveNormalization1D` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 3.1 | One pass only: the Gaussian copula, and what it misses | noun phrase | `StructuredGaussian` (model) | normal scores and one correlation matrix, links without correlation, joint extremes | new, on `HistogramCDF`, `StructuredGaussian` |
+| 3.2 | The rotation zoo: PCA, ICA, random | noun | — | what each looks for, why margins alone stall | exists, [the rotation zoo](02_rotations/00_rotation_zoo.ipynb) |
+| 3.3 | Rotations you can train, and where to start them | adjective | `HouseholderRotation` (structure) | Householder reflections, the Cayley map, frozen frames and warm starts | exists, [trainable orthogonals](02_rotations/01_householder_orthogonal.ipynb), [warm starts](02_rotations/02_fixed_pca_warmstart.ipynb) |
+| 3.4 | Almost rotations: 1×1 convolution, LU, ActNorm | noun | `Invertible1x1Conv` (structure) | mixing channels, a cheap determinant, scales learned from the first batch | exists, [1×1 convolution and ActNorm](02_rotations/03_conv1x1_actnorm.ipynb) |
+| 3.5 | No rotation: radial Gaussianization and divisive normalisation | noun | `GeneralizedDivisiveNormalization1D` (structure) | distance from the centre, each value divided by its neighbourhood, images against tangled data | new, on `GeneralizedDivisiveNormalization1D` |
 
 (gz-part-2)=
 ## Part II · Fit it layer by layer: RBIG
@@ -330,6 +381,8 @@ It needs no optimiser, and it gives the trained flows of the next part a place t
 
 (gz-ch4)=
 ### 4 · The loop
+
+**Level 2 · adverb.** Layer by layer, with nothing trained.
 
 **ELI5.**
 You are ironing a crumpled shirt.
@@ -355,12 +408,12 @@ The last searches for the direction in which the data look least Gaussian, and s
 - What a layer removes, when its input has standard normal margins: $\Delta \mathrm{TC}_k = \sum_{d=1}^{D_x} \left( \frac{1}{2} \log 2 \pi e - \mathbb{H}[x_{k,d}] \right) \ge 0$, measured after the rotation
 - The worst direction: $\vect{u}_\star = \mathrm{argmax}_{\Vert \vect{u} \Vert = 1} \mathrm{W}_2(\vect{u}^\top \vect{x}, \mathcal{N}(0, 1))$, with $\mathrm{W}_2$ the distance between sorted values
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 4.1 | Marginal, rotate, repeat | one layer, the stack, running it backwards, the density | exists, [the RBIG loop](03_iterative_rbig/00_rbig_loop.ipynb) |
-| 4.2 | When to stop | dependence removed per layer, the noise floor, a stopping rule | exists, [convergence and stopping](03_iterative_rbig/01_convergence_stopping.ipynb) |
-| 4.3 | Which rotation? | PCA, ICA and random on three datasets, time against layers | exists, [rotation choices](03_iterative_rbig/02_rotation_choices.ipynb) |
-| 4.4 | Look for the worst direction: sliced Gaussianization | a search over directions, high dimensions with few samples, sample quality | port, rbig [core demo](https://jejjohnson.github.io/rbig/sliced-gaussianization/), [convergence](https://jejjohnson.github.io/rbig/sig-vs-rbig-convergence/), [density](https://jejjohnson.github.io/rbig/gis-density-estimation/), [samples](https://jejjohnson.github.io/rbig/sig-sampling-quality/) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 4.1 | Marginal, rotate, repeat | verb | `fit_rbig` (algorithm) | one layer, the stack, running it backwards, the density | exists, [the RBIG loop](03_iterative_rbig/00_rbig_loop.ipynb) |
+| 4.2 | When to stop | verb | `fit_rbig` (algorithm) | dependence removed per layer, the noise floor, a stopping rule | exists, [convergence and stopping](03_iterative_rbig/01_convergence_stopping.ipynb) |
+| 4.3 | Which rotation? | noun | `fit_rbig` (algorithm) | PCA, ICA and random on three datasets, time against layers | exists, [rotation choices](03_iterative_rbig/02_rotation_choices.ipynb) |
+| 4.4 | Look for the worst direction: sliced Gaussianization | adverb | — | a search over directions, high dimensions with few samples, sample quality | port, rbig [core demo](https://jejjohnson.github.io/rbig/sliced-gaussianization/), [convergence](https://jejjohnson.github.io/rbig/sig-vs-rbig-convergence/), [density](https://jejjohnson.github.io/rbig/gis-density-estimation/), [samples](https://jejjohnson.github.io/rbig/sig-sampling-quality/) |
 
 **Note on 4.4.** The method follows [Sliced Iterative Normalizing Flows](https://arxiv.org/abs/2007.00674).
 [gauss_flows#130](https://github.com/jejjohnson/gauss_flows/issues/130) would add the same search to this library; the port runs on rbig.
@@ -385,6 +438,8 @@ It then lets one variable decide how another is mapped, which is what makes flow
 (gz-ch5)=
 ### 5 · Parametric flows
 
+**Level 2 · adverb.** All layers at once, by maximum likelihood.
+
 **ELI5.**
 Ten people pass a message down a line, each cleaning it up a little.
 If each does their best alone, the first may wipe out a word that the fifth needed.
@@ -407,14 +462,16 @@ The third takes a trained flow apart, layer by layer, on data it has not seen.
 - The loss: $\mathcal{L}(\theta) = -\frac{1}{N} \sum_{n=1}^{N} \left[ \log \mathcal{N}(f_\theta(\vect{x}_n); \vect{0}, \mat{I}) + \log \lvert \det \mat{J}_{f_\theta}(\vect{x}_n) \rvert \right]$
 - What it minimises: $\mathbb{E}_{p}[\mathcal{L}(\theta)] = \mathbb{H}[p] + \mathrm{KL}[p \Vert p_\theta]$, so the entropy of the data is the floor
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 5.1 | Maximum likelihood for a stack of layers | the two terms of the loss, early stopping, trained against greedy | exists, [NLL training](04_parametric_flows/00_nll_training.ipynb) |
-| 5.2 | RBIG as the warm start | what is handed over, the same budget, learning rates, diagonal and coupling flows | exists, [warm start](04_parametric_flows/01_rbig_as_warm_start.ipynb), [for coupling flows](05_coupling/05_coupling_warm_start.ipynb) |
-| 5.3 | Open it up: what each layer did | block by block, training rows against held-out rows | exists, [layer-wise inspection](04_parametric_flows/02_layerwise_inspection.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 5.1 | Maximum likelihood for a stack of layers | verb | `negative_log_likelihood` (primitive) | the two terms of the loss, early stopping, trained against greedy | exists, [NLL training](04_parametric_flows/00_nll_training.ipynb) |
+| 5.2 | RBIG as the warm start | adverb | `fit_rbig` (algorithm) | what is handed over, the same budget, learning rates, diagonal and coupling flows | exists, [warm start](04_parametric_flows/01_rbig_as_warm_start.ipynb), [for coupling flows](05_coupling/05_coupling_warm_start.ipynb) |
+| 5.3 | Open it up: what each layer did | verb | `negative_log_likelihood` (primitive) | block by block, training rows against held-out rows | exists, [layer-wise inspection](04_parametric_flows/02_layerwise_inspection.ipynb) |
 
 (gz-ch6)=
 ### 6 · Let one variable steer another
+
+**Level 2 · adjective.** Triangular: some variables steer the map of the others.
 
 **ELI5.**
 You dress for the weather.
@@ -441,17 +498,19 @@ It goes on with what the maps look like, how the network that chooses them is bu
 - Coupling: $\vect{z}_A = \vect{x}_A$ and $\vect{z}_B = \tau(\vect{x}_B; h(\vect{x}_A))$, undone by $\vect{x}_B = \tau^{-1}(\vect{z}_B; h(\vect{z}_A))$ without ever inverting $h$
 - Affine, the simplest transformer: $\vect{z}_B = e^{\vect{s}(\vect{x}_A)} \odot \vect{x}_B + \vect{t}(\vect{x}_A)$, whose log-determinant is the sum of the log-scales $\vect{s}(\vect{x}_A)$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 6.1 | One at a time: triangular maps and autoregressive flows | the chain rule as a flow, conditional CDFs, fast to score or fast to sample | new, on flowjax's `masked_autoregressive_flow` |
-| 6.2 | Half at a time: coupling | the triangular Jacobian, the inverse that skips the network | exists, [the coupling pattern](05_coupling/00_coupling_pattern.ipynb) |
-| 6.3 | The transformer menu: affine, spline, mixture, sigmoid | what one layer can bend, cost, accuracy of the inverse | exists, [the transformer menu](05_coupling/01_bijector_menu.ipynb) |
-| 6.4 | Conditioners and masks | width and depth, bounded scales, who steers whom | exists, [conditioners](05_coupling/02_conditioner_architectures.ipynb), [masks](05_coupling/03_mask_design.ipynb) |
-| 6.5 | Diagonal or coupling? When they are the same flow | likelihood per parameter, a conditioner that starts at zero, where they part | exists, [diagonal against coupling](05_coupling/04_diagonal_vs_coupling.ipynb), [equivalence](05_coupling/06_coupling_diagonal_equivalence.ipynb) |
-| 6.6 | Depth, gradients and residual maps | what depth buys, gradients at the start, small steps | exists, [depth and residual maps](05_coupling/07_depth_residual_stability.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 6.1 | One at a time: triangular maps and autoregressive flows | adjective | `flowjax.flows.masked_autoregressive_flow` (setup) | the chain rule as a flow, conditional CDFs, fast to score or fast to sample | new, on flowjax's `masked_autoregressive_flow` |
+| 6.2 | Half at a time: coupling | adjective | `AffineCoupling` (structure) | the triangular Jacobian, the inverse that skips the network | exists, [the coupling pattern](05_coupling/00_coupling_pattern.ipynb) |
+| 6.3 | The transformer menu: affine, spline, mixture, sigmoid | noun | `RQSplineCoupling` (structure) | what one layer can bend, cost, accuracy of the inverse | exists, [the transformer menu](05_coupling/01_bijector_menu.ipynb) |
+| 6.4 | Conditioners and masks | noun | `MixtureGaussianCDFCoupling` (structure) | width and depth, bounded scales, who steers whom | exists, [conditioners](05_coupling/02_conditioner_architectures.ipynb), [masks](05_coupling/03_mask_design.ipynb) |
+| 6.5 | Diagonal or coupling? When they are the same flow | adjective | `coupling_gaussianization_flow` (setup) | likelihood per parameter, a conditioner that starts at zero, where they part | exists, [diagonal against coupling](05_coupling/04_diagonal_vs_coupling.ipynb), [equivalence](05_coupling/06_coupling_diagonal_equivalence.ipynb) |
+| 6.6 | Depth, gradients and residual maps | adjective | `coupling_gaussianization_flow` (setup) | what depth buys, gradients at the start, small steps | exists, [depth and residual maps](05_coupling/07_depth_residual_stability.ipynb) |
 
 (gz-ch7)=
 ### 7 · Conditional flows
+
+**Level 2 · adjective.** Conditional: another map for every context.
 
 **ELI5.**
 A baker has one recipe for bread and changes it with the weather: a bit more water on dry days, a bit longer in the cold.
@@ -476,11 +535,11 @@ The third gives the flow a noisy measurement and asks for everything that could 
 - Modulation: $\vect{h}' = \gvect{\gamma}(\vect{y}) \odot \vect{h} + \gvect{\beta}(\vect{y})$, which starts as the identity when $\gvect{\gamma} = \vect{1}$ and $\gvect{\beta} = \vect{0}$
 - Trained on pairs, it finds the posterior: the minimiser of $-\mathbb{E}_{p(\vect{x}, \vect{y})}[\log q(\vect{x} \mid \vect{y})]$ is $q(\vect{x} \mid \vect{y}) = p(\vect{x} \mid \vect{y})$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 7.1 | Three ways to condition | in the base, in the coupling, around a layer | exists, [three ways to condition](07_conditional/00_three_ways_to_condition.ipynb) |
-| 7.2 | Conditional densities | a shape that changes with the context, calibration per slice | exists, [conditional density](07_conditional/01_conditional_density.ipynb) |
-| 7.3 | One flow for every observation: amortised posteriors | an exact case to check against, several modes, the price of sharing one network | exists, [amortised posterior](07_conditional/02_amortised_posterior.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 7.1 | Three ways to condition | adverb | `Conditioner` (structure) | in the base, in the coupling, around a layer | exists, [three ways to condition](07_conditional/00_three_ways_to_condition.ipynb) |
+| 7.2 | Conditional densities | adjective | `RQSplineCoupling` (structure) | a shape that changes with the context, calibration per slice | exists, [conditional density](07_conditional/01_conditional_density.ipynb) |
+| 7.3 | One flow for every observation: amortised posteriors | noun phrase | `RQSplineCoupling` (structure) | an exact case to check against, several modes, the price of sharing one network | exists, [amortised posterior](07_conditional/02_amortised_posterior.ipynb) |
 
 [Chapter 21](#gz-ch21) takes 7.3 further, to simulators whose likelihood nobody can write down.
 
@@ -503,6 +562,8 @@ It is a bridge to a large literature, and it stays short on purpose.
 
 (gz-ch8)=
 ### 8 · Follow an ODE
+
+**Level 2 · adjective.** Continuous: many tiny layers, or one differential equation.
 
 **ELI5.**
 Drop a cloud of dye into a river and watch it drift into a round patch.
@@ -533,13 +594,13 @@ The last uses an ODE inside a model of irregular time series.
 - Linear: $\vect{z} = e^{t \mat{A}} \vect{x}$ has the log-determinant $t \mathrm{tr}(\mat{A})$
 - Without a solver: $\vect{x}(t) = \psi_t(\vect{x}_0)$, where $\psi_0$ is the identity and every $\psi_t$ is invertible, and from a later start $\vect{x}(t) = \psi_t(\psi_s^{-1}(\vect{x}(s)))$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 8.1 | Infinitely many layers: FFJORD | a vector field, the density along the path, solver accuracy | exists, [FFJORD](06_continuous_time/00_ffjord_two_moons.ipynb) |
-| 8.2 | Guess the trace: Hutchinson's estimator | random probes, their variance, fixed probes while training | exists, [Hutchinson's trace](06_continuous_time/01_hutchinson_trace.ipynb) |
-| 8.3 | The linear case: the matrix exponential | a closed form, any time after training, the ceiling of an affine map | exists, [matrix exponential](06_continuous_time/02_matrix_exponential_flow.ipynb) |
-| 8.4 | Skip the solver: neural flows | a map that starts as the identity, any time in one pass, stopping and starting again | new, on `ContinuousAffineCoupling`, `MatrixExponential` |
-| 8.5 | Latent ODEs | irregular times, a code and its prior, closing the gap with a flow | exists, [latent ODEs](06_continuous_time/03_latent_ode_gaussianization.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 8.1 | Infinitely many layers: FFJORD | adjective | `FFJORD` (structure) | a vector field, the density along the path, solver accuracy | exists, [FFJORD](06_continuous_time/00_ffjord_two_moons.ipynb) |
+| 8.2 | Guess the trace: Hutchinson's estimator | adverb | `FFJORD` (structure) | random probes, their variance, fixed probes while training | exists, [Hutchinson's trace](06_continuous_time/01_hutchinson_trace.ipynb) |
+| 8.3 | The linear case: the matrix exponential | adjective | `MatrixExponential` (structure) | a closed form, any time after training, the ceiling of an affine map | exists, [matrix exponential](06_continuous_time/02_matrix_exponential_flow.ipynb) |
+| 8.4 | Skip the solver: neural flows | adverb | `ContinuousAffineCoupling` (structure) | a map that starts as the identity, any time in one pass, stopping and starting again | new, on `ContinuousAffineCoupling`, `MatrixExponential` |
+| 8.5 | Latent ODEs | noun phrase | `DiffeqMLP` (structure) | irregular times, a code and its prior, closing the gap with a flow | exists, [latent ODEs](06_continuous_time/03_latent_ode_gaussianization.ipynb) |
 
 **Note on 8.4.** The idea is from [neural flows](https://arxiv.org/abs/2110.13040).
 A trial run learned a damped pendulum from 300 short records, once with eight coupling layers and once with a small field and a solver.
@@ -549,6 +610,8 @@ Going back to time zero first, as in the last equation, removes the problem.
 
 (gz-ch9)=
 ### 9 · Add noise until it is Gaussian
+
+**Level 2 · adverb.** By adding noise until the data are Gaussian.
 
 **ELI5.**
 Write a word in the sand and let the wind blow.
@@ -575,10 +638,10 @@ The second skips the simulation and learns the twin directly, as a regression.
 - The twin without noise: $\frac{\mathrm{d} \vect{x}}{\mathrm{d} t} = -\frac{1}{2} \beta(t) \left[ \vect{x} + \nabla_{\vect{x}} \log p_t(\vect{x}) \right]$, with the same distribution at every time
 - Flow matching, on a straight path $\vect{x}_t = (1 - t) \vect{x} + t \vect{z}$ from data to noise: $\min_{\vect{v}} \mathbb{E} {\Vert \vect{v}(\vect{x}_t, t) - (\vect{z} - \vect{x}) \Vert}^2$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 9.1 | Diffusion, and the flow hidden inside it | a known score in one dimension, the probability-flow ODE, a likelihood from it | new, on `FFJORD`, `DiffeqMLP` |
-| 9.2 | Flow matching: learn the path without simulating it | a regression on velocities, crossing paths and why they average out, steps against quality | new, on `DiffeqMLP` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 9.1 | Diffusion, and the flow hidden inside it | adverb | `FFJORD` (structure) | a known score in one dimension, the probability-flow ODE, a likelihood from it | new, on `FFJORD`, `DiffeqMLP` |
+| 9.2 | Flow matching: learn the path without simulating it | adverb | `DiffeqMLP` (structure) | a regression on velocities, crossing paths and why they average out, steps against quality | new, on `DiffeqMLP` |
 
 **Note on the scope.** The two notebooks follow [score-based models](https://arxiv.org/abs/2011.13456) and [flow matching](https://arxiv.org/abs/2210.02747) on small data only.
 Anything deeper is a course of its own.
@@ -603,6 +666,8 @@ First the map may lose dimensions, then it may gain some, and then nobody gives 
 
 (gz-ch10)=
 ### 10 · Fewer dimensions
+
+**Level 2 · noun.** A map that loses dimensions, and what it costs.
 
 **ELI5.**
 A long garden hose lies on the lawn.
@@ -632,18 +697,20 @@ The last notebook does it without training, by throwing away the directions that
 - Rectangular, for $\vect{x} = g(\vect{z})$ with $D_z < D_x$: $\log p(\vect{x}) = \log p_z(\vect{z}) - \frac{1}{2} \log \det(\mat{J}_g^\top \mat{J}_g)$, per unit of surface
 - No shortcut: for a narrow map followed by another layer, $\log \det(\mat{J}^\top \mat{J})$ is not the sum of the layers' terms
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 10.1 | One rule for every layer: the SurVAE family | bijection, surjection, random; the absolute value and sorting | exists, [the SurVAE taxonomy](08_survae/00_survae_taxonomy.ipynb) |
-| 10.2 | Drop coordinates, keep an exact density: slicing | a model for what was dropped, the price of a poor one | exists, [slicing](08_survae/01_slicing_and_augmentation.ipynb), first half |
-| 10.3 | Data on a thin surface: the rectangular change of variables | length, area and volume, the term that doesn't add up, a circle checked by hand | new |
-| 10.4 ⚒ | Injective flows: learn the surface and the density | projection error first, density second, noise around the surface | new, on `InjectiveFlow` |
-| 10.5 | Lossy RBIG: drop what is already Gaussian | structure against variance, what a reconstruction loses | port, rbig [reducer](https://jejjohnson.github.io/rbig/negentropy-reduction/), [dimension-reducing rotations](https://jejjohnson.github.io/rbig/dimensionality-reduction/) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 10.1 | One rule for every layer: the SurVAE family | noun | `SurVAEFlow` (model) | bijection, surjection, random; the absolute value and sorting | exists, [the SurVAE taxonomy](08_survae/00_survae_taxonomy.ipynb) |
+| 10.2 | Drop coordinates, keep an exact density: slicing | noun | `Slice` (structure) | a model for what was dropped, the price of a poor one | exists, [slicing](08_survae/01_slicing_and_augmentation.ipynb), first half |
+| 10.3 | Data on a thin surface: the rectangular change of variables | noun | — | length, area and volume, the term that doesn't add up, a circle checked by hand | new |
+| 10.4 ⚒ | Injective flows: learn the surface and the density | noun | — | projection error first, density second, noise around the surface | new, on `InjectiveFlow` |
+| 10.5 | Lossy RBIG: drop what is already Gaussian | adjective | — | structure against variance, what a reconstruction loses | port, rbig [reducer](https://jejjohnson.github.io/rbig/negentropy-reduction/), [dimension-reducing rotations](https://jejjohnson.github.io/rbig/dimensionality-reduction/) |
 
 **Note on 10.4.** A score per unit of surface has different units from an ordinary density, so the notebook compares models by their reconstruction and their samples, and never by likelihood against a full-dimensional flow.
 
 (gz-ch11)=
 ### 11 · More dimensions
+
+**Level 2 · noun.** A map that gains dimensions, and the bound you pay with.
 
 **ELI5.**
 Two people are stuck on either side of a narrow corridor and can't get past each other.
@@ -671,14 +738,16 @@ The last notebook uses a random index to choose between many maps, and adds rand
 - Dequantise, for a count $\vect{n}$: $\log P(\vect{n}) \ge \mathbb{E}_{\vect{u} \sim \mathcal{U}[0, 1)^{D_x}} \left[ \log p(\vect{n} + \vect{u}) \right]$
 - A random index, with $\vect{z} = f(\vect{x}; \vect{u})$: $\log p(\vect{x}) \ge \mathbb{E}_{q(\vect{u} \mid \vect{x})} \left[ \log p_z(\vect{z}) + \log \lvert \det \partial \vect{z} / \partial \vect{x} \rvert + \log r(\vect{u} \mid \vect{z}) - \log q(\vect{u} \mid \vect{x}) \right]$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 11.1 | Give a coordinate a partner: augment and dequantise | a partner for coupling, importance weights that close the gap, decimals for counts | exists, [augmentation and dequantisation](08_survae/01_slicing_and_augmentation.ipynb), second half |
-| 11.2 | Random both ways: the VAE as a layer | an encoder and a decoder, a gap in closed form, stacked layers | exists, [stochastic transforms](08_survae/02_stochastic_transforms.ipynb) |
-| 11.3 ⚒ | Many maps at once: indexed and stochastic flows | shapes one map can't reach, a random index, steps on a known energy | new, on `IndexedBijection`, `LangevinStep` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 11.1 | Give a coordinate a partner: augment and dequantise | noun | `Augment` (structure) | a partner for coupling, importance weights that close the gap, decimals for counts | exists, [augmentation and dequantisation](08_survae/01_slicing_and_augmentation.ipynb), second half |
+| 11.2 | Random both ways: the VAE as a layer | noun | `VAE` (structure) | an encoder and a decoder, a gap in closed form, stacked layers | exists, [stochastic transforms](08_survae/02_stochastic_transforms.ipynb) |
+| 11.3 ⚒ | Many maps at once: indexed and stochastic flows | noun | — | shapes one map can't reach, a random index, steps on a known energy | new, on `IndexedBijection`, `LangevinStep` |
 
 (gz-ch12)=
 ### 12 · Learn the inverse
+
+**Level 2 · adjective.** Free-form: any network, with a learned inverse.
 
 **ELI5.**
 One child folds paper animals, and another learns to unfold them.
@@ -709,12 +778,12 @@ The last gives the middle fewer dimensions, which joins this chapter to [chapter
 - Free-form, with an encoder $f$, a decoder $g$ and a stop-gradient $\mathrm{sg}$: $\mathcal{L} = \mathbb{E} \left[ -\log p_z(f(\vect{x})) - \gvect{\varepsilon}^\top \mat{J}_f \mathrm{sg}(\mat{J}_g \gvect{\varepsilon}) + \lambda {\Vert \vect{x} - g(f(\vect{x})) \Vert}^2 \right]$
 - Why it works: $\nabla_\theta \log \lvert \det \mat{J}_f \rvert = \mathbb{E} \left[ \nabla_\theta \gvect{\varepsilon}^\top \mat{J}_f \mathrm{sg}(\mat{J}_f^{-1} \gvect{\varepsilon}) \right]$, with $\mat{J}_g$ in the place of $\mat{J}_f^{-1}$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 12.1 ⚒ | Invertible, but with no formula: residual flows | a bounded slope, an inverse by repetition, a series for the determinant | new, on `IResBlock` |
-| 12.2 ⚒ | Any network: free-form flows | two networks and one loss, what the probe estimates, the weight of the round trip | new, on `free_form_loss`, `FreeFormFlow` |
-| 12.3 ⚒ | Can you trust it? Round trips and true likelihoods | a loss that isn't a likelihood, the full Jacobian on a few points, a score that lies | new, on `FreeFormFlow` |
-| 12.4 ⚒ | A narrow middle: free-form flows with fewer dimensions | an autoencoder with a density, choosing the width | new, on `InjectiveFlow`, `free_form_loss` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 12.1 ⚒ | Invertible, but with no formula: residual flows | adjective | — | a bounded slope, an inverse by repetition, a series for the determinant | new, on `IResBlock` |
+| 12.2 ⚒ | Any network: free-form flows | adjective | — | two networks and one loss, what the probe estimates, the weight of the round trip | new, on `free_form_loss`, `FreeFormFlow` |
+| 12.3 ⚒ | Can you trust it? Round trips and true likelihoods | verb | — | a loss that isn't a likelihood, the full Jacobian on a few points, a score that lies | new, on `FreeFormFlow` |
+| 12.4 ⚒ | A narrow middle: free-form flows with fewer dimensions | adjective | — | an autoencoder with a density, choosing the width | new, on `InjectiveFlow`, `free_form_loss` |
 
 **Note on 12.3.** In a trial run on two moons, the training loss stayed near 0.9 while the true score improved from 2.44 to 1.94, so the loss can't tell you when to stop.
 With a round-trip weight $\lambda$ of 1 the encoder's score looked best of all, at 1.63, and the reconstructions were useless; with a weight of 100 the two networks agreed.
@@ -740,6 +809,8 @@ Each chapter takes one kind and asks which step of Part I has to change: the str
 (gz-ch13)=
 ### 13 · Circles and spheres
 
+**Level 2 · noun.** Data on circles, spheres and other surfaces.
+
 **ELI5.**
 Eleven at night and one in the morning are two hours apart, but 23 and 1 look far apart as numbers.
 A clock is round and a ruler isn't.
@@ -763,14 +834,16 @@ The third needs only a way to project onto the surface, so it works on shapes th
 - A map of the circle: an increasing $f$ on $[-\pi, \pi]$ with $f(\pi) = f(-\pi) + 2 \pi$ and $f'(\pi) = f'(-\pi)$
 - A chart of the sphere in $D + 1$ dimensions, with $\vect{u} \in \mathbb{R}^{D}$: $\log p(\vect{x}) = \log p_u(\vect{u}) - D \log \frac{2}{1 + {\Vert \vect{u} \Vert}^2}$, per unit of area
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 13.1 | Angles: the circle and the torus | periodic splines, shifts and wraps, wind direction with time of day | port, [torus](torus_circular_flow.ipynb) |
-| 13.2 | The globe: flows on the sphere | a chart and its blind spot, density per area, von Mises–Fisher | port, [flow on the sphere](07_global_flow_sphere.ipynb) |
-| 13.3 ⚒ | Any surface you can project onto: free-form again | a projection instead of a chart, probes along the surface, sphere and torus with one class | new, on `free_form_loss` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 13.1 | Angles: the circle and the torus | noun | `CircularRQSplineCoupling` (structure) | periodic splines, shifts and wraps, wind direction with time of day | port, [torus](torus_circular_flow.ipynb) |
+| 13.2 | The globe: flows on the sphere | noun | `RQSplineCoupling` (structure) | a chart and its blind spot, density per area, von Mises–Fisher | port, [flow on the sphere](07_global_flow_sphere.ipynb) |
+| 13.3 ⚒ | Any surface you can project onto: free-form again | adjective | — | a projection instead of a chart, probes along the surface, sphere and torus with one class | new, on `free_form_loss` |
 
 (gz-ch14)=
 ### 14 · Time series
+
+**Level 2 · noun.** Data in time.
 
 **ELI5.**
 You keep a diary of how hungry you are every hour.
@@ -795,13 +868,15 @@ The second forecasts: it warps the series, uses a simple linear model there, and
 - One step at a time: $\log p(y_{1:N_t}) = \sum_{t=1}^{N_t} \log p(y_t \mid y_{1:t-1})$, with a conditional flow for each factor
 - The way back: quantiles pass through, $q_\tau(y) = f^{-1}(q_\tau(z))$, but means don't, $\mathbb{E}[y] \ne f^{-1}(\mathbb{E}[z])$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 14.1 | What must be Gaussian? Each value, or the whole window | margins, windows as vectors, a test that shuffles time | new, on `fit_rbig` |
-| 14.2 | Forecast in the Gaussian space | a warped linear model, a flow on the past, full forecasts and their scores | new, on `RQSplineMarginal`, `Conditioner`, `LinearGaussianSSM` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 14.1 | What must be Gaussian? Each value, or the whole window | noun | `fit_rbig` (algorithm) | margins, windows as vectors, a test that shuffles time | new, on `fit_rbig` |
+| 14.2 | Forecast in the Gaussian space | verb | `LinearGaussianSSM` (model) | a warped linear model, a flow on the past, full forecasts and their scores | new, on `RQSplineMarginal`, `Conditioner`, `LinearGaussianSSM` |
 
 (gz-ch15)=
 ### 15 · Events in time
+
+**Level 2 · noun.** Data that are events.
 
 **ELI5.**
 You sit by a pond and note the time of each splash.
@@ -833,10 +908,10 @@ The second gives the model a memory that drifts between events and jumps at each
 - A memory that flows and jumps: $\vect{h}(t) = \psi_{t - t_i}(\vect{h}_i)$ until the next event, and then $\vect{h}_{i+1} = \mathrm{GRU}(\vect{h}(t_{i+1}), \vect{x}_{i+1})$, with $\psi$ from 8.4
 - Where it lands: $\log p(\vect{x} \mid t) = \log p_0(\psi_t^{-1}(\vect{x})) + \log \lvert \det \mat{J}_{\psi_t^{-1}}(\vect{x}) \rvert$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 15.1 ⚒ | Make it Poisson: the time to the next event | a clock from the running rate, waits learned with a flow, the wait that never ended | new, on xtremax's `ExponentialHawkes`, `RenewalProcess`, pyrox's `flow_to_numpyro` |
-| 15.2 ⚒ | Between events: a state that flows and jumps, and where the next one lands | a memory with a clock, aftershocks in time and space, no solver and no grid | new, on `GRUFlow`, `ContinuousAffineCoupling`, xtremax's `SpatioTemporalHawkes` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 15.1 ⚒ | Make it Poisson: the time to the next event | noun | — | a clock from the running rate, waits learned with a flow, the wait that never ended | new, on xtremax's `ExponentialHawkes`, `RenewalProcess`, pyrox's `flow_to_numpyro` |
+| 15.2 ⚒ | Between events: a state that flows and jumps, and where the next one lands | noun | — | a memory with a clock, aftershocks in time and space, no solver and no grid | new, on `GRUFlow`, `ContinuousAffineCoupling`, xtremax's `SpatioTemporalHawkes` |
 
 **Note on 15.1.** The waits are learned as in [intensity-free learning](https://arxiv.org/abs/1909.12127).
 A trial run used simulated events that set off others, with about 50 per record.
@@ -852,6 +927,8 @@ The data are an earthquake catalogue, which is public, clusters strongly, and ha
 
 (gz-ch16)=
 ### 16 · Images and fields
+
+**Level 2 · noun.** Data that are images and fields.
 
 **ELI5.**
 You want to learn what a forest looks like, but you only have three photos.
@@ -881,12 +958,12 @@ The last adds time.
 - Restore: $\hat{\vect{x}} = \mathrm{argmin}_{\vect{x}} \frac{1}{2 \sigma^2} {\Vert \mat{H} \vect{x} - \vect{y} \Vert}^2 + \lambda \mathcal{R}(\vect{x})$, where $\mat{H}$ blurs, coarsens or hides pixels
 - Bits per dimension: $\frac{-\log p(\vect{x})}{D_x \log 2}$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 16.1 | Rotations for images: DCT, wavelets, channels | orthogonal and fast, what each makes independent | port, rbig [image rotations](https://jejjohnson.github.io/rbig/image-rotations/) + new, on `HaarWavelet`, `Orthogonal1x1Conv` |
-| 16.2 | Patches: a prior from a handful of images | cut, Gaussianize, merge; deblur, sharpen and fill; what patches can't know | new, on `fit_rbig`, `coupling_gaussianization_flow` |
-| 16.3 | Coarse to fine: a multiscale flow | squeeze and split, small steps, samples at every scale | new, on `Squeeze`, `ActNorm`, `Invertible1x1Conv` |
-| 16.4 | Space-time cubes | which piece is one sample, neighbours in space against neighbours in time | new, on rbig's `XarrayRBIG` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 16.1 | Rotations for images: DCT, wavelets, channels | noun | `HaarWavelet` (structure) | orthogonal and fast, what each makes independent | port, rbig [image rotations](https://jejjohnson.github.io/rbig/image-rotations/) + new, on `HaarWavelet`, `Orthogonal1x1Conv` |
+| 16.2 | Patches: a prior from a handful of images | noun | `fit_rbig` (algorithm) | cut, Gaussianize, merge; deblur, sharpen and fill; what patches can't know | new, on `fit_rbig`, `coupling_gaussianization_flow` |
+| 16.3 | Coarse to fine: a multiscale flow | adjective | `Squeeze` (structure) | squeeze and split, small steps, samples at every scale | new, on `Squeeze`, `ActNorm`, `Invertible1x1Conv` |
+| 16.4 | Space-time cubes | noun | — | which piece is one sample, neighbours in space against neighbours in time | new, on rbig's `XarrayRBIG` |
 
 **Note on 16.2.** The method is [PatchNR](https://arxiv.org/abs/2205.12021).
 It also suits gappy images, because a scene full of clouds still has many patches without any, and they can be used as they are.
@@ -894,6 +971,8 @@ They are not a random choice of patches, though, so the notebook checks what is 
 
 (gz-ch17)=
 ### 17 · Data with holes
+
+**Level 2 · adjective.** Data with holes.
 
 **ELI5.**
 Some pieces of a jigsaw are lost.
@@ -923,10 +1002,10 @@ Both ask why a value is missing, because the answer decides whether any of this 
 - A completion: $p(\vect{x}_M \mid \vect{x}_O) \propto p(\vect{x}_O, \vect{x}_M)$, so a sampler needs only the joint score
 - When the reason can be ignored: the chance of a gap depends on $\vect{x}_O$ only, $P(O \mid \vect{x}) = P(O \mid \vect{x}_O)$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 17.1 | Learn from incomplete rows | deleted rows and filled means, guess and refit, gaps for a reason | new, on `coupling_gaussianization_flow`, `negative_log_likelihood` |
-| 17.2 | Fill the holes, many ways | sampling what is missing given what is there, moves in the Gaussian space, one best guess against many | new, on `coupling_gaussianization_flow` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 17.1 | Learn from incomplete rows | adjective | `coupling_gaussianization_flow` (setup) | deleted rows and filled means, guess and refit, gaps for a reason | new, on `coupling_gaussianization_flow`, `negative_log_likelihood` |
+| 17.2 | Fill the holes, many ways | verb | `coupling_gaussianization_flow` (setup) | sampling what is missing given what is there, moves in the Gaussian space, one best guess against many | new, on `coupling_gaussianization_flow` |
 
 **Note on the sources.** The two notebooks follow [MCFlow](https://arxiv.org/abs/2003.12628), which trains on incomplete rows, [training with a regularised prior](https://arxiv.org/abs/2104.01482) when most values are missing, and [projected latent MCMC](https://arxiv.org/abs/2007.06140), which draws completions from a fitted flow.
 A flow that is conditional on any set of observed entries from the start is [another route](https://arxiv.org/abs/1909.06319), and 17.2 compares with it only in words.
@@ -951,6 +1030,8 @@ You can read the amount of information off its layers, use the density it gives,
 
 (gz-ch18)=
 ### 18 · Measure information
+
+**Level 2 · verb.** Measure how much the variables share.
 
 **ELI5.**
 You and a friend both look at the same cloud.
@@ -980,20 +1061,22 @@ It then asks how wrong the numbers are, and ends by using dependence as a penalt
 - Given a third: $\mathbb{I}[\vect{x}; \vect{y} \mid \vect{z}] = \mathbb{I}[\vect{x}; (\vect{y}, \vect{z})] - \mathbb{I}[\vect{x}; \vect{z}]$
 - Synergy or redundancy: $\mathbb{I}[\vect{x}; \vect{y}] - \mathbb{I}[\vect{x}; \vect{y} \mid \vect{z}]$, negative when the pair tells you more than its parts
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 18.1 | Entropy and total correlation: add up what each layer removed | one-variable entropies, the sum over layers, three estimators against the truth | port, [information theory](10_information_theory.ipynb), rbig [measures](https://jejjohnson.github.io/rbig/information-theory/) |
-| 18.2 | Mutual information, where correlation sees nothing | curves, circles and groups of variables, units | port, rbig [one dimension](https://jejjohnson.github.io/rbig/dependence-1d/), [two dimensions](https://jejjohnson.github.io/rbig/dependence-2d/) |
-| 18.3 | How different are two datasets? KL and JSD | a map fitted on one and applied to the other, a symmetric version | port, [information theory](10_information_theory.ipynb), rbig [market data](https://jejjohnson.github.io/rbig/real-world-it/) |
-| 18.4 | More than two: conditional information, synergy, redundancy | a common cause, a pair that only works together, the sign of the answer | new, on rbig's `estimate_cmi`, `estimate_interaction_information`, `estimate_o_information` |
-| 18.5 | How wrong is the estimate? Bias, variance, sample size | a known truth, dimension against sample size, shuffling as a zero | new, on rbig's `estimate_tc`, `estimate_mi` |
-| 18.6 | Dependence as a loss: a frozen flow as the penalty | fit the map once, freeze it, gradients through a measure, against HSIC | port, rbig [fairness](https://jejjohnson.github.io/rbig/fairness-transform/) + new |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 18.1 | Entropy and total correlation: add up what each layer removed | verb | `total_correlation_reduction` (primitive) | one-variable entropies, the sum over layers, three estimators against the truth | port, [information theory](10_information_theory.ipynb), rbig [measures](https://jejjohnson.github.io/rbig/information-theory/) |
+| 18.2 | Mutual information, where correlation sees nothing | verb | — | curves, circles and groups of variables, units | port, rbig [one dimension](https://jejjohnson.github.io/rbig/dependence-1d/), [two dimensions](https://jejjohnson.github.io/rbig/dependence-2d/) |
+| 18.3 | How different are two datasets? KL and JSD | verb | `kl_divergence_reduction` (primitive) | a map fitted on one and applied to the other, a symmetric version | port, [information theory](10_information_theory.ipynb), rbig [market data](https://jejjohnson.github.io/rbig/real-world-it/) |
+| 18.4 | More than two: conditional information, synergy, redundancy | verb | — | a common cause, a pair that only works together, the sign of the answer | new, on rbig's `estimate_cmi`, `estimate_interaction_information`, `estimate_o_information` |
+| 18.5 | How wrong is the estimate? Bias, variance, sample size | verb | — | a known truth, dimension against sample size, shuffling as a zero | new, on rbig's `estimate_tc`, `estimate_mi` |
+| 18.6 | Dependence as a loss: a frozen flow as the penalty | verb | — | fit the map once, freeze it, gradients through a measure, against HSIC | port, rbig [fairness](https://jejjohnson.github.io/rbig/fairness-transform/) + new |
 
 **Note on this chapter.** Open bugs give a wrong or negative total correlation when the margins are far from Gaussian, in both libraries, and they are in [the list at the end](#gz-build-list).
 They have to be fixed before 18.1 to 18.5 can report numbers.
 
 (gz-ch19)=
 ### 19 · Use the density
+
+**Level 2 · verb.** Use the density: flag, score, classify.
 
 **ELI5.**
 A museum guard knows what an ordinary evening looks like.
@@ -1020,14 +1103,16 @@ The third goes through the everyday jobs: classify, cluster, choose variables, r
 - Why they differ: for $\vect{z} \sim \mathcal{N}(\vect{0}, \mat{I})$, ${\Vert \vect{z} \Vert}^2$ is close to $D_x$, while the most likely point is $\vect{0}$
 - Classify: $P(c \mid \vect{x}) \propto \pi_c p(\vect{x} \mid c)$, with one flow per class
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 19.1 | Anomaly detection | a threshold from false alarms, what a copula or a covariance would miss | port, rbig [outlier detection](https://jejjohnson.github.io/rbig/outlier-detection/) |
-| 19.2 | When likelihood lies: out-of-distribution and typicality | the empty middle of a Gaussian, simple images that score high, a ratio to a background model | new, on `fit_gaussianization_flow` |
-| 19.3 | Everyday jobs with a fitted RBIG: classify, cluster, select, reduce | one map and several scikit-learn estimators, where each beats the linear version | port, rbig [classifier](https://jejjohnson.github.io/rbig/bayes-classifier/), [clusters](https://jejjohnson.github.io/rbig/gaussianize-then-cluster/), [features](https://jejjohnson.github.io/rbig/mi-feature-selection/), [residuals](https://jejjohnson.github.io/rbig/residual-diagnostics/) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 19.1 | Anomaly detection | verb | — | a threshold from false alarms, what a copula or a covariance would miss | port, rbig [outlier detection](https://jejjohnson.github.io/rbig/outlier-detection/) |
+| 19.2 | When likelihood lies: out-of-distribution and typicality | verb | `fit_gaussianization_flow` (algorithm) | the empty middle of a Gaussian, simple images that score high, a ratio to a background model | new, on `fit_gaussianization_flow` |
+| 19.3 | Everyday jobs with a fitted RBIG: classify, cluster, select, reduce | verb | — | one map and several scikit-learn estimators, where each beats the linear version | port, rbig [classifier](https://jejjohnson.github.io/rbig/bayes-classifier/), [clusters](https://jejjohnson.github.io/rbig/gaussianize-then-cluster/), [features](https://jejjohnson.github.io/rbig/mi-feature-selection/), [residuals](https://jejjohnson.github.io/rbig/residual-diagnostics/) |
 
 (gz-ch20)=
 ### 20 · Work in the Gaussian space
+
+**Level 2 · adverb.** In the Gaussian space, with the algorithm unchanged.
 
 **ELI5.**
 You only speak English, and the instructions are in Chinese.
@@ -1053,10 +1138,10 @@ The second uses a flow as a prior inside a Bayesian model, where a Gaussian woul
 - Warp the state: the dynamics become $f \circ m \circ f^{-1}$ for a model $m$, and a linear model is no longer linear
 - A flow as a prior: $\gvect{\theta} = f^{-1}(\vect{z})$ with $\vect{z} \sim \mathcal{N}(\vect{0}, \mat{I})$, so a sampler works on $\vect{z}$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 20.1 | A Kalman filter for non-Gaussian data | an exact case, positive states, better error bars against better averages, ensembles | new, on `normalizing_kalman_filter`, `TransformFilter`, `ConjugateTransformFilter` |
-| 20.2 | A flow as the prior of a Bayesian model | a prior learned from old cases, what it rules out, when there are too few old cases | new, on pyrox's `flow_to_numpyro` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 20.1 | A Kalman filter for non-Gaussian data | adverb | `normalizing_kalman_filter` (setup) | an exact case, positive states, better error bars against better averages, ensembles | new, on `normalizing_kalman_filter`, `TransformFilter`, `ConjugateTransformFilter` |
+| 20.2 | A flow as the prior of a Bayesian model | noun | — | a prior learned from old cases, what it rules out, when there are too few old cases | new, on pyrox's `flow_to_numpyro` |
 
 **Note on 20.1.** Warping the state buys sensible error bars, not a better average, and it can make the average worse.
 The [sister series](#mp-ch6) measures that on a small chaotic model and shows what to learn instead.
@@ -1064,6 +1149,8 @@ Posteriors that are themselves flows are [there too](#mp-ch2).
 
 (gz-ch21)=
 ### 21 · Simulation-based inference
+
+**Level 2 · verb.** Infer from a simulator, then check it.
 
 **ELI5.**
 A friend bakes cakes and never writes down what goes in.
@@ -1095,10 +1182,10 @@ The second asks whether to believe the result: by testing it on simulated truths
 - Runs from a proposal $\tilde{p}(\gvect{\theta})$ teach the wrong posterior, $\tilde{q}(\gvect{\theta} \mid \vect{y}) \propto p(\gvect{\theta} \mid \vect{y}) \frac{\tilde{p}(\gvect{\theta})}{p(\gvect{\theta})}$, and the ratio has to be undone
 - Calibration: the rank of $\gvect{\theta}_s$ among draws from $q(\cdot \mid \vect{y}_s)$ is uniform when $q$ is the posterior
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 21.1 | From a simulator to a posterior: learn the posterior or the likelihood | a budget of runs, one network for all observations against rounds for one, summaries of long data | new, on `Conditioner`, `RQSplineCoupling`, pipekit's `SimulationDataset` |
-| 21.2 | Can you trust it? Calibration, and a simulator that is wrong | rank histograms, coverage, too narrow and too wide, an observation the simulator can't make | new, on diagnostix's `rank_histogram`, `coverage` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 21.1 | From a simulator to a posterior: learn the posterior or the likelihood | verb | `RQSplineCoupling` (structure) | a budget of runs, one network for all observations against rounds for one, summaries of long data | new, on `Conditioner`, `RQSplineCoupling`, pipekit's `SimulationDataset` |
+| 21.2 | Can you trust it? Calibration, and a simulator that is wrong | verb | — | rank histograms, coverage, too narrow and too wide, an observation the simulator can't make | new, on diagnostix's `rank_histogram`, `coverage` |
 
 **Note on the sources.** The field is reviewed in [The frontier of simulation-based inference](https://arxiv.org/abs/1911.01429).
 The likelihood route is [sequential neural likelihood](https://arxiv.org/abs/1805.07226), the corrected posterior route is [automatic posterior transformation](https://arxiv.org/abs/1905.07488), and the rank test is [simulation-based calibration](https://arxiv.org/abs/1804.06788).
@@ -1121,6 +1208,8 @@ Each starts from a question, uses data whose answer is known or public, and has 
 
 (gz-ch22)=
 ### 22 · Earth
+
+**Level 1 · sentence.** Bias, information and rain, from raw records to an answer.
 
 **ELI5.**
 Your kitchen scale always shows a bit too much for small things and a bit too little for big ones.
@@ -1145,14 +1234,16 @@ The third is rain, the hardest variable of all: mostly zero, then skewed, then e
 - Its joint version: $\hat{\vect{x}} = f_{\mathrm{obs}}^{-1}(f_{\mathrm{mod}}(\vect{x}))$
 - Rain, dry with probability $\pi$ and with CDF $F_+$ when wet: $z = \Phi^{-1}(\pi + (1 - \pi) F_+(x))$ on wet days and $z = \Phi^{-1}(\pi u)$ with $u \sim \mathcal{U}(0, 1)$ on dry ones
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 22.1 | Bias correction: from quantile mapping to a joint map | one variable, several together, a change of climate between training and use | new, on `fit_rbig` |
-| 22.2 | Information in Earth data cubes | what one variable tells about another, space against time, redundancy | new, on rbig's `XarrayRBIG`, `estimate_mi` |
-| 22.3 | Rain: zeros, skew and extremes | a point mass at zero, a heavy tail, joint extremes at several stations | new, on `HistogramCDF`, `coupling_gaussianization_flow` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 22.1 | Bias correction: from quantile mapping to a joint map | sentence | `fit_rbig` (algorithm) | one variable, several together, a change of climate between training and use | new, on `fit_rbig` |
+| 22.2 | Information in Earth data cubes | sentence | — | what one variable tells about another, space against time, redundancy | new, on rbig's `XarrayRBIG`, `estimate_mi` |
+| 22.3 | Rain: zeros, skew and extremes | sentence | `coupling_gaussianization_flow` (setup) | a point mass at zero, a heavy tail, joint extremes at several stations | new, on `HistogramCDF`, `coupling_gaussianization_flow` |
 
 (gz-ch23)=
 ### 23 · Society
+
+**Level 1 · sentence.** Fair predictions on census data, with the trade-off drawn.
 
 **ELI5.**
 A bank promises to ignore where you live, and crosses it out on your form.
@@ -1176,9 +1267,9 @@ It shows the price in accuracy, and which groups still differ afterwards.
 - The goal, demographic parity: $\mathbb{I}[h(\vect{x}); s] = 0$ for a prediction $h(\vect{x})$ and an attribute $s$
 - The trade: $\min_h \mathbb{E}[\ell(h(\vect{x}), y)] + \mu \mathbb{I}[h(\vect{x}); s]$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 23.1 | Fair predictions on census data | a leaky form, clean the inputs or penalise the output, the curve, rates per group | port, rbig [fairness](https://jejjohnson.github.io/rbig/fairness-transform/) + new |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 23.1 | Fair predictions on census data | sentence | — | a leaky form, clean the inputs or penalise the output, the curve, rates per group | port, rbig [fairness](https://jejjohnson.github.io/rbig/fairness-transform/) + new |
 
 The [kernel series](https://jejjohnson.github.io/kernellib/tutorials/) does the same task with kernel dependence, and compares the definitions of fairness.
 
