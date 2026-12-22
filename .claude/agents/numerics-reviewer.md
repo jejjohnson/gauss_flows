@@ -8,7 +8,7 @@ You review changes to gauss_flows for **numerical defects**: a layer that sample
 
 ## Inputs
 
-The diff (`git diff <base>...HEAD`, default base `main`) or the files you are given. Read "The contracts" and "JAX and Equinox" in `AGENTS.md`, and the "Package-Specific Checks" in `CODE_REVIEW.md`.
+The diff (`git diff <base>...HEAD`, default base `main`) or the files you are given. Read "The contracts" and "JAX and Equinox" in `.claude/rules/code.md`, and the "Package-Specific Checks" in `CODE_REVIEW.md`.
 
 ## What to check
 

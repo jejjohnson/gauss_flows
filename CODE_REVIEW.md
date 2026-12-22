@@ -1,6 +1,6 @@
 # Code Review Agent Instructions
 
-Standing instructions for **all** agents performing code reviews on this repository. Read "Reuse before you write", "The contracts" and "What enforces them" in [`AGENTS.md`](AGENTS.md) first; this file is the checklist and the report format. Most defects worth finding are a contract broken in a way the tests cannot see (a log-det of the wrong direction or sign, a hidden batch axis, a surjection whose flags promise an exact likelihood it does not compute, a reused PRNG key, a docstring that promises what the code does not do) or a re-implementation of something gauss_flows or FlowJax already has, not style.
+Standing instructions for **all** agents performing code reviews on this repository. Read "Reuse before you write" in [`AGENTS.md`](AGENTS.md), "The contracts" in [`.claude/rules/code.md`](.claude/rules/code.md) and "What enforces them" in [`.claude/rules/tests.md`](.claude/rules/tests.md) first; this file is the checklist and the report format. Most defects worth finding are a contract broken in a way the tests cannot see (a log-det of the wrong direction or sign, a hidden batch axis, a surjection whose flags promise an exact likelihood it does not compute, a reused PRNG key, a docstring that promises what the code does not do) or a re-implementation of something gauss_flows or FlowJax already has, not style.
 
 ---
 
@@ -10,13 +10,13 @@ Use the following command to get the diff for review:
 
 ```bash
 BASE_BRANCH="$(git rev-parse --verify main >/dev/null 2>&1 && echo main || echo master)"
-git --no-pager diff --no-prefix --unified=100000 --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
+git --no-pager diff --no-prefix --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
 ```
 
 If that fails (e.g. detached HEAD, shallow clone), fall back to:
 
 ```bash
-git --no-pager diff --no-prefix --unified=100000 --minimal "$BASE_BRANCH"...HEAD
+git --no-pager diff --no-prefix --minimal "$BASE_BRANCH"...HEAD
 ```
 
 ### Reading the diff
@@ -62,14 +62,14 @@ Skip anything ruff, ty or the tests already enforce (formatting, import order, `
 - Each new transform has a round trip, the log-det cancellation, the log-det against `jnp.linalg.slogdet(jax.jacfwd(...))`, shape checks, and a `jit` / `vmap` check; each distribution compares `log_prob` with a closed form or a NumPyro / SciPy reference.
 - New code is covered (the 80 % floor is global, so a well-covered package can hide an untested module: look at the diff, not the total).
 - Randomness uses the fixed `key` / `key2` fixtures; a statistical assertion is bounded by the statistic's own sampling distribution, with the bound's source in a comment.
-- Tier markers right: unmarked under ~1 s, `slow` for training loops and large-sample checks, `integration` for build-fit-evaluate workflows. CI runs only the fast tier, so a slow test is run locally by whoever changes its module.
+- Tier markers right: unmarked under ~1 s, `slow` for training loops and large-sample checks, `integration` for build-fit-evaluate workflows. A pull request runs the slow and integration tiers only with the `ci:full` label, so whoever changes a module runs its slow tests.
 
 ### 5. Modern Python and dependencies
 
 - `from __future__ import annotations`; type hints on every public function; `X | None`, built-in generics.
 - Arrays live in `eqx.Module`s; no `jax.jit` inside the library; no silent dtype casts.
 - Specific exceptions, chained with `raise … from …`; guard clauses over deep nesting.
-- `python-style` comments and naming: comments above the line, never beside it; a Unicode equation above each mathematical line; descriptive names, with the symbol only in the comment; one operation per line; a shape comment above each non-trivial reshape, `vmap` or `rearrange` (gauss_flows's departures from the JAX rules are in "JAX and Equinox" in `AGENTS.md`).
+- `python-style` comments and naming: comments above the line, never beside it; a Unicode equation above each mathematical line; descriptive names, with the symbol only in the comment; one operation per line; a shape comment above each non-trivial reshape, `vmap` or `rearrange` (gauss_flows's departures from the JAX rules are in "JAX and Equinox" in `.claude/rules/code.md`).
 - New CLIs and scripts use `cyclopts` and `loguru`, not argparse, click, typer, `print` progress or stdlib `logging`.
 - A dependency, when one is justified, follows the preferences in `.github/instructions/python-coding.instructions.md`.
 

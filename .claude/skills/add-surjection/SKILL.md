@@ -5,7 +5,7 @@ description: Add a SurVAE surjection or stochastic transform to gauss-flows-maps
 
 # Add a surjection or stochastic transform
 
-Read "2. Surjections and stochastic transforms" under "The contracts" in `AGENTS.md` and `packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/base.py` first; this is the step-by-step.
+Read "2. Surjections and stochastic transforms" under "The contracts" in `.claude/rules/code.md` and `packages/gauss-flows-maps/src/gauss_flows_maps/_src/transforms/base.py` first; this is the step-by-step.
 
 ## 1. Make sure it needs to be one
 

@@ -5,7 +5,7 @@ description: Add a base distribution to gauss-flows-models — a FlowJax Abstrac
 
 # Add a base distribution
 
-Read "3. Base distributions" under "The contracts" in `AGENTS.md` first; this is the step-by-step.
+Read "3. Base distributions" under "The contracts" in `.claude/rules/code.md` first; this is the step-by-step.
 
 ## 1. Make sure it does not exist yet
 
