@@ -227,15 +227,6 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-destr-layer` | $f_k(\vect{x}) = \mat{Q}_k g_k(\vect{x})$ | [2. The classic recipe: a nonlinearity and a rotation](notebooks/00_foundations/04_density_destructors.ipynb), [](#eq-destr-layer) |
 | `eq-destr-sample` | $\vect{x} = f^{-1}(\vect{z}) \text{ with } \vect{z} \sim \mathcal{N}(\vect{0}, \mat{I})$ | [4. Run it backward to generate](notebooks/00_foundations/04_density_destructors.ipynb), [](#eq-destr-sample) |
 
-## Numerical mechanics of bijectors
-
-| Label | Equation | Derived in |
-| --- | --- | --- |
-| `eq-num-clamp` | $z = \Phi^{-1}(\mathrm{clip}(F(x), \varepsilon, 1 - \varepsilon))$ | [2. Two guards against a saturated CDF](notebooks/00_foundations/05_numerical_mechanics.ipynb), [](#eq-num-clamp) |
-| `eq-num-ceiling` | $\vert z \vert \le \Phi^{-1}(1 - \varepsilon)$ | [2. Two guards against a saturated CDF](notebooks/00_foundations/05_numerical_mechanics.ipynb), [](#eq-num-ceiling) |
-| `eq-num-logprobit` | $\log \Phi(z) = \log F(x)$ | [2. Two guards against a saturated CDF](notebooks/00_foundations/05_numerical_mechanics.ipynb), [](#eq-num-logprobit) |
-| `eq-num-roundtrip` | $\max_{n} \Vert f^{-1}(f(\vect{x}_n)) - \vect{x}_n \Vert_\infty < \delta$ | [4. The round-trip test](notebooks/00_foundations/05_numerical_mechanics.ipynb), [](#eq-num-roundtrip) |
-
 ## Gaussianity diagnostics
 
 | Label | Equation | Derived in |
@@ -291,6 +282,22 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-inv-dtau` | $\partial x^\star / \partial \tau = 1 / F'(x^\star)$ | [3. Differentiating the inverse](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-dtau) |
 | `eq-inv-dtheta` | $\partial x^\star / \partial \theta = -\partial_\theta F(x^\star; \theta) / F'(x^\star)$ | [3. Differentiating the inverse](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-dtheta) |
 | `eq-inv-onestep` | $\hat{x} = \mathrm{sg}(x^\star) - (F(\mathrm{sg}(x^\star)) - \tau) / F'(\mathrm{sg}(x^\star))$ | [3. Differentiating the inverse](notebooks/01_marginal_transforms/04_inversion_strategies.ipynb), [](#eq-inv-onestep) |
+
+## Numerical mechanics of bijectors
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-num-clamp` | $z = \Phi^{-1}(\mathrm{clip}(F(x), \varepsilon, 1 - \varepsilon))$ | [2. Two guards against a saturated CDF](notebooks/00_foundations/05_numerical_mechanics.ipynb), [](#eq-num-clamp) |
+| `eq-num-ceiling` | $\vert z \vert \le \Phi^{-1}(1 - \varepsilon)$ | [2. Two guards against a saturated CDF](notebooks/00_foundations/05_numerical_mechanics.ipynb), [](#eq-num-ceiling) |
+| `eq-num-logprobit` | $\log \Phi(z) = \log F(x)$ | [2. Two guards against a saturated CDF](notebooks/00_foundations/05_numerical_mechanics.ipynb), [](#eq-num-logprobit) |
+| `eq-num-roundtrip` | $\max_{n} \Vert f^{-1}(f(\vect{x}_n)) - \vect{x}_n \Vert_\infty < \delta$ | [4. The round-trip test](notebooks/00_foundations/05_numerical_mechanics.ipynb), [](#eq-num-roundtrip) |
+
+## Boundaries and support
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-rbig-pareto-tail` | $\hat{F}(x) = u_{\mathrm{s}} + (1 - u_{\mathrm{s}}) G(x - x_{\mathrm{s}})$ | [5. Generating beyond the range](notebooks/03_iterative_rbig/03_boundary_support.ipynb), [](#eq-rbig-pareto-tail) |
+| `eq-rbig-dequant` | $\log p_c(c) \ge \mathbb{E}_{u \sim \mathcal{U}(0, 1)}[\log p_x(c + u)]$ | [6. Discrete data](notebooks/03_iterative_rbig/03_boundary_support.ipynb), [](#eq-rbig-dequant) |
 
 ## The rotation zoo
 
@@ -358,13 +365,6 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-rbig-telescope` | $\mathrm{KL}[p_x \Vert \mathcal{N}(\vect{0}, \mat{I})] = \sum_{k=1}^{K} \Delta_k + \mathrm{KL}[p_{\vect{x}_K} \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [2. What one layer removes](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-telescope) |
 | `eq-rbig-tc-way` | $\mathrm{TC}[p_x] = \sum_{k=2}^{K} \Delta_k + \mathrm{KL}[p_{\vect{x}_K} \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [2. What one layer removes](notebooks/03_iterative_rbig/01_convergence_stopping.ipynb), [](#eq-rbig-tc-way) |
 
-## Boundaries and support
-
-| Label | Equation | Derived in |
-| --- | --- | --- |
-| `eq-rbig-pareto-tail` | $\hat{F}(x) = u_{\mathrm{s}} + (1 - u_{\mathrm{s}}) G(x - x_{\mathrm{s}})$ | [5. Generating beyond the range](notebooks/03_iterative_rbig/03_boundary_support.ipynb), [](#eq-rbig-pareto-tail) |
-| `eq-rbig-dequant` | $\log p_c(c) \ge \mathbb{E}_{u \sim \mathcal{U}(0, 1)}[\log p_x(c + u)]$ | [6. Discrete data](notebooks/03_iterative_rbig/03_boundary_support.ipynb), [](#eq-rbig-dequant) |
-
 ## NLL training of a Gaussianization flow
 
 | Label | Equation | Derived in |
@@ -378,6 +378,12 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | Label | Equation | Derived in |
 | --- | --- | --- |
 | `eq-param-warm-order` | $\begin{aligned} f_{\mathrm{cold}} &= (\mat{Q}_K \circ g_K) \circ \ldots \circ (\mat{Q}_1 \circ g_1), \\ f_{\mathrm{warm}} &= (g_K \circ \mat{Q}_K) \circ \ldots \circ (g_1 \circ \mat{Q}_1) \end{aligned}$ | [1. What the warm start hands over](notebooks/04_parametric_flows/01_rbig_as_warm_start.ipynb), [](#eq-param-warm-order) |
+
+## RBIG warm start for coupling flows
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cpl-warm-readout` | $\theta = \mat{W}_{\mathrm{out}} \vect{v}(\vect{x}_A) + \vect{b}_{\mathrm{out}}$ | [2. The warm start is a marginal map](notebooks/05_coupling/05_coupling_warm_start.ipynb), [](#eq-cpl-warm-readout) |
 
 ## The coupling pattern
 
@@ -408,12 +414,6 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | --- | --- | --- |
 | `eq-cpl-diag-jacobian` | $\mat{J}_{g_k}(\vect{x}) = \mathrm{diag}(T_1'(x_1), \ldots, T_{D_x}'(x_{D_x}))$ | [](notebooks/05_coupling/04_diagonal_vs_coupling.ipynb), [](#eq-cpl-diag-jacobian) |
 
-## RBIG warm start for coupling flows
-
-| Label | Equation | Derived in |
-| --- | --- | --- |
-| `eq-cpl-warm-readout` | $\theta = \mat{W}_{\mathrm{out}} \vect{v}(\vect{x}_A) + \vect{b}_{\mathrm{out}}$ | [2. The warm start is a marginal map](notebooks/05_coupling/05_coupling_warm_start.ipynb), [](#eq-cpl-warm-readout) |
-
 ## Coupling and diagonal equivalence
 
 | Label | Equation | Derived in |
@@ -426,6 +426,38 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | --- | --- | --- |
 | `eq-cpl-depth-residual` | $y = x + r(x)$ | [3. Residual maps](notebooks/05_coupling/07_depth_residual_stability.ipynb), [](#eq-cpl-depth-residual) |
 | `eq-cpl-depth-fixed-point` | $x^{(n+1)} = y - r(x^{(n)})$ | [3. Residual maps](notebooks/05_coupling/07_depth_residual_stability.ipynb), [](#eq-cpl-depth-fixed-point) |
+
+## Three ways to condition a flow
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cond-three-cov` | $\log p(\vect{x} \mid \vect{y}) = \log p_z(f(\vect{x}; \vect{y}) \mid \vect{y}) + \log \vert \det \mat{J}_f(\vect{x}; \vect{y}) \vert$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-cov) |
+| `eq-cond-three-base` | $p_z(\vect{z} \mid \vect{y}) = \mathcal{N}(\vect{z}; \gvect{\beta}(\vect{y}), \mathrm{diag}(\gvect{\gamma}(\vect{y}))^2)$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-base) |
+| `eq-cond-three-coupling` | $\begin{aligned} \vect{z}_B &= T_\theta(\vect{x}_B), \\ \theta &= c_\phi(\vect{x}_A, \vect{y}) \end{aligned}$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-coupling) |
+| `eq-cond-three-film` | $\vect{h}' = \gvect{\gamma}(\vect{y}) \odot g(\vect{h}) + \gvect{\beta}(\vect{y})$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-film) |
+| `eq-cond-three-standardise` | $\tilde{\vect{z}} = (f(\vect{x}; \vect{y}) - \gvect{\beta}(\vect{y})) \oslash \gvect{\gamma}(\vect{y})$ | [4. How Gaussian is each slice?](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-standardise) |
+| `eq-cond-three-layers` | $\begin{aligned} \text{concatenation:} & \vect{h}' = \mat{W} [\vect{h}; \vect{y}] + \vect{b}, \\ \text{FiLM:} & \vect{h}' = \gvect{\gamma}(\vect{y}) \odot \vect{h} + \gvect{\beta}(\vect{y}), \\ \text{hypernetwork:} & \vect{h}' = \mat{W}(\vect{y}) \vect{h} + \vect{b}(\vect{y}) \end{aligned}$ | [6. The conditioning layers](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-layers) |
+
+## Conditional density estimation
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cond-dens-family` | $\begin{aligned} x_1 &= 0.8 w_1, \\ x_2 &= 0.6 w_2 + 1.5 y \tanh(1.2 w_1) \end{aligned}$ | [1. A family that bends with the context](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-family) |
+| `eq-cond-dens-exact` | $\log p_x(\vect{x} \mid y) = \log \mathcal{N}(w_1; 0, 1) + \log \mathcal{N}(w_2; 0, 1) - \log 0.8 - \log 0.6$ | [1. A family that bends with the context](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-exact) |
+| `eq-cond-dens-cov` | $\log p_x(\vect{x} \mid y) = \log \mathcal{N}(f_\theta(\vect{x}; y); \vect{0}, \mat{I}) + \log \lvert \det \mat{J}_{f_\theta}(\vect{x}; y) \rvert$ | [2. A conditional coupling flow](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-cov) |
+| `eq-cond-dens-pit` | $\tilde{u} = F_{\chi^2_2}(\lVert \vect{z} \rVert^2) = 1 - e^{-\lVert \vect{z} \rVert^2 / 2}$ | [5. A calibration test](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-pit) |
+| `eq-cond-dens-marginal` | $p_x(\vect{x} \mid y) = \prod_{d=1}^{D_x} p_d(x_d \mid y)$ | [6. When elementwise maps are enough](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-marginal) |
+
+## A conditional flow as an amortised posterior
+
+| Label | Equation | Derived in |
+| --- | --- | --- |
+| `eq-cond-post-forward` | $\vect{y} = \mat{H} \vect{x} + \gvect{\varepsilon}$ | [1. An inverse problem and its posterior](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-forward) |
+| `eq-cond-post-bayes` | $p(\vect{x} \mid \vect{y}) = \frac{p(\vect{y} \mid \vect{x}) p(\vect{x})}{p(\vect{y})}$ | [1. An inverse problem and its posterior](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-bayes) |
+| `eq-cond-post-objective` | $\mathbb{E}_{p(\vect{x}, \vect{y})}[-\log q_\theta(\vect{x} \mid \vect{y})] = H[\vect{x} \mid \vect{y}] + \mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})]$ | [1. An inverse problem and its posterior](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-objective) |
+| `eq-cond-post-gauss` | $\begin{aligned} \gmat{\Sigma}_{x \mid y} &= (\gmat{\Sigma}_x^{-1} + \sigma_{\mathrm{obs}}^{-2} \mat{H}^\top \mat{H})^{-1}, \\ \gvect{\mu}_{x \mid y} &= \gmat{\Sigma}_{x \mid y} (\gmat{\Sigma}_x^{-1} \gvect{\mu}_x + \sigma_{\mathrm{obs}}^{-2} \mat{H}^\top \vect{y}) \end{aligned}$ | [2. A linear-Gaussian problem, solved exactly](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-gauss) |
+| `eq-cond-post-gap` | $\Delta = \mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})] \approx \frac{1}{N_v} \sum_{n=1}^{N_v} [\log p(\vect{x}_n \mid \vect{y}_n) - \log q_\theta(\vect{x}_n \mid \vect{y}_n)]$ | [4. The amortisation gap](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-gap) |
+| `eq-cond-post-accept` | $a(\vect{x}) = \exp \left( -\frac{\Vert \vect{y} - \mat{H} \vect{x} \Vert^2}{2 \sigma_{\mathrm{obs}}^2} \right)$ | [5. A posterior with several modes](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-accept) |
 
 ## FFJORD on two moons
 
@@ -466,38 +498,6 @@ Symbols keep one meaning across the tutorials. Shapes use $D_x$ for the dimensio
 | `eq-cnf-latent-aggregate` | $\bar{q}(\vect{z}_0) = \frac{1}{N_t} \sum_{n=1}^{N_t} q_\phi(\vect{z}_0 \mid \mathcal{X}_n)$ | [4. How far the codes are from the prior](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-aggregate) |
 | `eq-cnf-latent-split` | $\frac{1}{N_t} \sum_{n=1}^{N_t} \mathrm{KL}[q_\phi(\vect{z}_0 \mid \mathcal{X}_n) \Vert \mathcal{N}(\vect{0}, \mat{I})] = I_q[n; \vect{z}_0] + \mathrm{KL}[\bar{q} \Vert \mathcal{N}(\vect{0}, \mat{I})]$ | [4. How far the codes are from the prior](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-split) |
 | `eq-cnf-latent-gap` | $\mathrm{KL}[\bar{q} \Vert \mathcal{N}(\vect{0}, \mat{I})] \ge \frac{1}{N_t} \sum_{n=1}^{N_t} \mathrm{KL}[q_\phi(\vect{z}_0 \mid \mathcal{X}_n) \Vert \mathcal{N}(\vect{0}, \mat{I})] - \log N_t$ | [4. How far the codes are from the prior](notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb), [](#eq-cnf-latent-gap) |
-
-## Three ways to condition a flow
-
-| Label | Equation | Derived in |
-| --- | --- | --- |
-| `eq-cond-three-cov` | $\log p(\vect{x} \mid \vect{y}) = \log p_z(f(\vect{x}; \vect{y}) \mid \vect{y}) + \log \vert \det \mat{J}_f(\vect{x}; \vect{y}) \vert$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-cov) |
-| `eq-cond-three-base` | $p_z(\vect{z} \mid \vect{y}) = \mathcal{N}(\vect{z}; \gvect{\beta}(\vect{y}), \mathrm{diag}(\gvect{\gamma}(\vect{y}))^2)$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-base) |
-| `eq-cond-three-coupling` | $\begin{aligned} \vect{z}_B &= T_\theta(\vect{x}_B), \\ \theta &= c_\phi(\vect{x}_A, \vect{y}) \end{aligned}$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-coupling) |
-| `eq-cond-three-film` | $\vect{h}' = \gvect{\gamma}(\vect{y}) \odot g(\vect{h}) + \gvect{\beta}(\vect{y})$ | [2. Where the context can enter](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-film) |
-| `eq-cond-three-standardise` | $\tilde{\vect{z}} = (f(\vect{x}; \vect{y}) - \gvect{\beta}(\vect{y})) \oslash \gvect{\gamma}(\vect{y})$ | [4. How Gaussian is each slice?](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-standardise) |
-| `eq-cond-three-layers` | $\begin{aligned} \text{concatenation:} & \vect{h}' = \mat{W} [\vect{h}; \vect{y}] + \vect{b}, \\ \text{FiLM:} & \vect{h}' = \gvect{\gamma}(\vect{y}) \odot \vect{h} + \gvect{\beta}(\vect{y}), \\ \text{hypernetwork:} & \vect{h}' = \mat{W}(\vect{y}) \vect{h} + \vect{b}(\vect{y}) \end{aligned}$ | [6. The conditioning layers](notebooks/07_conditional/00_three_ways_to_condition.ipynb), [](#eq-cond-three-layers) |
-
-## Conditional density estimation
-
-| Label | Equation | Derived in |
-| --- | --- | --- |
-| `eq-cond-dens-family` | $\begin{aligned} x_1 &= 0.8 w_1, \\ x_2 &= 0.6 w_2 + 1.5 y \tanh(1.2 w_1) \end{aligned}$ | [1. A family that bends with the context](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-family) |
-| `eq-cond-dens-exact` | $\log p_x(\vect{x} \mid y) = \log \mathcal{N}(w_1; 0, 1) + \log \mathcal{N}(w_2; 0, 1) - \log 0.8 - \log 0.6$ | [1. A family that bends with the context](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-exact) |
-| `eq-cond-dens-cov` | $\log p_x(\vect{x} \mid y) = \log \mathcal{N}(f_\theta(\vect{x}; y); \vect{0}, \mat{I}) + \log \lvert \det \mat{J}_{f_\theta}(\vect{x}; y) \rvert$ | [2. A conditional coupling flow](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-cov) |
-| `eq-cond-dens-pit` | $\tilde{u} = F_{\chi^2_2}(\lVert \vect{z} \rVert^2) = 1 - e^{-\lVert \vect{z} \rVert^2 / 2}$ | [5. A calibration test](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-pit) |
-| `eq-cond-dens-marginal` | $p_x(\vect{x} \mid y) = \prod_{d=1}^{D_x} p_d(x_d \mid y)$ | [6. When elementwise maps are enough](notebooks/07_conditional/01_conditional_density.ipynb), [](#eq-cond-dens-marginal) |
-
-## A conditional flow as an amortised posterior
-
-| Label | Equation | Derived in |
-| --- | --- | --- |
-| `eq-cond-post-forward` | $\vect{y} = \mat{H} \vect{x} + \gvect{\varepsilon}$ | [1. An inverse problem and its posterior](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-forward) |
-| `eq-cond-post-bayes` | $p(\vect{x} \mid \vect{y}) = \frac{p(\vect{y} \mid \vect{x}) p(\vect{x})}{p(\vect{y})}$ | [1. An inverse problem and its posterior](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-bayes) |
-| `eq-cond-post-objective` | $\mathbb{E}_{p(\vect{x}, \vect{y})}[-\log q_\theta(\vect{x} \mid \vect{y})] = H[\vect{x} \mid \vect{y}] + \mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})]$ | [1. An inverse problem and its posterior](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-objective) |
-| `eq-cond-post-gauss` | $\begin{aligned} \gmat{\Sigma}_{x \mid y} &= (\gmat{\Sigma}_x^{-1} + \sigma_{\mathrm{obs}}^{-2} \mat{H}^\top \mat{H})^{-1}, \\ \gvect{\mu}_{x \mid y} &= \gmat{\Sigma}_{x \mid y} (\gmat{\Sigma}_x^{-1} \gvect{\mu}_x + \sigma_{\mathrm{obs}}^{-2} \mat{H}^\top \vect{y}) \end{aligned}$ | [2. A linear-Gaussian problem, solved exactly](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-gauss) |
-| `eq-cond-post-gap` | $\Delta = \mathbb{E}_{p(\vect{y})} \mathrm{KL}[p(\vect{x} \mid \vect{y}) \Vert q_\theta(\vect{x} \mid \vect{y})] \approx \frac{1}{N_v} \sum_{n=1}^{N_v} [\log p(\vect{x}_n \mid \vect{y}_n) - \log q_\theta(\vect{x}_n \mid \vect{y}_n)]$ | [4. The amortisation gap](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-gap) |
-| `eq-cond-post-accept` | $a(\vect{x}) = \exp \left( -\frac{\Vert \vect{y} - \mat{H} \vect{x} \Vert^2}{2 \sigma_{\mathrm{obs}}^2} \right)$ | [5. A posterior with several modes](notebooks/07_conditional/02_amortised_posterior.ipynb), [](#eq-cond-post-accept) |
 
 ## The SurVAE taxonomy
 

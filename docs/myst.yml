@@ -44,82 +44,170 @@ project:
   toc:
     - file: index.md
     - file: quickstart.md
-    - file: notebooks/tutorials.md
+    # Follows the parts, chapters and numbers of `notebooks/tutorials.md`. A new page goes
+    # under its chapter there; a chapter without a page yet is only on that page.
+    - title: Tutorials
       children:
-        - file: notebooks/00_foundations/foundations.md
+        - file: notebooks/tutorials.md
+          title: "Contents: the whole plan"
+        - title: "I · One idea: change the variable"
           children:
-            - file: notebooks/00_foundations/00_change_of_variables.ipynb
-            - file: notebooks/00_foundations/01_composition_logdet.ipynb
-            - file: notebooks/00_foundations/02_forward_vs_inverse.ipynb
-            - file: notebooks/00_foundations/03_why_standard_gaussian.ipynb
-            - file: notebooks/00_foundations/04_density_destructors.ipynb
-            - file: notebooks/00_foundations/05_numerical_mechanics.ipynb
-            - file: notebooks/00_foundations/06_gaussianity_diagnostics.ipynb
-        - file: notebooks/01_marginal_transforms/marginal_transforms.md
+            - file: notebooks/00_foundations/foundations.md
+              title: "1 · Change of variables"
+              children:
+                - file: notebooks/00_foundations/00_change_of_variables.ipynb
+                  title: "1.1 Change of variables from scratch"
+                - file: notebooks/00_foundations/01_composition_logdet.ipynb
+                  title: "1.1 Composition and the log-determinant"
+                - file: notebooks/00_foundations/02_forward_vs_inverse.ipynb
+                  title: "1.2 Forward vs inverse"
+                - file: notebooks/00_foundations/03_why_standard_gaussian.ipynb
+                  title: "1.3 Why a standard Gaussian?"
+                - file: notebooks/00_foundations/04_density_destructors.ipynb
+                  title: "1.3 Density destructors"
+                - file: notebooks/00_foundations/06_gaussianity_diagnostics.ipynb
+                  title: "1.4 Gaussianity diagnostics"
+            - file: notebooks/01_marginal_transforms/marginal_transforms.md
+              title: "2 · One variable: the CDF"
+              children:
+                - file: notebooks/01_marginal_transforms/00_ecdf_histograms.ipynb
+                  title: "2.1 ECDF and histograms"
+                - file: notebooks/01_marginal_transforms/01_kde_mixture_cdf.ipynb
+                  title: "2.2 KDE and Gaussian-mixture CDFs"
+                - file: notebooks/01_marginal_transforms/02_spline_cdf.ipynb
+                  title: "2.3 Monotone-spline CDFs"
+                - file: notebooks/01_marginal_transforms/03_learnable_mixture_cdf.ipynb
+                  title: "2.4 A learnable mixture CDF"
+                - file: notebooks/01_marginal_transforms/04_inversion_strategies.ipynb
+                  title: "2.5 Inversion strategies"
+                - file: notebooks/00_foundations/05_numerical_mechanics.ipynb
+                  title: "2.6 Numerical mechanics of bijectors"
+                - file: notebooks/03_iterative_rbig/03_boundary_support.ipynb
+                  title: "2.6 Boundaries and support"
+            - file: notebooks/02_rotations/rotations.md
+              title: "3 · Many variables: the mixing"
+              children:
+                - file: notebooks/02_rotations/00_rotation_zoo.ipynb
+                  title: "3.2 The rotation zoo"
+                - file: notebooks/02_rotations/01_householder_orthogonal.ipynb
+                  title: "3.3 Householder and trainable orthogonals"
+                - file: notebooks/02_rotations/02_fixed_pca_warmstart.ipynb
+                  title: "3.3 Fixed rotations and warm starts"
+                - file: notebooks/02_rotations/03_conv1x1_actnorm.ipynb
+                  title: "3.4 The 1×1 convolution and ActNorm"
+        - title: "II · Fit it layer by layer: RBIG"
           children:
-            - file: notebooks/01_marginal_transforms/00_ecdf_histograms.ipynb
-            - file: notebooks/01_marginal_transforms/01_kde_mixture_cdf.ipynb
-            - file: notebooks/01_marginal_transforms/02_spline_cdf.ipynb
-            - file: notebooks/01_marginal_transforms/03_learnable_mixture_cdf.ipynb
-            - file: notebooks/01_marginal_transforms/04_inversion_strategies.ipynb
-        - file: notebooks/02_rotations/rotations.md
+            - file: notebooks/03_iterative_rbig/iterative_rbig.md
+              title: "4 · The loop"
+              children:
+                - file: notebooks/03_iterative_rbig/00_rbig_loop.ipynb
+                  title: "4.1 The canonical RBIG loop"
+                - file: notebooks/03_iterative_rbig/01_convergence_stopping.ipynb
+                  title: "4.2 Convergence and stopping"
+                - file: notebooks/03_iterative_rbig/02_rotation_choices.ipynb
+                  title: "4.3 Rotation choices"
+        - title: III · Train it end to end
           children:
-            - file: notebooks/02_rotations/00_rotation_zoo.ipynb
-            - file: notebooks/02_rotations/01_householder_orthogonal.ipynb
-            - file: notebooks/02_rotations/02_fixed_pca_warmstart.ipynb
-            - file: notebooks/02_rotations/03_conv1x1_actnorm.ipynb
-        - file: notebooks/03_iterative_rbig/iterative_rbig.md
+            - file: notebooks/04_parametric_flows/parametric_flows.md
+              title: "5 · Parametric flows"
+              children:
+                - file: notebooks/04_parametric_flows/00_nll_training.ipynb
+                  title: "5.1 NLL training"
+                - file: notebooks/04_parametric_flows/01_rbig_as_warm_start.ipynb
+                  title: "5.2 RBIG as a warm start"
+                - file: notebooks/05_coupling/05_coupling_warm_start.ipynb
+                  title: "5.2 RBIG warm start for coupling flows"
+                - file: notebooks/04_parametric_flows/02_layerwise_inspection.ipynb
+                  title: "5.3 Layer-wise inspection"
+            - file: notebooks/05_coupling/coupling_flows.md
+              title: "6 · Let one variable steer another"
+              children:
+                - file: notebooks/05_coupling/00_coupling_pattern.ipynb
+                  title: "6.2 The coupling pattern"
+                - file: notebooks/05_coupling/01_bijector_menu.ipynb
+                  title: "6.3 The transformer menu"
+                - file: notebooks/05_coupling/02_conditioner_architectures.ipynb
+                  title: "6.4 Conditioner architectures"
+                - file: notebooks/05_coupling/03_mask_design.ipynb
+                  title: "6.4 Mask design"
+                - file: notebooks/05_coupling/04_diagonal_vs_coupling.ipynb
+                  title: "6.5 Diagonal against coupling flows"
+                - file: notebooks/05_coupling/06_coupling_diagonal_equivalence.ipynb
+                  title: "6.5 Coupling and diagonal equivalence"
+                - file: notebooks/05_coupling/07_depth_residual_stability.ipynb
+                  title: "6.6 Depth, gradients and residual maps"
+            - file: notebooks/07_conditional/conditional.md
+              title: "7 · Conditional flows"
+              children:
+                - file: notebooks/07_conditional/00_three_ways_to_condition.ipynb
+                  title: "7.1 Three ways to condition"
+                - file: notebooks/07_conditional/01_conditional_density.ipynb
+                  title: "7.2 Conditional density estimation"
+                - file: notebooks/07_conditional/02_amortised_posterior.ipynb
+                  title: "7.3 Amortised posteriors"
+        - title: IV · Make it continuous
           children:
-            - file: notebooks/03_iterative_rbig/00_rbig_loop.ipynb
-            - file: notebooks/03_iterative_rbig/01_convergence_stopping.ipynb
-            - file: notebooks/03_iterative_rbig/02_rotation_choices.ipynb
-            - file: notebooks/03_iterative_rbig/03_boundary_support.ipynb
-        - file: notebooks/04_parametric_flows/parametric_flows.md
+            - file: notebooks/06_continuous_time/continuous_time.md
+              title: "8 · Follow an ODE"
+              children:
+                - file: notebooks/06_continuous_time/00_ffjord_two_moons.ipynb
+                  title: "8.1 FFJORD on two moons"
+                - file: notebooks/06_continuous_time/01_hutchinson_trace.ipynb
+                  title: "8.2 Hutchinson's trace estimator"
+                - file: notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb
+                  title: "8.3 The matrix-exponential flow"
+                - file: notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb
+                  title: "8.5 Latent ODEs"
+        - title: V · Drop the invertibility
           children:
-            - file: notebooks/04_parametric_flows/00_nll_training.ipynb
-            - file: notebooks/04_parametric_flows/01_rbig_as_warm_start.ipynb
-            - file: notebooks/04_parametric_flows/02_layerwise_inspection.ipynb
-        - file: notebooks/05_coupling/coupling_flows.md
+            - file: notebooks/08_survae/survae.md
+              title: "Overview: SurVAE"
+            - title: "10 · Fewer dimensions"
+              children:
+                - file: notebooks/08_survae/00_survae_taxonomy.ipynb
+                  title: "10.1 The SurVAE taxonomy"
+                - file: notebooks/08_survae/01_slicing_and_augmentation.ipynb
+                  title: "10.2 Slicing, augmentation and dequantisation"
+            - title: "11 · More dimensions"
+              children:
+                - file: notebooks/08_survae/02_stochastic_transforms.ipynb
+                  title: "11.2 Stochastic transforms and the VAE layer"
+        - title: VI · Data as they come
           children:
-            - file: notebooks/05_coupling/00_coupling_pattern.ipynb
-            - file: notebooks/05_coupling/01_bijector_menu.ipynb
-            - file: notebooks/05_coupling/02_conditioner_architectures.ipynb
-            - file: notebooks/05_coupling/03_mask_design.ipynb
-            - file: notebooks/05_coupling/04_diagonal_vs_coupling.ipynb
-            - file: notebooks/05_coupling/05_coupling_warm_start.ipynb
-            - file: notebooks/05_coupling/06_coupling_diagonal_equivalence.ipynb
-            - file: notebooks/05_coupling/07_depth_residual_stability.ipynb
-        - file: notebooks/06_continuous_time/continuous_time.md
+            - title: "13 · Circles and spheres"
+              children:
+                - file: notebooks/torus_circular_flow.ipynb
+                  title: "13.1 Circular splines on a torus"
+                - file: notebooks/07_global_flow_sphere.ipynb
+                  title: "13.2 A flow on the sphere"
+        - title: VII · Now use it
           children:
-            - file: notebooks/06_continuous_time/00_ffjord_two_moons.ipynb
-            - file: notebooks/06_continuous_time/01_hutchinson_trace.ipynb
-            - file: notebooks/06_continuous_time/02_matrix_exponential_flow.ipynb
-            - file: notebooks/06_continuous_time/03_latent_ode_gaussianization.ipynb
-        - file: notebooks/07_conditional/conditional.md
-          children:
-            - file: notebooks/07_conditional/00_three_ways_to_condition.ipynb
-            - file: notebooks/07_conditional/01_conditional_density.ipynb
-            - file: notebooks/07_conditional/02_amortised_posterior.ipynb
-        - file: notebooks/08_survae/survae.md
-          children:
-            - file: notebooks/08_survae/00_survae_taxonomy.ipynb
-            - file: notebooks/08_survae/01_slicing_and_augmentation.ipynb
-            - file: notebooks/08_survae/02_stochastic_transforms.ipynb
+            - title: "18 · Measure information"
+              children:
+                - file: notebooks/10_information_theory.ipynb
+                  title: "18.1 Information-theory measures"
         - file: equations.md
-    - file: notebooks/maps_tutorials.md
-    - title: Examples
-      children:
-        - file: notebooks/01_gaussianization_flow_2d.ipynb
-        - file: notebooks/02_coupling_flow_2d.ipynb
-        - file: notebooks/03_rbig_warmstart.ipynb
-        - file: notebooks/04_coupling_equivalence.ipynb
-        - file: notebooks/torus_circular_flow.ipynb
-        - file: notebooks/05_ffjord_2d.ipynb
-        - file: notebooks/06_matrix_exponential_neural_flow.ipynb
-        - file: notebooks/07_global_flow_sphere.ipynb
-        - file: notebooks/08_conditional_flow_three_ways.ipynb
-        - file: notebooks/09_latent_ode_spirals.ipynb
-        - file: notebooks/10_information_theory.ipynb
+          title: Equation bank
+        - file: notebooks/maps_tutorials.md
+          title: "Sister series: Maps beyond flows"
+        - title: Earlier examples
+          children:
+            - file: notebooks/01_gaussianization_flow_2d.ipynb
+              title: Gaussianization flow on two moons
+            - file: notebooks/02_coupling_flow_2d.ipynb
+              title: Coupling flow with mixture CDFs
+            - file: notebooks/03_rbig_warmstart.ipynb
+              title: Iterative-Gaussianization warm start
+            - file: notebooks/04_coupling_equivalence.ipynb
+              title: Zero-kernel coupling
+            - file: notebooks/05_ffjord_2d.ipynb
+              title: FFJORD
+            - file: notebooks/06_matrix_exponential_neural_flow.ipynb
+              title: Matrix-exponential neural flow
+            - file: notebooks/08_conditional_flow_three_ways.ipynb
+              title: Conditional flows
+            - file: notebooks/09_latent_ode_spirals.ipynb
+              title: Latent ODEs for spirals
     - title: Project
       children:
         - file: contributing.md

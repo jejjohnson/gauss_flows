@@ -9,7 +9,7 @@ The full standard is `.github/instructions/docs-examples.instructions.md`; read 
 
 ## 1. Plan it
 
-- One question per notebook; check the existing ones in `docs/notebooks/` and the `toc` in `docs/myst.yml` (they sit under `Examples`) so you extend rather than duplicate.
+- One question per notebook; check the existing ones in `docs/notebooks/` and the `toc` in `docs/myst.yml` (grouped by the chapters of `docs/notebooks/tutorials.md`) so you extend rather than duplicate.
 - The basename must be unique across `docs/` and `docs/notebooks/` (and `docs/guide/` once it exists): mystmd builds flat URLs from basenames, underscores becoming hyphens (`05_ffjord_2d.ipynb` → `/05-ffjord-2d/`), and a clash gets an unstable `-1` suffix.
 - Use the public API the way a user would (`from gauss_flows_models.flows import SurVAEFlow`, `from gauss_flows_maps.bijections import AffineCoupling`); no `_src` names. Notebooks use toy or subsampled data and train for a few seconds, not minutes.
 
@@ -34,6 +34,6 @@ Every cell must be executed with its outputs saved before you commit: a notebook
 
 ## 4. Wire it in and verify
 
-- Add `- file: notebooks/<name>.ipynb` under `Examples` in the `toc` of `docs/myst.yml`.
+- Add `- file: notebooks/<name>.ipynb` to the `toc` of `docs/myst.yml` under the part and chapter it covers in `docs/notebooks/tutorials.md`, with the row's number and a short name as `title:`.
 - `uv run --group lint ruff format docs/notebooks/` and `uv run --group lint ruff check .`
 - `uv run poe docs-check` (strict validation of both halves, no themed render). Run the full build, `uv run poe docs`, too when your mystmd is current (an old one can hang at the theme step); CI's docs job always runs it. Say in the PR which one you ran.

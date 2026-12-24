@@ -1315,10 +1315,11 @@ These bugs don't stop a notebook from being written, but they would put wrong nu
 (gz-examples)=
 ## Parts and examples in the sidebar
 
-The written notebooks keep their folders, and their landing pages keep the numbers of an earlier plan, Part 0 to Part 8.
-The table says where each one went.
+The sidebar follows these contents: every notebook sits under the part and chapter it covers, with the number of its row, and a chapter without a notebook yet is only listed here.
+The notebooks keep their folders, and the text of their landing pages keeps the numbers of an earlier plan, Part 0 to Part 8.
+The table says which chapter each landing page opens.
 
-| In the sidebar | In these contents |
+| Landing page | In these contents |
 | --- | --- |
 | [Part 0 · Foundations](00_foundations/foundations.md) | chapter 1 and 2.6 |
 | [Part 1 · Marginal transforms](01_marginal_transforms/marginal_transforms.md) | chapter 2 |
@@ -1330,5 +1331,5 @@ The table says where each one went.
 | [Part 7 · Conditional flows](07_conditional/conditional.md) | chapter 7 |
 | [Part 8 · SurVAE](08_survae/survae.md) | 10.1, 10.2, 11.1 and 11.2 |
 
-The notebooks under Examples predate the series.
-Three of them, on the torus, the sphere and information theory, move into chapters 13 and 18, and the others are covered by written notebooks.
+The notebooks at the top of the folder predate the series.
+Three of them, on the torus, the sphere and information theory, are in chapters 13 and 18, and the others, which written notebooks cover, are under "Earlier examples".
