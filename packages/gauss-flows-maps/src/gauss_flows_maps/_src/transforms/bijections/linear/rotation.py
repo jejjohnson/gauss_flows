@@ -8,11 +8,7 @@ from flowjax.bijections import AbstractBijection
 from jax import Array
 from jaxtyping import ArrayLike
 
-
-def _householder(x: Array, v: Array) -> Array:
-    """Apply a single Householder reflection: x - 2*(x·v)*v (v is unit vector)."""
-    v = v / jnp.linalg.norm(v)
-    return x - 2.0 * v * (x @ v)
+from gauss_flows_maps._src.utils import apply_reflections
 
 
 class HouseholderRotation(AbstractBijection):
@@ -68,17 +64,12 @@ class HouseholderRotation(AbstractBijection):
         )
 
     def transform_and_log_det(self, x: ArrayLike, condition=None):
-        x = jnp.asarray(x)
-        for v in self.params:
-            x = _householder(x, v)
-        return x, jnp.zeros(())
+        return apply_reflections(self.params, jnp.asarray(x)), jnp.zeros(())
 
     def inverse_and_log_det(self, y: ArrayLike, condition=None):
-        y = jnp.asarray(y)
-        # Inverse is applying reflections in reverse order (each H is self-inverse)
-        for v in reversed(list(self.params)):
-            y = _householder(y, v)
-        return y, jnp.zeros(())
+        # each reflection is its own inverse, so the inverse reverses their order
+        x = apply_reflections(self.params, jnp.asarray(y), reverse=True)
+        return x, jnp.zeros(())
 
 
 class OrthogonalRotation(AbstractBijection):

@@ -57,7 +57,19 @@ def _logdet_vec(x_vec: Array, d_vec: Array, gamma: Array) -> tuple[Array, Array]
     return -jnp.sum(jnp.log(d_vec)) + logabsdet, sign
 
 
-def _logdet_sum(x: Array, beta: Array, gamma: Array) -> tuple[Array, Array]:
+def _map_vectors(fn, batch_size: int | None, *vectors: Array):
+    """Map ``fn`` over channel vectors, ``batch_size`` of them at a time."""
+    if batch_size is None:
+        return jax.vmap(fn)(*vectors)
+    # rematerialised, so the backward pass holds one batch of matrices too
+    return lax.map(
+        jax.checkpoint(lambda args: fn(*args)), vectors, batch_size=batch_size
+    )
+
+
+def _logdet_sum(
+    x: Array, beta: Array, gamma: Array, batch_size: int | None = None
+) -> tuple[Array, Array]:
     """Total log|det J| over every channel vector in ``x``; min slogdet sign.
 
     The 1x1 GDN is block-diagonal across the leading (spatial) positions, so the
@@ -65,17 +77,22 @@ def _logdet_sum(x: Array, beta: Array, gamma: Array) -> tuple[Array, Array]:
     """
     c = x.shape[-1]
     d = _denom(x, beta, gamma)
-    rows = jax.vmap(partial(_logdet_vec, gamma=gamma))(
-        jnp.reshape(x, (-1, c)), jnp.reshape(d, (-1, c))
+    rows = _map_vectors(
+        partial(_logdet_vec, gamma=gamma),
+        batch_size,
+        jnp.reshape(x, (-1, c)),
+        jnp.reshape(d, (-1, c)),
     )
     logdet, sign = rows
     return jnp.sum(logdet), jnp.min(sign)
 
 
-def _forward(x: Array, beta: Array, gamma: Array) -> tuple[Array, Array, Array]:
+def _forward(
+    x: Array, beta: Array, gamma: Array, batch_size: int | None = None
+) -> tuple[Array, Array, Array]:
     """Forward GDN: ``y = x / denom(x)`` with exact log-det and slogdet sign."""
     y = x / _denom(x, beta, gamma)
-    logdet, sign = _logdet_sum(x, beta, gamma)
+    logdet, sign = _logdet_sum(x, beta, gamma, batch_size)
     return y, logdet, sign
 
 
@@ -141,11 +158,17 @@ _invert_vec.defvjp(_invert_vec_fwd, _invert_vec_bwd)
 
 
 def _inverse(
-    y: Array, beta: Array, gamma: Array, max_iters: int, tol: float, damping: float
+    y: Array,
+    beta: Array,
+    gamma: Array,
+    max_iters: int,
+    tol: float,
+    damping: float,
+    batch_size: int | None = None,
 ) -> tuple[Array, Array, Array]:
     """Inverse GDN over every channel vector in ``y``; log-det of the inverse."""
     c = y.shape[-1]
-    x_flat = jax.vmap(
+    x_flat = _map_vectors(
         partial(
             _invert_vec,
             beta=beta,
@@ -153,8 +176,10 @@ def _inverse(
             max_iters=max_iters,
             tol=tol,
             damping=damping,
-        )
-    )(jnp.reshape(y, (-1, c)))
+        ),
+        batch_size,
+        jnp.reshape(y, (-1, c)),
+    )
     x = jnp.reshape(x_flat, jnp.shape(y))
 
     # GDN is invertible only onto its image: with positive coupling the joint
@@ -168,7 +193,7 @@ def _inverse(
     threshold = 1e-3 * (1.0 + jnp.max(jnp.abs(y), axis=-1, keepdims=True))
     x = jnp.where(resid <= threshold, x, jnp.asarray(jnp.nan, dtype=x.dtype))
 
-    logdet, sign = _logdet_sum(x, beta, gamma)
+    logdet, sign = _logdet_sum(x, beta, gamma, batch_size)
     return x, -logdet, sign
 
 
@@ -240,6 +265,9 @@ class GeneralizedDivisiveNormalization(AbstractBijection):
         inverse_tol: Fixed-point convergence tolerance. Defaults to 1e-6.
         inverse_damping: Damping ``lambda`` in ``(0, 1]`` for the inverse
             fixed point; smaller is more robust but slower. Defaults to 0.5.
+        batch_size: Number of positions whose ``(C, C)`` matrix is held at a
+            time. The default ``None`` takes all of them at once, which is
+            fastest but needs ``H*W*C^2`` numbers per image.
 
     Shape:
         - transform_and_log_det: ``(..., C)`` -> ``(..., C)``, scalar log_det
@@ -265,6 +293,7 @@ class GeneralizedDivisiveNormalization(AbstractBijection):
     inverse_max_iters: int = eqx.field(static=True)
     inverse_tol: float = eqx.field(static=True)
     inverse_damping: float = eqx.field(static=True)
+    batch_size: int | None = eqx.field(static=True)
 
     def __init__(
         self,
@@ -275,7 +304,10 @@ class GeneralizedDivisiveNormalization(AbstractBijection):
         inverse_max_iters: int = 100,
         inverse_tol: float = 1e-6,
         inverse_damping: float = 0.5,
+        batch_size: int | None = None,
     ):
+        if batch_size is not None and batch_size < 1:
+            raise ValueError("batch_size must be a positive integer or None.")
         _validate_controls(beta_floor, inverse_max_iters, inverse_tol, inverse_damping)
         self.shape = shape
         self.symmetric_gamma = symmetric_gamma
@@ -283,6 +315,7 @@ class GeneralizedDivisiveNormalization(AbstractBijection):
         self.inverse_max_iters = inverse_max_iters
         self.inverse_tol = inverse_tol
         self.inverse_damping = inverse_damping
+        self.batch_size = batch_size
         self.beta, self.gamma = _init_params(shape[-1], beta_floor)
 
     def _params(self) -> tuple[Array, Array]:
@@ -303,7 +336,7 @@ class GeneralizedDivisiveNormalization(AbstractBijection):
 
     def transform_and_log_det(self, x: ArrayLike, condition=None):
         beta, gamma = self._params()
-        y, log_det, _ = _forward(jnp.asarray(x), beta, gamma)
+        y, log_det, _ = _forward(jnp.asarray(x), beta, gamma, self.batch_size)
         return y, log_det
 
     def inverse_and_log_det(self, y: ArrayLike, condition=None):
@@ -315,6 +348,7 @@ class GeneralizedDivisiveNormalization(AbstractBijection):
             self.inverse_max_iters,
             self.inverse_tol,
             self.inverse_damping,
+            self.batch_size,
         )
         return x, log_det
 
@@ -327,6 +361,10 @@ class GeneralizedDivisiveNormalization1D(AbstractBijection):
     spatial axes. Couples the whole ``(D,)`` event, so the exact log-det is
     O(D^3) — practical for moderate ``D``. Raises on non-1-D ``shape`` (matches
     the `ActNorm1D` convention).
+
+    The log-det needs one ``(D, D)`` matrix per event, so ``vmap`` over ``N``
+    events holds ``N`` of them. For a large batch, map over the events in parts:
+    ``jax.lax.map(jax.checkpoint(flow.log_prob), x, batch_size=64)``.
 
     Args:
         shape: Event shape ``(D,)``. Must be 1-D.

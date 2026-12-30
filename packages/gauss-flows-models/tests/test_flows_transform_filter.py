@@ -609,3 +609,31 @@ def test_filter_jits(latent_states):
     assert jnp.allclose(
         state.filtered_means, reference.filtered_means, rtol=1e-5, atol=1e-6
     )
+
+
+def test_analysis_keeps_diagonal_physical_noise_diagonal(prior_ensemble):
+    """Elementwise warp, diagonal noise: the dense answer without a dense matrix."""
+    filt = TransformFilter(warp_state=_warp(), warp_obs=_warp(), noise_frame="physical")
+    variances = jnp.array([0.02, 0.05])
+    results = [
+        filt.analysis(
+            prior_ensemble, prior_ensemble, OBSERVATIONS[0], noise, key=jr.key(2)
+        )
+        for noise in (lx.DiagonalLinearOperator(variances), jnp.diag(variances))
+    ]
+    # float32 solves of 2 x 2 systems
+    assert jnp.allclose(*results, rtol=1e-4)
+
+    num_obs, num_members = 3000, 10
+    filt = TransformFilter(warp_obs=Exp(shape=(num_obs,)), noise_frame="physical")
+
+    def analysis(particles, obs_particles, observation, variances):
+        noise = lx.DiagonalLinearOperator(variances)
+        return filt.analysis(
+            particles, obs_particles, observation, noise, key=jr.key(0)
+        )
+
+    shapes = ((num_members, 4), (num_members, num_obs), (num_obs,), (num_obs,))
+    arguments = [jax.ShapeDtypeStruct(shape, jnp.float32) for shape in shapes]
+    compiled = jax.jit(analysis).lower(*arguments).compile()
+    assert compiled.memory_analysis().temp_size_in_bytes < num_obs**2 * 4 / 4
