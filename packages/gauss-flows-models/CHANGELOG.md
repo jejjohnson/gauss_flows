@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/jejjohnson/gauss_flows/compare/gauss-flows-models-v0.3.2...gauss-flows-models-v0.3.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep the linear layers from holding a dense matrix per row ([#313](https://github.com/jejjohnson/gauss_flows/issues/313)) ([fc5a533](https://github.com/jejjohnson/gauss_flows/commit/fc5a533fe4c951044c6e03da727104a38a742fb2)), refs [#309](https://github.com/jejjohnson/gauss_flows/issues/309) [#310](https://github.com/jejjohnson/gauss_flows/issues/310) [#311](https://github.com/jejjohnson/gauss_flows/issues/311) [#312](https://github.com/jejjohnson/gauss_flows/issues/312)
+
 ## [0.3.2](https://github.com/jejjohnson/gauss_flows/compare/gauss-flows-models-v0.3.1...gauss-flows-models-v0.3.2) (2026-12-05)
 
 
