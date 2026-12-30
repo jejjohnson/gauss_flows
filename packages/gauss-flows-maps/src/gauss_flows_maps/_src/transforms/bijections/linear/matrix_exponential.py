@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+import equinox.internal as eqxi
+import jax
 import jax.numpy as jnp
 import jax.random as jr
 from flowjax.bijections import AbstractBijection
 from jax import Array
-from jax.scipy import linalg as jsp_linalg
 from jaxtyping import ArrayLike, PRNGKeyArray
 
 from gauss_flows_maps._src.conditioning import (
@@ -19,6 +20,52 @@ from gauss_flows_maps._src.nn import TimeIdentity
 
 
 _TimeGate = Callable[[ArrayLike], Array]
+
+# exp(A) x in steps of a Taylor polynomial of this degree. Its backward error is
+# below float64 rounding while the 1-norm of one step's matrix is at most the
+# bound (Al-Mohy and Higham 2011, Table 3.1, m = 30).
+_TAYLOR_DEGREE = 30
+_STEP_NORM = 3.5
+_MAX_STEPS = 4096
+
+
+def _expm_action(W: Array, t: Array, x: Array) -> Array:
+    """``exp(t W) x`` from products with ``W`` only, never forming the exponential.
+
+    Args:
+        W: Square matrix, shape ``(D, D)``.
+        t: Scalar time.
+        x: Vector, shape ``(D,)``.
+
+    Returns:
+        ``exp(t W) x``, shape ``(D,)``; NaN beyond ``_MAX_STEPS`` steps.
+    """
+    x = x.astype(jnp.result_type(W, t, x))
+    norm = jax.lax.stop_gradient(jnp.abs(t) * jnp.max(jnp.sum(jnp.abs(W), axis=0)))
+    num_steps = jnp.maximum(jnp.ceil(norm / _STEP_NORM), 1.0)
+    step = t / num_steps
+
+    @jax.checkpoint
+    def taylor(v: Array) -> Array:
+        def body(carry, k):
+            term, total = carry
+            term = (step / k) * (W @ term)  # (step W)^k v / k!
+            return (term, total + term), None
+
+        degrees = jnp.arange(1, _TAYLOR_DEGREE + 1, dtype=v.dtype)
+        (_, total), _ = jax.lax.scan(body, (v, v), degrees)
+        return total
+
+    # reverse mode through a data-dependent number of steps, with recomputation
+    _, y = eqxi.while_loop(
+        lambda state: state[0] < num_steps,
+        lambda state: (state[0] + 1.0, taylor(state[1])),
+        (jnp.zeros_like(num_steps), x),
+        max_steps=_MAX_STEPS,
+        kind="bounded",
+        base=16,
+    )
+    return y * jnp.where(num_steps <= _MAX_STEPS, 1.0, jnp.nan)
 
 
 class MatrixExponential(AbstractBijection):
@@ -34,6 +81,10 @@ class MatrixExponential(AbstractBijection):
 
     The map is exactly the identity at ``t = 0`` because ``exp(0) = I`` and the
     default time gate satisfies ``h(0) = 0``.
+
+    Only products with ``W`` are taken, so a batch with a different ``t`` per
+    row needs no ``(dim, dim)`` matrix per row. The number of products grows
+    with ``|t|`` times the 1-norm of ``W``; above 14,336 the result is NaN.
 
     Args:
         key: PRNG key for parameter initialisation.
@@ -119,8 +170,7 @@ class MatrixExponential(AbstractBijection):
 
         x = jnp.asarray(x)
         t_scalar = self._unpack_scalar_time(condition, dtype=x.dtype)
-        M = jsp_linalg.expm(self.W * t_scalar)
-        y = M @ x
+        y = _expm_action(self.W, t_scalar, x)
         if self.b is not None and self.time_bias_net is not None:
             y = y + jnp.asarray(self.time_bias_net(t_scalar), dtype=x.dtype) * self.b
         log_det = t_scalar * jnp.trace(self.W)
@@ -143,8 +193,7 @@ class MatrixExponential(AbstractBijection):
         if self.b is not None and self.time_bias_net is not None:
             gate = jnp.asarray(self.time_bias_net(t_scalar), dtype=y.dtype)
             y_shifted = y_shifted - gate * self.b
-        M_inv = jsp_linalg.expm(-self.W * t_scalar)
-        x = M_inv @ y_shifted
+        x = _expm_action(self.W, -t_scalar, y_shifted)
         log_det = -t_scalar * jnp.trace(self.W)
         return x, log_det
 

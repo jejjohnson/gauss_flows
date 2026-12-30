@@ -13,6 +13,8 @@ from flowjax.bijections import AbstractBijection
 from jax import Array
 from jaxtyping import ArrayLike, PRNGKeyArray
 
+from gauss_flows_maps._src.utils import apply_reflections
+
 
 class SylvesterFlow(AbstractBijection):
     """Sylvester normalizing flow (van den Berg et al. 2018).
@@ -106,12 +108,7 @@ class SylvesterFlow(AbstractBijection):
         Householders ``H_1, ..., H_M`` in order, then take the leading M
         components.
         """
-
-        def body(carry, vec):
-            v_norm = vec / (jnp.linalg.norm(vec) + 1e-12)
-            return carry - 2.0 * v_norm * jnp.dot(v_norm, carry), None
-
-        result, _ = jax.lax.scan(body, x, self.householder_vectors)
+        result = apply_reflections(self.householder_vectors, x)
         m = self.householder_vectors.shape[0]
         return result[:m]
 
@@ -123,13 +120,7 @@ class SylvesterFlow(AbstractBijection):
         """
         d = self.shape[0]
         w = jnp.zeros(d).at[: v.shape[0]].set(v)
-
-        def body(carry, vec):
-            v_norm = vec / (jnp.linalg.norm(vec) + 1e-12)
-            return carry - 2.0 * v_norm * jnp.dot(v_norm, carry), None
-
-        result, _ = jax.lax.scan(body, w, self.householder_vectors[::-1])
-        return result
+        return apply_reflections(self.householder_vectors, w, reverse=True)
 
     def _build_Q(self) -> Array:
         """Materialise ``Q`` as a ``(D, M)`` matrix.

@@ -38,6 +38,7 @@ Estimation*, J. Atmos. Sci. 82(4), 809-827.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Literal
 
 import equinox as eqx
@@ -98,21 +99,57 @@ def _warped_enkf_analysis(
     return jax.vmap(fwd_state)(latent_analysis)  # back to physical
 
 
-def _broadcast_noise(noise: Any, n_steps: int, dim: int, name: str) -> Array:
-    """Materialise a noise covariance and broadcast it along time.
+def _noise_at(noise: Any, n_steps: int, dim: int, name: str) -> Callable:
+    """A function from the step to its noise covariance, ``(dim, dim)``.
 
-    The trailing shape is checked against ``dim`` rather than only the rank:
-    a ``(1, 1)`` covariance would otherwise pass and then silently broadcast
-    inside ``cov + noise``.
+    A constant covariance is held once, not copied along time. The trailing
+    shape is checked against ``dim`` rather than only the rank: a ``(1, 1)``
+    covariance would otherwise pass and then silently broadcast inside
+    ``cov + noise``.
     """
-    dense = noise.as_matrix() if hasattr(noise, "as_matrix") else jnp.asarray(noise)
-    if dense.ndim == 2 and dense.shape == (dim, dim):
-        return jnp.broadcast_to(dense, (n_steps, dim, dim))
-    if dense.ndim == 3 and dense.shape == (n_steps, dim, dim):
-        return dense
+    dense = _as_dense(noise)
+    if dense.shape == (dim, dim):
+        return lambda t: dense
+    if dense.shape == (n_steps, dim, dim):
+        return lambda t: dense[t]
     raise ValueError(
         f"{name} must have shape ({dim}, {dim}) or ({n_steps}, {dim}, {dim}); "
         f"got {dense.shape}."
+    )
+
+
+def _latent_obs_noise(
+    warp_obs: AbstractBijection | None, observation: Array, noise: Any
+) -> Any:
+    """Physical observation noise in latent coordinates, linearised at ``observation``.
+
+    ``J R J.T`` with ``J`` the Jacobian of the inverse warp. An elementwise warp
+    has a diagonal ``J``, taken as one vector of slopes, and keeps a diagonal
+    ``R`` diagonal: no ``(M, M)`` array is formed.
+    """
+    if warp_obs is None:
+        return noise if hasattr(noise, "as_matrix") else _psd_operator(noise)
+    if _mixes_channels(warp_obs):
+        jac = jax.jacobian(warp_obs.inverse)(observation)  # (M, M)
+        return _psd_operator(jac @ _as_dense(noise) @ jac.T)
+    _, slopes = jax.jvp(
+        warp_obs.inverse, (observation,), (jnp.ones_like(observation),)
+    )  # (M,)
+    if isinstance(noise, lx.AbstractLinearOperator) and lx.is_diagonal(noise):
+        return lx.TaggedLinearOperator(
+            lx.DiagonalLinearOperator(slopes**2 * lx.diagonal(noise)),
+            lx.positive_semidefinite_tag,
+        )
+    return _psd_operator(slopes[:, None] * _as_dense(noise) * slopes)
+
+
+def _as_dense(noise: Any) -> Array:
+    return noise.as_matrix() if hasattr(noise, "as_matrix") else jnp.asarray(noise)
+
+
+def _psd_operator(matrix: Any) -> lx.MatrixLinearOperator:
+    return lx.MatrixLinearOperator(
+        _symmetrize(jnp.asarray(matrix)), lx.positive_semidefinite_tag
     )
 
 
@@ -369,8 +406,8 @@ class TransformFilter(eqx.Module):
         """
         n_steps, n_obs = latent_observations.shape
         n_state = init_mean.shape[0]
-        q_seq = _broadcast_noise(process_noise, n_steps, n_state, "process_noise")
-        r_seq = _broadcast_noise(obs_noise, n_steps, n_obs, "obs_noise")
+        q_at = _noise_at(process_noise, n_steps, n_state, "process_noise")
+        r_at = _noise_at(obs_noise, n_steps, n_obs, "obs_noise")
         channel_mask = mask is not None and mask.ndim == 2
         if mask is None:
             mask_seq = jnp.ones((n_steps, 1), dtype=bool)
@@ -387,7 +424,7 @@ class TransformFilter(eqx.Module):
 
         def step(carry, inputs):
             mean, cov, ll = carry
-            q_t, r_t, y_t, mask_t = inputs
+            t, y_t, mask_t = inputs
 
             mean_pred, cov_dyn = gaussx_infer.nonlinear_kalman_predict(
                 latent_dynamics, mean, cov, no_noise, integrator=integrator
@@ -395,11 +432,11 @@ class TransformFilter(eqx.Module):
             # Linearise the warps at the predicted physical mean.
             x_hat = fwd_state(mean_pred)  # (N,) physical predicted state
             jac_state = jax.jacobian(inv_state)(x_hat)  # (N, N)
-            cov_pred = cov_dyn + _symmetrize(jac_state @ q_t @ jac_state.T)
+            cov_pred = cov_dyn + _symmetrize(jac_state @ q_at(t) @ jac_state.T)
 
             y_hat = obs_fn(x_hat)  # (M,) physical predicted observation
             jac_obs = jax.jacobian(inv_obs)(y_hat)  # (M, M)
-            r_lat = _symmetrize(jac_obs @ r_t @ jac_obs.T)
+            r_lat = _symmetrize(jac_obs @ r_at(t) @ jac_obs.T)
 
             def _update(_):
                 return gaussx_infer.nonlinear_kalman_update(
@@ -431,7 +468,7 @@ class TransformFilter(eqx.Module):
 
         init_carry = (init_mean, init_cov, jnp.zeros((), dtype=init_cov.dtype))
         final_carry, (f_means, f_covs, p_means, p_covs) = jax.lax.scan(
-            step, init_carry, (q_seq, r_seq, latent_observations, mask_seq)
+            step, init_carry, (jnp.arange(n_steps), latent_observations, mask_seq)
         )
         return gaussx_infer.FilterState(
             filtered_means=f_means,
@@ -498,16 +535,8 @@ class TransformFilter(eqx.Module):
             )
 
         if self.noise_frame == "physical":
-            inv_obs = _identity if self.warp_obs is None else self.warp_obs.inverse
-            jac_obs = jax.jacobian(inv_obs)(jnp.asarray(observation))  # (M, M)
-            dense = (
-                obs_noise.as_matrix()
-                if hasattr(obs_noise, "as_matrix")
-                else jnp.asarray(obs_noise)
-            )
-            obs_noise = lx.MatrixLinearOperator(
-                _symmetrize(jac_obs @ dense @ jac_obs.T),
-                lx.positive_semidefinite_tag,
+            obs_noise = _latent_obs_noise(
+                self.warp_obs, jnp.asarray(observation), obs_noise
             )
 
         return _warped_enkf_analysis(

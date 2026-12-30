@@ -2,6 +2,7 @@
 
 import jax
 import jax.numpy as jnp
+import lineax as lx
 from jax import Array
 from jaxtyping import ArrayLike
 
@@ -76,3 +77,39 @@ def bisection_inverse(
     safe = df_star != 0.0
     correction = jnp.where(safe, (f_star - y) / jnp.where(safe, df_star, 1.0), 0.0)
     return x_star - correction
+
+
+def apply_reflections(vectors: Array, x: Array, *, reverse: bool = False) -> Array:
+    """Apply a sequence of Householder reflections to one vector, all at once.
+
+    One reflection after the other is ``x <- x - v c`` with ``c = 2 v.x``. The
+    coefficients ``c`` of the whole sequence solve one triangular system,
+    ``(I / 2 + L) c = V x`` with ``L`` the strictly lower part of ``V V.T``, so
+    reverse-mode AD keeps ``c`` instead of every intermediate vector. Under
+    ``vmap`` over ``x`` the matrix is built once.
+
+    Args:
+        vectors: The reflection vectors ``v``, one per row, shape ``(Q, D)``.
+            They need not have unit length; a zero vector does nothing.
+        x: The vector, shape ``(D,)``.
+        reverse: Apply the last reflection first, which inverts the map.
+
+    Returns:
+        The reflected vector, shape ``(D,)``.
+    """
+    if vectors.shape[0] == 0:
+        return x
+    if reverse:
+        vectors = vectors[::-1]
+    dtype = jnp.result_type(vectors, x)
+    vectors, x = vectors.astype(dtype), x.astype(dtype)
+    squared = jnp.sum(vectors**2, axis=1, keepdims=True)
+    safe = jnp.where(squared > 0.0, squared, 1.0)
+    v = vectors / jnp.sqrt(safe)  # (Q, D)
+    half = 0.5 * jnp.eye(v.shape[0], dtype=v.dtype)
+    system = lx.MatrixLinearOperator(
+        jnp.tril(v @ v.T, k=-1) + half, lx.lower_triangular_tag
+    )
+    # a NaN in one row must not raise for the whole batch
+    coefficients = lx.linear_solve(system, v @ x, throw=False).value
+    return x - v.T @ coefficients
